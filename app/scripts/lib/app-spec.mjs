@@ -164,9 +164,12 @@ export function validateIndex(value, { keys = null, sourceId = null } = {}) {
   if (!Array.isArray(value.entries) || value.entries.length > 500) throw specError('index.json entries 数量无效')
   const keyMap = keys ? new Map(keys.map(key => [key.keyId, key])) : null
   const seen = new Set()
+  const baseEntryKeys = ['id', 'publisherId', 'publisherKeyId', 'name', 'summary', 'type', 'version', 'channel', 'release', 'releaseSha256']
   const entries = value.entries.map((entry, index) => {
     assertPlainObject(entry, `entries[${index}]`)
-    assertOnlyKeys(entry, ['id', 'publisherId', 'publisherKeyId', 'name', 'summary', 'type', 'version', 'channel', 'release', 'releaseSha256'], `entries[${index}]`)
+    if (!['declarative', 'external'].includes(entry.type)) throw specError('远程目录仅允许 declarative 或 external 应用')
+    const allowed = entry.type === 'external' ? [...baseEntryKeys, 'appname', 'kind', 'privilege'] : baseEntryKeys
+    assertOnlyKeys(entry, allowed, `entries[${index}]`)
     if (!isSafeId(entry.id)) throw specError(`entries[${index}] 应用 ID 无效`)
     if (!isSafeId(entry.publisherId)) throw specError(`entries[${index}] 发布者 ID 无效`)
     if (!entry.id.startsWith(`${entry.publisherId}.`)) throw specError('应用 ID 必须位于发布者命名空间下')
@@ -175,11 +178,32 @@ export function validateIndex(value, { keys = null, sourceId = null } = {}) {
     const key = `${entry.publisherId}:${entry.id}:${entry.version}:${entry.channel}`
     if (seen.has(key)) throw specError('index.json 包含重复应用版本')
     seen.add(key)
-    if (entry.type !== 'declarative') throw specError('远程目录 v1 仅允许 declarative 应用')
     if (!RELEASE_CHANNELS.includes(entry.channel)) throw specError('发布渠道无效')
     const release = safeRelativePath(entry.release)
     if (!release) throw specError('release 路径必须为安全的相对路径')
     if (!isSha256(entry.releaseSha256)) throw specError('releaseSha256 无效')
+    if (entry.type === 'external') {
+      if (typeof entry.appname !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(entry.appname) || entry.appname === 'fn-port-relay') {
+        throw specError('外部应用 appname 无效')
+      }
+      if (!['native', 'docker'].includes(entry.kind)) throw specError('外部应用 kind 必须为 native 或 docker')
+      if (!['root', 'package'].includes(entry.privilege)) throw specError('外部应用 privilege 必须为 root 或 package')
+      return {
+        id: entry.id,
+        publisherId: entry.publisherId,
+        publisherKeyId: entry.publisherKeyId,
+        name: validateText(entry.name, '应用名称', { max: 64 }),
+        summary: validateText(entry.summary, '应用简介', { max: 200 }),
+        type: 'external',
+        appname: entry.appname,
+        kind: entry.kind,
+        privilege: entry.privilege,
+        version: validateSemverField(entry.version, '应用版本'),
+        channel: entry.channel,
+        release,
+        releaseSha256: entry.releaseSha256,
+      }
+    }
     return {
       id: entry.id,
       publisherId: entry.publisherId,
@@ -243,6 +267,64 @@ export function validateRelease(value, expected = {}) {
     manifestSha256: value.manifestSha256,
     artifacts,
   }
+}
+
+export function validateExternalRelease(value, expected = {}) {
+  assertPlainObject(value, 'release.json')
+  assertOnlyKeys(value, [
+    'id', 'publisherId', 'publisherKeyId', 'type', 'channel', 'version', 'releasedAt', 'notes',
+    'appname', 'displayName', 'kind', 'privilege', 'artifacts',
+  ], 'release.json')
+  if (!isSafeId(value.id)) throw specError('release.json id 无效')
+  if (!isSafeId(value.publisherId)) throw specError('release.json publisherId 无效')
+  if (!value.id.startsWith(`${value.publisherId}.`)) throw specError('release.json 应用 ID 不属于发布者')
+  if (typeof value.publisherKeyId !== 'string' || !KEY_ID_PATTERN.test(value.publisherKeyId)) throw specError('release.json publisherKeyId 无效')
+  if (value.type !== 'external') throw specError('release.json type 必须为 external')
+  if (!RELEASE_CHANNELS.includes(value.channel)) throw specError('release.json channel 无效')
+  validateSemverField(value.version, 'release.json version')
+  validateIsoTime(value.releasedAt, 'release.json releasedAt')
+  if (!Array.isArray(value.notes) || value.notes.length > 20) throw specError('release.json notes 无效')
+  const notes = value.notes.map((note, index) => validateText(note, `更新说明 ${index + 1}`, { max: 300 }))
+  if (typeof value.appname !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(value.appname) || value.appname === 'fn-port-relay') {
+    throw specError('release.json appname 无效')
+  }
+  const displayName = validateText(value.displayName, 'release.json displayName', { max: 64 })
+  if (!['native', 'docker'].includes(value.kind)) throw specError('release.json kind 必须为 native 或 docker')
+  if (!['root', 'package'].includes(value.privilege)) throw specError('release.json privilege 必须为 root 或 package')
+  if (!Array.isArray(value.artifacts) || value.artifacts.length < 1 || value.artifacts.length > 8) throw specError('release.json artifacts 无效')
+  const artifacts = value.artifacts.map((artifact, index) => {
+    assertPlainObject(artifact, `artifacts[${index}]`)
+    assertOnlyKeys(artifact, ['platform', 'path', 'size', 'sha256'], `artifacts[${index}]`)
+    if (!PLATFORMS.includes(artifact.platform)) throw specError('制品平台无效')
+    const artifactPath = safeRelativePath(artifact.path)
+    if (!artifactPath) throw specError('制品路径无效')
+    if (!Number.isSafeInteger(artifact.size) || artifact.size <= 0 || artifact.size > 128 * 1024 * 1024) {
+      throw specError('外部 FPK 制品大小超出限制')
+    }
+    if (!isSha256(artifact.sha256)) throw specError('制品摘要无效')
+    return { platform: artifact.platform, path: artifactPath, size: artifact.size, sha256: artifact.sha256 }
+  })
+  const normalized = {
+    id: value.id,
+    publisherId: value.publisherId,
+    publisherKeyId: value.publisherKeyId,
+    type: 'external',
+    channel: value.channel,
+    version: value.version,
+    releasedAt: value.releasedAt,
+    notes,
+    appname: value.appname,
+    displayName,
+    kind: value.kind,
+    privilege: value.privilege,
+    artifacts,
+  }
+  for (const [key, expectedValue] of Object.entries(expected)) {
+    if (expectedValue !== undefined && normalized[key] !== expectedValue) {
+      throw specError(`release.json 的 ${key} 与目录条目不一致`)
+    }
+  }
+  return normalized
 }
 
 export function validateAppManifest(value, expected = {}) {

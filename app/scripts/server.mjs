@@ -35,7 +35,7 @@ const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DI
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
 const EXTERNAL_FPK_DIR = process.env.PORT_RELAY_EXTERNAL_FPK_DIR || path.join(SCAN_DIR, 'external')
 const EXTERNAL_FPK_MAX = Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) > 0 ? Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) : EXTERNAL_FPK_MAX_BYTES
-const APP_VERSION = process.env.TRIM_APPVER || '3.1.1'
+const APP_VERSION = process.env.TRIM_APPVER || '3.2.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -241,6 +241,15 @@ async function cleanupExternalFpkFiles() {
   return removed
 }
 
+async function stageExternalFpkBuffer(buffer) {
+  const staged = inspectExternalPackage(buffer, { platform: currentPlatform(), maxBytes: EXTERNAL_FPK_MAX })
+  await mkdir(EXTERNAL_FPK_DIR, { recursive: true, mode: 0o700 })
+  await cleanupExternalFpkFiles()
+  const filePath = path.join(EXTERNAL_FPK_DIR, staged.fileName)
+  await writeFile(filePath, buffer, { mode: 0o600 })
+  return { ...staged, path: filePath, stagedAt: new Date().toISOString() }
+}
+
 function mutationAllowed(req, res) {
   if (req.headers['x-requested-with'] !== 'fetch') {
     json(res, 403, { error: '写操作必须从管理页发起。' })
@@ -365,6 +374,7 @@ const updateChecker = createUpdateChecker({
   timeoutMs: 12000,
 })
 let updatePrepareBusy = false
+let externalStageBusy = false
 
 function decodeTitle(value) {
   return String(value || '')
@@ -678,13 +688,50 @@ const server = http.createServer(async (req, res) => {
         json(res, 415, { error: '安装包上传必须使用 application/octet-stream。', code: 'INVALID_CONTENT_TYPE' })
         return
       }
-      const buffer = await bodyBuffer(req, EXTERNAL_FPK_MAX)
-      const staged = inspectExternalPackage(buffer, { platform: currentPlatform(), maxBytes: EXTERNAL_FPK_MAX })
-      await mkdir(EXTERNAL_FPK_DIR, { recursive: true, mode: 0o700 })
-      await cleanupExternalFpkFiles()
-      const filePath = path.join(EXTERNAL_FPK_DIR, staged.fileName)
-      await writeFile(filePath, buffer, { mode: 0o600 })
-      json(res, 200, { ...staged, path: filePath, stagedAt: new Date().toISOString() })
+      if (externalStageBusy) {
+        json(res, 409, { error: '已有 FPK 正在暂存或下载，请稍候。', code: 'EXTERNAL_STAGE_BUSY' })
+        return
+      }
+      externalStageBusy = true
+      try {
+        const buffer = await bodyBuffer(req, EXTERNAL_FPK_MAX)
+        const staged = await stageExternalFpkBuffer(buffer)
+        json(res, 200, staged)
+      } finally {
+        externalStageBusy = false
+      }
+      return
+    }
+    if (pathname === '/api/external/fpk/fetch' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      if (externalStageBusy) {
+        json(res, 409, { error: '已有 FPK 正在暂存或下载，请稍候。', code: 'EXTERNAL_STAGE_BUSY' })
+        return
+      }
+      const body = await bodyJson(req)
+      if (typeof body.sourceId !== 'string' || typeof body.appId !== 'string') {
+        json(res, 400, { error: '缺少应用源 ID 或应用 ID。', code: 'INVALID_EXTERNAL_FETCH' })
+        return
+      }
+      externalStageBusy = true
+      try {
+        const pkg = await appManager.fetchExternalCatalogPackage(body.sourceId, body.appId, { platform: currentPlatform() })
+        const staged = await stageExternalFpkBuffer(pkg.buffer)
+        if (staged.appname !== pkg.release.appname || staged.version !== pkg.release.version || staged.kind !== pkg.release.kind || staged.runAs !== pkg.release.privilege) {
+          throw new Error('FPK 校验结果与发布描述不一致')
+        }
+        json(res, 200, {
+          ...staged,
+          catalogId: pkg.entry.id,
+          sourceId: pkg.source?.id || body.sourceId,
+          sourceName: pkg.source?.name || '',
+          displayName: pkg.release.displayName,
+          notes: pkg.release.notes,
+          releasedAt: pkg.release.releasedAt,
+        })
+      } finally {
+        externalStageBusy = false
+      }
       return
     }
     if (pathname === '/api/external/fpk/cleanup' && req.method === 'POST') {

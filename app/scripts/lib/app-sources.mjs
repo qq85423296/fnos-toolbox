@@ -2,6 +2,7 @@ import { createHash, createPublicKey, verify } from 'node:crypto'
 import path from 'node:path'
 import { fetchBuffer, fetchJson, validateRemoteUrl, ALLOWED_REMOTE_HOSTS } from './http-fetch.mjs'
 import { readZip } from './app-zip.mjs'
+import { EXTERNAL_FPK_MAX_BYTES, inspectExternalPackage } from './external-fpk.mjs'
 import {
   APP_SPEC_VERSION,
   assertPlainObject,
@@ -10,6 +11,7 @@ import {
   validateAppManifest,
   validateIndex,
   validateRelease,
+  validateExternalRelease,
   validateSignatureEnvelope,
   validateSourceDescriptor,
   validateView,
@@ -422,6 +424,84 @@ export async function fetchDeclarativePackage(source, entry, options = {}) {
     files,
     manifestSha256: release.manifestSha256,
     specVersion: source.descriptor?.schemaVersion ? APP_SPEC_VERSION : APP_SPEC_VERSION,
+  }
+}
+
+export async function fetchExternalPackage(source, entry, options = {}) {
+  const fetchImpl = options.fetchImpl
+  const timeoutMs = options.timeoutMs || 8000
+  const keys = source.descriptor?.signingKeys || source.signingKeys
+  if (!Array.isArray(keys) || !keys.length) throw sourceError('应用源缺少受信公钥', 409, 'SOURCE_UNTRUSTED')
+  if (!source.rawBase) throw sourceError('应用源缺少下载基点', 409, 'SOURCE_INVALID')
+  if (entry?.type !== 'external') throw sourceError('应用源条目不是外部 FPK 应用', 400, 'NOT_EXTERNAL_APP')
+  const bases = uniqueBases([source.rawBase, ...(Array.isArray(source.mirrorBases) ? source.mirrorBases : [])])
+  const releaseResult = await fetchRelativeWithMirrors(bases, entry.release, {
+    fetchImpl,
+    timeoutMs,
+    maxBytes: MAX_RELEASE_JSON,
+  })
+  if (sha256(releaseResult.body) !== entry.releaseSha256) {
+    throw sourceError('发布描述摘要与目录不一致', 400, 'RELEASE_DIGEST_MISMATCH')
+  }
+  const releaseSigResult = await fetchRelativeWithMirrors(bases, `${entry.release}.sig`, {
+    fetchImpl,
+    timeoutMs,
+    maxBytes: MAX_SIGNATURE_JSON,
+  })
+  const releaseEnvelope = validateSignatureEnvelope(
+    parseJsonBuffer(releaseSigResult.body, 'release.json.sig'),
+    'release.json.sig',
+  )
+  if (releaseEnvelope.keyId !== entry.publisherKeyId) throw sourceError('发布描述签名密钥与目录不一致', 400, 'KEY_MISMATCH')
+  verifySignature(keys, releaseEnvelope, releaseResult.body)
+  const release = validateExternalRelease(parseJsonBuffer(releaseResult.body, 'release.json'), {
+    id: entry.id,
+    publisherId: entry.publisherId,
+    publisherKeyId: entry.publisherKeyId,
+    version: entry.version,
+    channel: entry.channel,
+    type: 'external',
+    appname: entry.appname,
+    kind: entry.kind,
+    privilege: entry.privilege,
+  })
+  const platform = options.platform || (process.arch === 'arm64' ? 'arm' : 'x86')
+  const artifact = release.artifacts.find(item => item.platform === platform)
+    || release.artifacts.find(item => item.platform === 'any')
+  if (!artifact) throw sourceError('发布中没有与当前平台兼容的 FPK 安装包', 400, 'NO_COMPATIBLE_ARTIFACT')
+  const releaseDir = entry.release.includes('/') ? entry.release.slice(0, entry.release.lastIndexOf('/')) : ''
+  const artifactRelative = releaseDir ? `${releaseDir}/${artifact.path}` : artifact.path
+  let artifactResult
+  try {
+    artifactResult = await fetchRelativeWithMirrors(bases, artifactRelative, {
+      fetchImpl,
+      timeoutMs,
+      maxBytes: Math.min(artifact.size, EXTERNAL_FPK_MAX_BYTES),
+    })
+  } catch (error) {
+    if (error?.code === 'RESPONSE_TOO_LARGE') {
+      throw sourceError('FPK 安装包大小与发布描述不一致', 400, 'ARTIFACT_SIZE_MISMATCH')
+    }
+    throw error
+  }
+  if (artifactResult.body.length !== artifact.size) throw sourceError('FPK 安装包大小与发布描述不一致', 400, 'ARTIFACT_SIZE_MISMATCH')
+  if (sha256(artifactResult.body) !== artifact.sha256) throw sourceError('FPK 安装包摘要与发布描述不一致', 400, 'ARTIFACT_DIGEST_MISMATCH')
+  let packageInfo
+  try {
+    packageInfo = inspectExternalPackage(artifactResult.body, { platform, maxBytes: EXTERNAL_FPK_MAX_BYTES })
+  } catch (error) {
+    throw sourceError(error.message || 'FPK 安装包校验失败', error.status || 400, error.code || 'FPK_INVALID')
+  }
+  if (packageInfo.appname !== release.appname) throw sourceError('FPK 应用标识与发布描述不一致', 400, 'PACKAGE_APPNAME_MISMATCH')
+  if (packageInfo.version !== release.version) throw sourceError('FPK 版本与发布描述不一致', 400, 'PACKAGE_VERSION_MISMATCH')
+  if (packageInfo.platform !== platform) throw sourceError('FPK 架构与发布描述不一致', 400, 'PACKAGE_PLATFORM_MISMATCH')
+  if (packageInfo.kind !== release.kind) throw sourceError('FPK 类型与发布描述不一致', 400, 'PACKAGE_KIND_MISMATCH')
+  if (packageInfo.runAs !== release.privilege) throw sourceError('FPK 运行权限与发布描述不一致', 400, 'PACKAGE_PRIVILEGE_MISMATCH')
+  return {
+    release,
+    artifact,
+    packageInfo,
+    buffer: artifactResult.body,
   }
 }
 

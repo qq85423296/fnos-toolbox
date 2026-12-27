@@ -15,6 +15,7 @@ import {
 } from './app-spec.mjs'
 import {
   fetchDeclarativePackage,
+  fetchExternalPackage,
   fetchSourceSnapshot,
   parseRepoUrl,
 } from './app-sources.mjs'
@@ -496,6 +497,46 @@ export async function createAppManager({
         bestSource = source
       }
     }
+    if (bestEntry && bestSource && bestEntry.type === 'external') {
+      const dtoSource = {
+        kind: bestSource.platform,
+        id: bestSource.id,
+        name: bestSource.name,
+        url: bestSource.url,
+        paused: Boolean(bestSource.paused),
+      }
+      return {
+        schemaVersion: 1,
+        id: bestEntry.id,
+        publisherId: bestEntry.publisherId,
+        publisherName: bestSource.name,
+        name: bestEntry.name,
+        summary: bestEntry.summary,
+        version: bestEntry.version,
+        type: 'external',
+        appname: bestEntry.appname,
+        kind: bestEntry.kind,
+        privilege: bestEntry.privilege,
+        icon: bestEntry.kind === 'docker' ? 'D' : '▣',
+        iconUrl: null,
+        category: 'other',
+        menu: { title: bestEntry.name, category: 'other' },
+        entry: { kind: 'external' },
+        permissions: [],
+        runtime: { mode: 'external', background: false },
+        installed: false,
+        installedVersion: null,
+        installedAt: null,
+        latestVersion: bestEntry.version,
+        updateAvailable: false,
+        available: !bestSource.paused,
+        sourcePaused: Boolean(bestSource.paused),
+        builtin: false,
+        sourceId: dtoSource.id,
+        source: dtoSource,
+        appTypeLabel: '飞牛安装包',
+      }
+    }
     if (record?.type === 'declarative') {
       const manifest = record.manifest
       const latestVersion = bestEntry ? (compareSemver(bestEntry.version, record.version) > 0 ? bestEntry.version : record.version) : record.version
@@ -739,6 +780,9 @@ export async function createAppManager({
     const match = findSourceAndEntry(appId, body.sourceId || (record?.sourceId ?? null))
     if (!match) throw managerError('应用源中没有该应用', 404, 'APP_NOT_FOUND')
     const { source, entry } = match
+    if (entry.type !== 'declarative') {
+      throw managerError('该应用为飞牛安装包，请通过应用列表由飞牛应用中心安装', 400, 'EXTERNAL_APP_INSTALL')
+    }
     if (source.paused) throw managerError('应用源已暂停，无法下载', 409, 'SOURCE_PAUSED')
     if (body.version && body.version !== entry.version) throw managerError('应用版本已变化，请刷新后重试', 409, 'VERSION_CHANGED')
     if (updating && compareSemver(entry.version, record.version) <= 0) {
@@ -842,6 +886,8 @@ export async function createAppManager({
         publisherId: entry.publisherId,
         version: entry.version,
         channel: entry.channel,
+        type: entry.type,
+        ...(entry.type === 'external' ? { appname: entry.appname, kind: entry.kind, privilege: entry.privilege } : {}),
       }))
     return {
       id: snapshot.id,
@@ -1044,6 +1090,23 @@ export async function createAppManager({
     },
     async previewSource(body) {
       return previewSource(body || {})
+    },
+    async fetchExternalCatalogPackage(sourceId, appId, { platform = process.arch === 'arm64' ? 'arm' : 'x86' } = {}) {
+      assertUsable()
+      if (typeof sourceId !== 'string' || !sourceId) throw managerError('应用源 ID 无效', 400, 'INVALID_SOURCE_ID')
+      if (!isSafeId(appId)) throw managerError('应用 ID 无效', 400, 'INVALID_APP_ID')
+      const source = sources.sources.find(item => item.id === sourceId)
+      if (!source) throw managerError('应用源不存在', 404, 'SOURCE_NOT_FOUND')
+      if (source.paused) throw managerError('应用源已暂停，无法下载', 409, 'SOURCE_PAUSED')
+      const entries = source.entries.filter(entry => entry.id === appId && entry.type === 'external' && !isRevoked(entry, source.revocations || []))
+      if (!entries.length) throw managerError('应用源中没有该飞牛安装包应用', 404, 'APP_NOT_FOUND')
+      const entry = selectBestEntry(entries) || entries.slice().sort((a, b) => compareSemver(b.version, a.version))[0]
+      const pkg = await fetchExternalPackage(sourceSnapshotFromRecord(source), entry, { fetchImpl, timeoutMs, platform })
+      return {
+        ...pkg,
+        entry,
+        source: sourceDto(source),
+      }
     },
     async addSource(body = {}) {
       return serial(async () => {

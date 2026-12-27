@@ -106,7 +106,7 @@ test('本地 FPK 暂存接口管理员校验、清理旧包并支持清理', asy
       PORT_RELAY_SETTINGS: path.join(dir, 'settings.json'),
       PORT_RELAY_SCANNER_DIR: dir,
       PORT_RELAY_EXTERNAL_FPK_DIR: path.join(dir, 'external'),
-      TRIM_APPVER: '3.1.1',
+      TRIM_APPVER: '3.2.1',
       TOOLBOX_UPDATE_URLS: 'https://example.invalid/update/latest.json',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -152,6 +152,11 @@ test('本地 FPK 暂存接口管理员校验、清理旧包并支持清理', asy
   // missing mutation header is rejected
   const noMutation = await fetch(`${base}/api/external/fpk/stage`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: native })
   assert.equal(noMutation.status, 403)
+  // external source fetch route validates its request shape before touching staging
+  const fetchBad = await fetch(`${base}/api/external/fpk/fetch`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' }, body: '{}' })
+  assert.equal(fetchBad.status, 400)
+  const fetchMissing = await fetch(`${base}/api/external/fpk/fetch`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' }, body: JSON.stringify({ sourceId: 'missing', appId: 'fn.toolbox.editor' }) })
+  assert.notEqual(fetchMissing.status, 200)
   // cleanup removes staged packages
   const cleanup = await fetch(`${base}/api/external/fpk/cleanup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' }, body: '{}' })
   assert.equal(cleanup.status, 200)
@@ -169,6 +174,9 @@ test('前端静态标记包含飞牛应用与本地 FPK 安装流程', async () 
   for (const marker of [
     'api/external/fpk/stage',
     'api/external/fpk/cleanup',
+    'api/external/fpk/fetch',
+    'data-external-catalog-action',
+    'externalCatalogState',
     '/app-center/v1/app/installed',
     '/app-center/v1/download/task',
     '/app-center/v1/install/info',
@@ -182,4 +190,5 @@ test('前端静态标记包含飞牛应用与本地 FPK 安装流程', async () 
     '原生应用',
   ]) assert.ok(appJs.includes(marker), `apps.js 缺少 ${marker}`)
   assert.ok(server.includes("pathname === '/api/external/fpk/stage'"))
+  assert.ok(server.includes("pathname === '/api/external/fpk/fetch'"))
 })

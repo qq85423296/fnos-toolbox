@@ -1,0 +1,26 @@
+{
+  "id": "fn.toolbox.media-bridge",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "external",
+  "channel": "stable",
+  "version": "1.1.5",
+  "releasedAt": "2026-12-27T23:31:26.000Z",
+  "notes": [
+    "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
+    "T3 影视桥 1.1.5：配套 T3 3.1.12 的播放连续性、会话复用、缓存与恢复修订",
+    "需要 nodejs_v24 依赖；安装后会写入 systemd 服务并接管飞牛影视 socket，卸载时还原官方 socket"
+  ],
+  "appname": "t3-media-bridge",
+  "displayName": "T3 影视桥",
+  "kind": "native",
+  "privilege": "root",
+  "artifacts": [
+    {
+      "platform": "x86",
+      "path": "t3-media-bridge-1.1.5.fpk",
+      "size": 311854,
+      "sha256": "9d422ee8c09454e03a0191ff8558c21d57622f77f7bc04164090b37393f07741"
+    }
+  ]
+}

@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { crc32 } from '../app/scripts/lib/app-zip.mjs'
-import { validateAppManifest, validateIndex, validateView } from '../app/scripts/lib/app-spec.mjs'
+import { validateAppManifest, validateExternalRelease, validateIndex, validateView } from '../app/scripts/lib/app-spec.mjs'
+import { inspectExternalPackage } from '../app/scripts/lib/external-fpk.mjs'
 import { compareSemver, isValidSemver } from '../app/scripts/lib/semver.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -165,6 +166,110 @@ const entries = []
 const defaultLicense = existsSync(path.join(sourceDir, 'LICENSE')) ? readFileSync(path.join(sourceDir, 'LICENSE')) : null
 for (const [appId, version] of [...byApp.entries()].sort(([a], [b]) => a.localeCompare(b))) {
   const releaseDir = path.join(releasesRoot, appId, version)
+  const externalFile = path.join(releaseDir, 'external.json')
+  if (existsSync(externalFile)) {
+    const template = JSON.parse(readFileSync(externalFile, 'utf8'))
+    const publisherId = template.publisherId || appId.split('.').slice(0, -1).join('.')
+    if (!publisherId || !appId.startsWith(`${publisherId}.`)) {
+      console.error(`External publisherId mismatch for ${appId}@${version}`)
+      process.exit(2)
+    }
+    if (!Array.isArray(template.artifacts) || !template.artifacts.length) {
+      console.error(`Missing artifacts in external.json for ${appId}@${version}`)
+      process.exit(2)
+    }
+    const artifacts = []
+    for (const item of template.artifacts) {
+      if (!item || typeof item.platform !== 'string' || typeof item.path !== 'string') {
+        console.error(`Invalid external artifact entry for ${appId}@${version}`)
+        process.exit(2)
+      }
+      const sourcePath = path.join(releaseDir, item.path)
+      if (!existsSync(sourcePath)) {
+        console.error(`Missing external FPK artifact ${item.path} for ${appId}@${version}`)
+        process.exit(2)
+      }
+      const buffer = readFileSync(sourcePath)
+      let info
+      try {
+        info = inspectExternalPackage(buffer, { platform: item.platform === 'arm' ? 'arm' : 'x86' })
+      } catch (error) {
+        console.error(`Invalid external FPK ${item.path}: ${error.message}`)
+        process.exit(2)
+      }
+      if (info.appname !== template.appname || info.version !== version || info.name !== template.displayName || info.kind !== template.kind || info.runAs !== template.privilege) {
+        console.error(`External FPK metadata mismatch for ${appId}@${version}: ${info.appname}@${info.version} ${info.kind}/${info.runAs} ${info.name}`)
+        process.exit(2)
+      }
+      if (item.platform !== 'any' && info.platform !== item.platform) {
+        console.error(`External FPK platform mismatch for ${appId}@${version}: ${info.platform} != ${item.platform}`)
+        process.exit(2)
+      }
+      artifacts.push({
+        platform: item.platform,
+        path: item.path,
+        size: buffer.length,
+        sha256: sha256(buffer),
+        buffer,
+      })
+    }
+    const notes = Array.isArray(template.notes) && template.notes.length ? template.notes : [`${template.displayName} ${version}`]
+    const release = {
+      id: appId,
+      publisherId,
+      publisherKeyId: keyId,
+      type: 'external',
+      channel: 'stable',
+      version,
+      releasedAt,
+      notes,
+      appname: template.appname,
+      displayName: template.displayName,
+      kind: template.kind,
+      privilege: template.privilege,
+      artifacts: artifacts.map(({ platform, path: artifactPath, size, sha256: digest }) => ({
+        platform,
+        path: artifactPath,
+        size,
+        sha256: digest,
+      })),
+    }
+    validateExternalRelease(release, {
+      id: appId,
+      publisherId,
+      publisherKeyId: keyId,
+      type: 'external',
+      version,
+      channel: 'stable',
+      appname: template.appname,
+      kind: template.kind,
+      privilege: template.privilege,
+    })
+    const releaseBytes = Buffer.from(`${JSON.stringify(release, null, 2)}\n`)
+    const releasePath = `releases/${appId}/${version}`
+    const outputDir = path.join(outDir, releasePath)
+    for (const item of artifacts) {
+      writeAtomic(path.join(outputDir, item.path), item.buffer)
+    }
+    writeAtomic(path.join(outputDir, 'release.json'), releaseBytes)
+    writeAtomic(path.join(outputDir, 'release.json.sig'), signEnvelope(privateKey, keyId, releaseBytes))
+    entries.push({
+      id: appId,
+      publisherId,
+      publisherKeyId: keyId,
+      name: template.name,
+      summary: template.summary,
+      type: 'external',
+      appname: template.appname,
+      kind: template.kind,
+      privilege: template.privilege,
+      version,
+      channel: 'stable',
+      release: `${releasePath}/release.json`,
+      releaseSha256: sha256(releaseBytes),
+    })
+    continue
+  }
   const appBytes = readFileSync(path.join(releaseDir, 'app.json'))
   const viewBytes = readFileSync(path.join(releaseDir, 'view.json'))
   const manifest = validateAppManifest(JSON.parse(appBytes.toString('utf8')))

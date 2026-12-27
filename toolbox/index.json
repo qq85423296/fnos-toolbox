@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 4,
-  "issuedAt": "2026-12-27T13:34:20.000Z",
+  "sequence": 5,
+  "issuedAt": "2026-12-27T23:31:26.000Z",
   "expiresAt": "2027-12-20T00:00:00.000Z",
   "entries": [
     {
@@ -15,7 +15,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.capacity/1.0.1/release.json",
-      "releaseSha256": "a2ce50a55626ac28db7e60f5cf06a2d4c8f5bc36b371dbb534e58dacb9bd2561"
+      "releaseSha256": "47e80ced2a94a760dd61885cbf3af41b8e53371cfb1c43e464b3be57e769711e"
     },
     {
       "id": "fn.toolbox.cpu",
@@ -27,7 +27,37 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.cpu/1.0.1/release.json",
-      "releaseSha256": "33f6f3dab6bc66278462a5a7fe1b3caca34525befde4f02d27d29b523b1f5a28"
+      "releaseSha256": "60c184be3416813763ce74bb10e98405beed8be1c087c005230d29e43fae3bc0"
+    },
+    {
+      "id": "fn.toolbox.editor",
+      "publisherId": "fn.toolbox",
+      "publisherKeyId": "toolbox-official-2026-1",
+      "name": "文档编辑器",
+      "summary": "飞牛原生文本、代码与 Markdown 编辑器（独立飞牛安装包，Root/CGI 本地版）",
+      "type": "external",
+      "appname": "com.qq85423296.fnos-editor",
+      "kind": "native",
+      "privilege": "root",
+      "version": "1.0.2",
+      "channel": "stable",
+      "release": "releases/fn.toolbox.editor/1.0.2/release.json",
+      "releaseSha256": "29667e2e17020cada673b8f23b9a2b560dcf05de4908aa043785a95b07934e02"
+    },
+    {
+      "id": "fn.toolbox.media-bridge",
+      "publisherId": "fn.toolbox",
+      "publisherKeyId": "toolbox-official-2026-1",
+      "name": "T3 影视桥",
+      "summary": "将 T3 官网影视来源接入飞牛影视的桥接应用（独立飞牛安装包，含 systemd 服务与官方媒体 socket 接管）",
+      "type": "external",
+      "appname": "t3-media-bridge",
+      "kind": "native",
+      "privilege": "root",
+      "version": "1.1.5",
+      "channel": "stable",
+      "release": "releases/fn.toolbox.media-bridge/1.1.5/release.json",
+      "releaseSha256": "9c46f1ed7860dcb9f72f77b8b0a552ca8659c4c61ab6b0c52afcc96d5633c706"
     },
     {
       "id": "fn.toolbox.memory",
@@ -39,7 +69,7 @@
       "version": "1.0.0",
       "channel": "stable",
       "release": "releases/fn.toolbox.memory/1.0.0/release.json",
-      "releaseSha256": "ebbac18fa0f5167c80264991753a407eb495c503f13ed46340c1854c529d9fb0"
+      "releaseSha256": "0e2a912e028c021449a0fa2cbdd8175bb13001a4983e784616f0e9fa07da3717"
     },
     {
       "id": "fn.toolbox.traffic",
@@ -51,7 +81,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.traffic/1.0.1/release.json",
-      "releaseSha256": "e4bc39043f530983ca3a50366607deba1451b3b0652a34f39bbad1af75a3d0b4"
+      "releaseSha256": "d20e63127db4e87215d59dae0f399797b92c51d2c9d628bf82073ed3b68e7d57"
     }
   ],
   "revocations": []

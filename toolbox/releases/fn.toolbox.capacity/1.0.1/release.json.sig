@@ -1,5 +1,5 @@
 {
   "algorithm": "ed25519",
   "keyId": "toolbox-official-2026-1",
-  "signature": "q6S5S70YG+FIKS0jd8Pnw5IqleThhcjhazzkvTBv8Id/tKde0IJIZZ7PAwBROogU45gsIF1Dgm1gsFEncB//CA=="
+  "signature": "PpnhawbF0dWCNjxLkwCS6yLiW1+D9Z5ORJIIrvZjEj8rWmv/8hXkoicNyRNVctvsHFBn7lHiRWFtA8CIAcMfAA=="
 }
