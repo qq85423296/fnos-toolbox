@@ -6,6 +6,7 @@ import test from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { createAppManager } from '../app/scripts/lib/app-manager.mjs'
 import { inspectFpk, verifyUpdatePackage } from '../app/scripts/lib/fpk.mjs'
+import { fetchDeclarativePackage, fetchSourceSnapshot, parseRepoUrl } from '../app/scripts/lib/app-sources.mjs'
 import { createUpdateChecker, resolveAboutInfo, validateUpdateMetadata } from '../app/scripts/lib/version-check.mjs'
 import { resolveUpdateTarget, stageUpdatePackage } from '../app/scripts/lib/update-installer.mjs'
 import { currentPlatform, editionCapabilities, expectedRunAs, packageKeyFor, resolveEdition } from '../app/scripts/lib/edition.mjs'
@@ -376,6 +377,38 @@ test('声明式视图拒绝未开放的字段/能力与越权绑定', () => {
       await rm(dir, { recursive: true, force: true })
     }
   }, /未授权字段/)
+})
+
+
+test('应用源 GitHub 主地址不可用时回退同源 Gitee 镜像并保持验签', async () => {
+  const fixture = makeToolboxFixture({ platform: 'github' })
+  const mirrorBase = 'https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/toolbox'
+  const primaryBase = fixture.rawBase
+  const mirrorMap = new Map()
+  for (const [url, body] of fixture.files) mirrorMap.set(url.replace(primaryBase, mirrorBase), body)
+  const fetchImpl = async (url) => {
+    const target = String(url)
+    if (target.startsWith(primaryBase) || target.startsWith('https://api.github.com/')) {
+      return new Response('rate limited', { status: 403 })
+    }
+    const body = mirrorMap.get(target)
+    if (!body) return new Response('not found', { status: 404 })
+    return new Response(body, { status: 200, headers: { 'content-length': String(body.length) } })
+  }
+  const parsed = parseRepoUrl(fixture.url)
+  parsed.branch = 'main'
+  const snapshot = await fetchSourceSnapshot(parsed, {
+    fetchImpl,
+    now: Date.parse('2026-12-27T00:00:00Z'),
+    timeoutMs: 1000,
+    mirrorBases: [mirrorBase],
+  })
+  assert.equal(snapshot.fingerprint, sha256(fixture.files.get(`${primaryBase}/source.json`)))
+  assert.ok(snapshot.mirrorBases.includes(mirrorBase))
+  const entry = snapshot.index.entries[0]
+  const pkg = await fetchDeclarativePackage(snapshot, entry, { fetchImpl, timeoutMs: 1000 })
+  assert.equal(pkg.manifest.id, entry.id)
+  assert.equal(pkg.view.blocks[0].type, 'gauge')
 })
 
 test('侧栏滚动条与在线更新前端静态规则为深色且包含应用中心流程', async () => {

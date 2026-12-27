@@ -118,6 +118,35 @@ function joinRaw(base, relative) {
   return `${base.replace(/\/+$/, '')}/${encodePath(relative)}`
 }
 
+function uniqueBases(list) {
+  const result = []
+  for (const item of list || []) {
+    if (typeof item === 'string' && item && !result.includes(item)) result.push(item)
+  }
+  return result
+}
+
+async function fetchRelativeWithMirrors(bases, relative, { fetchImpl, timeoutMs, maxBytes }) {
+  let lastError = null
+  for (const base of bases) {
+    const url = joinRaw(base, relative)
+    try {
+      validateRemoteUrl(url, { allowedHosts: ALLOWED_REMOTE_HOSTS })
+      const result = await fetchBuffer(url, {
+        fetchImpl,
+        timeoutMs,
+        maxBytes,
+        allowedHosts: ALLOWED_REMOTE_HOSTS,
+      })
+      return { ...result, base }
+    } catch (error) {
+      if (['HOST_NOT_ALLOWED', 'INVALID_URL'].includes(error?.code)) throw error
+      lastError = error
+    }
+  }
+  throw lastError || sourceError('没有可用的应用源下载地址', 502, 'SOURCE_UNREACHABLE')
+}
+
 async function resolveDefaultBranch(parsed, options) {
   const { fetchImpl, timeoutMs = 8000 } = options
   const apiUrl = parsed.platform === 'github'
@@ -192,31 +221,79 @@ export async function fetchSourceSnapshot(input, options = {}) {
   const branch = parsed.branch || await resolveDefaultBranch(parsed, options)
   if (!BRANCH_PATTERN.test(branch)) throw sourceError('分支名称无效', 400, 'INVALID_BRANCH')
   const rawBase = rawBaseFor(parsed, branch)
-  const sourceResult = await fetchBuffer(joinRaw(rawBase, 'source.json'), {
-    fetchImpl,
-    timeoutMs,
-    maxBytes: MAX_SOURCE_JSON,
-    allowedHosts: ALLOWED_REMOTE_HOSTS,
-  })
+  const optionMirrors = uniqueBases(options.mirrorBases)
+  const sourceBases = uniqueBases([rawBase, ...optionMirrors])
+  let sourceResult = null
+  let sourceBase = rawBase
+  let lastSourceError = null
+  for (const base of sourceBases) {
+    try {
+      validateRemoteUrl(joinRaw(base, 'source.json'), { allowedHosts: ALLOWED_REMOTE_HOSTS })
+      sourceResult = await fetchBuffer(joinRaw(base, 'source.json'), {
+        fetchImpl,
+        timeoutMs,
+        maxBytes: MAX_SOURCE_JSON,
+        allowedHosts: ALLOWED_REMOTE_HOSTS,
+      })
+      sourceBase = base
+      break
+    } catch (error) {
+      if (['HOST_NOT_ALLOWED', 'INVALID_URL'].includes(error?.code)) throw error
+      lastSourceError = error
+    }
+  }
+  if (!sourceResult) throw lastSourceError || sourceError('无法读取应用源 source.json', 502, 'SOURCE_UNREACHABLE')
   const fingerprint = sha256(sourceResult.body)
   if (options.expectedFingerprint && fingerprint !== options.expectedFingerprint) {
     throw sourceError('应用源在确认前发生变化，请重新预览', 409, 'SOURCE_CHANGED')
   }
   const descriptor = validateSourceDescriptor(parseJsonBuffer(sourceResult.body, 'source.json'))
-  const indexResult = await fetchBuffer(joinRaw(rawBase, 'index.json'), {
-    fetchImpl,
-    timeoutMs,
-    maxBytes: MAX_INDEX_JSON,
-    allowedHosts: ALLOWED_REMOTE_HOSTS,
-  })
-  const signatureResult = await fetchBuffer(joinRaw(rawBase, 'index.json.sig'), {
-    fetchImpl,
-    timeoutMs,
-    maxBytes: MAX_SIGNATURE_JSON,
-    allowedHosts: ALLOWED_REMOTE_HOSTS,
-  })
-  const envelope = validateSignatureEnvelope(parseJsonBuffer(signatureResult.body, 'index.json.sig'), 'index.json.sig')
-  verifySignature(descriptor.signingKeys, envelope, indexResult.body)
+  const derivedMirrorBases = []
+  for (const mirrorUrl of descriptor.mirrors || []) {
+    try {
+      const mirrorParsed = parseRepoUrl(mirrorUrl)
+      const mirrorBranch = mirrorParsed.branch || branch
+      const mirrorBase = rawBaseFor(mirrorParsed, mirrorBranch)
+      if (mirrorBase !== rawBase && !derivedMirrorBases.includes(mirrorBase)) derivedMirrorBases.push(mirrorBase)
+    } catch {
+      // Ignore invalid or unsupported mirror declarations; they cannot enable downloads.
+    }
+  }
+  const mirrorBases = uniqueBases([rawBase, sourceBase, ...optionMirrors, ...derivedMirrorBases]).filter(base => base !== rawBase)
+  const indexBases = uniqueBases([sourceBase, rawBase, ...optionMirrors, ...derivedMirrorBases])
+  let indexResult = null
+  let indexBase = sourceBase
+  let envelope = null
+  let lastIndexError = null
+  for (const base of indexBases) {
+    try {
+      validateRemoteUrl(joinRaw(base, 'index.json'), { allowedHosts: ALLOWED_REMOTE_HOSTS })
+      validateRemoteUrl(joinRaw(base, 'index.json.sig'), { allowedHosts: ALLOWED_REMOTE_HOSTS })
+      const candidateIndex = await fetchBuffer(joinRaw(base, 'index.json'), {
+        fetchImpl,
+        timeoutMs,
+        maxBytes: MAX_INDEX_JSON,
+        allowedHosts: ALLOWED_REMOTE_HOSTS,
+      })
+      const candidateSignature = await fetchBuffer(joinRaw(base, 'index.json.sig'), {
+        fetchImpl,
+        timeoutMs,
+        maxBytes: MAX_SIGNATURE_JSON,
+        allowedHosts: ALLOWED_REMOTE_HOSTS,
+      })
+      const candidateEnvelope = validateSignatureEnvelope(parseJsonBuffer(candidateSignature.body, 'index.json.sig'), 'index.json.sig')
+      verifySignature(descriptor.signingKeys, candidateEnvelope, candidateIndex.body)
+      indexResult = candidateIndex
+      envelope = candidateEnvelope
+      indexBase = base
+      break
+    } catch (error) {
+      if (error?.code === 'BAD_SIGNATURE' || error?.code === 'KEY_NOT_FOUND' || error?.code === 'INVALID_SIGNATURE') throw error
+      if (['HOST_NOT_ALLOWED', 'INVALID_URL'].includes(error?.code)) throw error
+      lastIndexError = error
+    }
+  }
+  if (!indexResult) throw lastIndexError || sourceError('无法读取应用源索引', 502, 'SOURCE_UNREACHABLE')
   const index = validateIndex(parseJsonBuffer(indexResult.body, 'index.json'), {
     keys: descriptor.signingKeys,
     sourceId: descriptor.sourceId,
@@ -234,6 +311,8 @@ export async function fetchSourceSnapshot(input, options = {}) {
     id,
     url: parsed.pageUrl,
     rawBase,
+    indexBase,
+    mirrorBases: uniqueBases(mirrorBases),
     fingerprint,
     descriptor,
     index,
@@ -270,22 +349,20 @@ export async function fetchDeclarativePackage(source, entry, options = {}) {
   const keys = source.descriptor?.signingKeys || source.signingKeys
   if (!Array.isArray(keys) || !keys.length) throw sourceError('应用源缺少受信公钥', 409, 'SOURCE_UNTRUSTED')
   if (!source.rawBase) throw sourceError('应用源缺少下载基点', 409, 'SOURCE_INVALID')
-  const releaseUrl = joinRaw(source.rawBase, entry.release)
-  validateRemoteUrl(releaseUrl, { allowedHosts: ALLOWED_REMOTE_HOSTS })
-  const releaseResult = await fetchBuffer(releaseUrl, {
+  const bases = uniqueBases([source.rawBase, ...(Array.isArray(source.mirrorBases) ? source.mirrorBases : [])])
+  const releaseSigRelative = `${entry.release}.sig`
+  const releaseResult = await fetchRelativeWithMirrors(bases, entry.release, {
     fetchImpl,
     timeoutMs,
     maxBytes: MAX_RELEASE_JSON,
-    allowedHosts: ALLOWED_REMOTE_HOSTS,
   })
   if (sha256(releaseResult.body) !== entry.releaseSha256) {
     throw sourceError('发布描述摘要与目录不一致', 400, 'RELEASE_DIGEST_MISMATCH')
   }
-  const releaseSigResult = await fetchBuffer(`${releaseUrl}.sig`, {
+  const releaseSigResult = await fetchRelativeWithMirrors(bases, releaseSigRelative, {
     fetchImpl,
     timeoutMs,
     maxBytes: MAX_SIGNATURE_JSON,
-    allowedHosts: ALLOWED_REMOTE_HOSTS,
   })
   const releaseEnvelope = validateSignatureEnvelope(
     parseJsonBuffer(releaseSigResult.body, 'release.json.sig'),
@@ -305,13 +382,11 @@ export async function fetchDeclarativePackage(source, entry, options = {}) {
   if (!platform) throw sourceError('发布中没有与当前平台兼容的声明包', 400, 'NO_COMPATIBLE_ARTIFACT')
   const artifact = release.artifacts.find(item => item.platform === platform)
   const releaseDir = entry.release.includes('/') ? entry.release.slice(0, entry.release.lastIndexOf('/')) : ''
-  const artifactUrl = joinRaw(source.rawBase, releaseDir ? `${releaseDir}/${artifact.path}` : artifact.path)
-  validateRemoteUrl(artifactUrl, { allowedHosts: ALLOWED_REMOTE_HOSTS })
-  const artifactResult = await fetchBuffer(artifactUrl, {
+  const artifactRelative = releaseDir ? `${releaseDir}/${artifact.path}` : artifact.path
+  const artifactResult = await fetchRelativeWithMirrors(bases, artifactRelative, {
     fetchImpl,
     timeoutMs,
     maxBytes: MAX_ARTIFACT,
-    allowedHosts: ALLOWED_REMOTE_HOSTS,
   })
   if (artifactResult.body.length !== artifact.size) throw sourceError('声明包大小与发布描述不一致', 400, 'ARTIFACT_SIZE_MISMATCH')
   if (sha256(artifactResult.body) !== artifact.sha256) throw sourceError('声明包摘要与发布描述不一致', 400, 'ARTIFACT_DIGEST_MISMATCH')

@@ -14,6 +14,7 @@ import { createNetdiagService } from './lib/netdiag-service.mjs'
 import { createMonitorService } from './lib/monitor-service.mjs'
 import { createStorageService } from './lib/storage-service.mjs'
 import { createAppManager } from './lib/app-manager.mjs'
+import { parseRepoUrl, rawBaseFor } from './lib/app-sources.mjs'
 import { createUpdateChecker, resolveAboutInfo, sanitizeEdition } from './lib/version-check.mjs'
 import { currentPlatform } from './lib/edition.mjs'
 import { stageUpdatePackage } from './lib/update-installer.mjs'
@@ -31,7 +32,7 @@ const SCAN_TRIGGER_FILE = process.env.PORT_RELAY_SCANNER_TRIGGER || path.join(SC
 const APP_REGISTRY_FILE = process.env.PORT_RELAY_APP_REGISTRY || path.join(SCAN_DIR, 'apps.json')
 const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DIR, 'apps_sources.json')
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
-const APP_VERSION = process.env.TRIM_APPVER || '3.0.0'
+const APP_VERSION = process.env.TRIM_APPVER || '3.0.2'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -285,12 +286,18 @@ const appLifecycle = {
 async function getAppResources(appId) {
   return appLifecycle.getResourceState(appId)
 }
+const officialGithub = (() => { try { return parseRepoUrl(aboutInfo.repos.github) } catch { return null } })()
+const officialGitee = (() => { try { const parsed = parseRepoUrl(aboutInfo.repos.gitee); return { ...parsed, branch: parsed.branch || 'main' } } catch { return null } })()
+const officialMirrorBases = officialGitee ? [rawBaseFor(officialGitee, officialGitee.branch)] : []
+const officialGithubRepo = officialGithub ? `${officialGithub.owner}/${officialGithub.repo}` : null
 appManager = await createAppManager({
   registryFile: APP_REGISTRY_FILE,
   sourcesFile: APP_SOURCES_FILE,
   appsDir: APPS_DIR,
   appVersion: APP_VERSION,
   lifecycle: appLifecycle,
+  officialMirrorBases,
+  officialGithubRepo,
 })
 monitorService = await createMonitorService({
   historyFile: process.env.PORT_RELAY_MONITOR_FILE || path.join(SCAN_DIR, 'monitor_history.json'),

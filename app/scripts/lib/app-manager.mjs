@@ -255,6 +255,8 @@ export async function createAppManager({
   timeoutMs = 12000,
   builtinCatalog = null,
   lifecycle = {},
+  officialMirrorBases = [],
+  officialGithubRepo = null,
 } = {}) {
   if (!registryFile || !sourcesFile || !appsDir || !appVersion) {
     throw new Error('createAppManager 缺少必要参数')
@@ -414,6 +416,21 @@ export async function createAppManager({
     }
   }
 
+  function mirrorBasesForSource(source) {
+    const list = Array.isArray(source.mirrorBases) ? [...source.mirrorBases] : []
+    if (source.sourceId === 'fn.toolbox.official') {
+      for (const base of officialMirrorBases) if (!list.includes(base)) list.push(base)
+    }
+    return list
+  }
+
+  function mirrorBasesForParsed(parsed) {
+    if (officialGithubRepo && parsed.platform === 'github' && `${parsed.owner}/${parsed.repo}` === officialGithubRepo) {
+      return [...officialMirrorBases]
+    }
+    return []
+  }
+
   function sourceSnapshotFromRecord(source) {
     return {
       parsed: {
@@ -426,6 +443,7 @@ export async function createAppManager({
       id: source.id,
       url: source.url,
       rawBase: source.rawBase,
+      mirrorBases: mirrorBasesForSource(source),
       fingerprint: source.fingerprint,
       descriptor: source.descriptor,
       keys: source.descriptor.signingKeys,
@@ -813,6 +831,7 @@ export async function createAppManager({
       timeoutMs,
       now: now(),
       expectedFingerprint: body.fingerprint,
+      mirrorBases: mirrorBasesForParsed(parsed),
     })
     const entries = snapshot.index.entries
       .filter(entry => !isRevoked(entry, snapshot.index.revocations))
@@ -1046,7 +1065,17 @@ export async function createAppManager({
           branch: preview.branch,
           dir: preview.dir,
           pageUrl: preview.url,
-        }, { fetchImpl, timeoutMs, now: now(), expectedFingerprint: preview.fingerprint })
+        }, {
+          fetchImpl,
+          timeoutMs,
+          now: now(),
+          expectedFingerprint: preview.fingerprint,
+          mirrorBases: mirrorBasesForParsed({
+            platform: preview.platform,
+            owner: preview.owner,
+            repo: preview.repo,
+          }),
+        })
         const record = {
           id: snapshot.id,
           platform: snapshot.parsed.platform,
@@ -1056,6 +1085,7 @@ export async function createAppManager({
           dir: snapshot.parsed.dir,
           url: snapshot.url,
           rawBase: snapshot.rawBase,
+          mirrorBases: Array.isArray(snapshot.mirrorBases) ? snapshot.mirrorBases : [],
           sourceId: snapshot.descriptor.sourceId,
           name: snapshot.descriptor.name,
           fingerprint: snapshot.fingerprint,
@@ -1089,7 +1119,13 @@ export async function createAppManager({
             branch: current.branch,
             dir: current.dir,
             pageUrl: current.url,
-          }, { fetchImpl, timeoutMs, now: now(), expectedFingerprint: current.fingerprint })
+          }, {
+            fetchImpl,
+            timeoutMs,
+            now: now(),
+            expectedFingerprint: current.fingerprint,
+            mirrorBases: mirrorBasesForSource(current),
+          })
           if (snapshot.index.sequence < current.sequence) throw managerError('应用源索引序号回退，已拒绝', 409, 'INDEX_REPLAY')
           if (snapshot.index.sequence === current.sequence && snapshot.indexSha256 !== current.indexSha256) {
             throw managerError('同一序号的索引内容发生变化，已拒绝', 409, 'INDEX_CONFLICT')
@@ -1097,6 +1133,7 @@ export async function createAppManager({
           const next = {
             ...current,
             rawBase: snapshot.rawBase,
+            mirrorBases: Array.isArray(snapshot.mirrorBases) ? snapshot.mirrorBases : (current.mirrorBases || []),
             sourceId: snapshot.descriptor.sourceId,
             name: snapshot.descriptor.name,
             descriptor: snapshot.descriptor,

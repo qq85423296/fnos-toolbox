@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": "3.0.0",
-  "releasedAt": "2026-12-27T13:20:00.000Z",
+  "version": "3.0.2",
+  "releasedAt": "2026-12-27T13:50:42.000Z",
   "notes": [
     "标准版/高级版分离：标准版以普通包用户运行，高级版保留受控 root 采集与降权 Web",
     "实现在线更新下载、SHA-256/FPK 结构校验与飞牛应用中心安装确认",
@@ -13,7 +13,7 @@
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "3.0.0",
+      "version": "3.0.1",
       "available": true,
       "notes": [
         "标准版以专用包用户 fn-port-relay 运行，不启动 root 采集进程",
@@ -22,7 +22,7 @@
       ]
     },
     "advanced": {
-      "version": "3.0.0",
+      "version": "3.0.2",
       "available": true,
       "notes": [
         "启用 root 受控采集进程：端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描",
@@ -35,25 +35,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.0-standard-x86.fpk",
-      "size": 302105,
-      "sha256": "9deeda00e2885261144cd21e42f5a56f0d17c73a8fdb18526a6c880d5a4ef2e8"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.1-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.1-standard-x86.fpk",
+      "size": 303193,
+      "sha256": "960399740baaf5a0340d62ea46a46822dcc1cfb7c220a9f1a978dbeffc3024f0"
     },
     "root-x86": {
       "edition": "advanced",
-      "version": "3.0.0",
+      "version": "3.0.2",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.0-advanced-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.0-advanced-x86.fpk",
-      "size": 304306,
-      "sha256": "f06be71907f7aaa084aaf1de1713d7cd9a06504cde904d10d7989174e39c9718"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.2-advanced-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.2-advanced-x86.fpk",
+      "size": 305853,
+      "sha256": "94bfc0208e80ebd651e59840a9014f410769221ad24b2d087adaf0b74c97d9fb"
     }
   }
 }
