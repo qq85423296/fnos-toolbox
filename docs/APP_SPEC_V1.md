@@ -242,7 +242,7 @@ toolbox/
 | 卸载时仍有监控、扫描、长连接或文件操作 | 安全中止或等当前提交完成，后台归零后才显示成功。重启、时间推进和重新联网均不复活 |
 | 用户只解除独立软件的关联 | 工具箱侧停止调用，明确提示独立软件需要在其管理界面卸载 |
 
-## 8. 3.0.2 已实现约定
+## 8. 3.1.1 已实现约定
 
 ### 8.1 内置应用与默认安装
 
@@ -292,6 +292,8 @@ toolbox/
 | `POST /api/update/check` | 检查主程序更新；响应包含 currentEdition、editions（standard/advanced 目标版本、可用性、更新说明）、switchOptions 与 `available/latestVersion`；只检查不下载 |
 | `POST /api/update/prepare` | 管理员确认后下载指定 edition 的更新包，校验大小、SHA-256、FPK 内 manifest/version/platform、run-as、TOOLBOX_EDITION 与 scanner 约束，暂存到 `updates/`；不自动安装 |
 | `GET /health` | 返回 `version`、`edition`、映射数、应用修订号与已启用内置工具数 |
+| `POST /api/external/fpk/stage` | 管理员 + 写保护头 + `application/octet-stream` 原始 FPK；校验 gzip/tar/manifest（appname/version/display_name/platform）、禁止 `fn-port-relay` 自身、按 `docker/docker-compose.y*ml` 识别 `native|docker`；暂存到 `external/` 0600（每次清理旧 `.fpk`） |
+| `POST /api/external/fpk/cleanup` | 清理 `external/` 下暂存的 `.fpk` 文件 |
 | `GET/PATCH /api/settings` | 仅保留 `portOpenMode`；传入 `enabledTools` 会返回 `400 USE_APP_LIST` 并提示使用应用列表 |
 
 ### 8.6 数据文件与资源清理
@@ -300,4 +302,5 @@ toolbox/
 - 卸载顺序：标记卸载中（业务接口立即拒绝）→ 执行内置应用停止钩子（监控停计时器并落盘、存储取消并等待、网络诊断中止、端口扫描清触发）→ 原子移除注册表记录 → 清理声明式包目录与授权。若清退抛错则不删除记录并恢复可操作状态，错误可见。
 - 端口映射、端口扫描、网络诊断、系统监控、存储空间的业务 API 在对应应用未安装时统一返回 `409 {code:"APP_NOT_INSTALLED"}`；`/p/*` 代理与 WebSocket upgrade 返回 503。应用列表、版本与设置接口始终可用。标准版（`TOOLBOX_EDITION=standard`、`run-as=package`、无 scanner-worker）对端口扫描、存储空间分析、网络诊断 ICMP/局域网扫描、SMART 相关接口返回 `403 {code:"ADVANCED_REQUIRED"}`；基础监控、端口映射、声明式只读能力与在线更新仍可用。
 - 3.0.2 已完成：标准版/高级版分离构建与门禁；在线更新 schema 2 元数据、`/api/update/prepare` 下载校验、前端管理员确认与同源飞牛应用中心安装流程（同版本切换受应用中心 `canUpgrade=false` 限制，故目标版本需更高）；Gitee 同源镜像回退；CPU/容量/网络只读能力与官方声明应用；深色侧栏滚动条。
-- 后续仍待完成：独立应用适配器（FPK/Docker 代装与状态核验）、跨重启的持久化操作日志/计划号、声明式应用数据迁移与开发者打包签名工具、平台签名包/商店合规审核。当前本地构建为未签名调试包（标准版 `run-as=package`，高级版 `run-as=root` + 降权 Web），不能宣称为已通过商店签名发布件。
+- 3.1.1 已完成：应用列表“飞牛应用”视图（浏览器同源读取 `/app-center/v1/app/installed`，区分原生应用与 Docker Compose FPK，支持打开/启动/停止/卸载并二次确认）；本地 FPK 校验暂存与本地安装流程（原生/Docker）；不引入 Docker Socket 或 docker 组权限。飞牛应用中心外部应用不写入工具箱 `apps.json` 注册表，列表/状态由应用中心维护；卸载向导、同版本升级、签名确认仍由应用中心判定。
+- 后续仍待完成：无托管页面的任意 Docker 容器管理（当前仅应用中心 Compose FPK；直接 Docker API/Socket 需单独安全评审）、跨重启持久化操作日志/计划号、声明式应用数据迁移与开发者打包签名工具、平台签名包/商店合规审核。当前本地构建为未签名调试包（标准版 `run-as=package`，高级版 `run-as=root` + 降权 Web），不能宣称为已通过商店签名发布件。

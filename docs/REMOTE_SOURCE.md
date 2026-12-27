@@ -7,8 +7,8 @@
 | 项目主页 | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 远程应用源（目录） | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 更新元数据 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/latest.json |
-| 标准版 3.0.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.1-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.1-standard-x86.fpk |
-| 高级版 3.0.2 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.2-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.2-advanced-x86.fpk |
+| 标准版 3.1.0 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.1.0-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.1.0-standard-x86.fpk |
+| 高级版 3.1.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.1.1-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.1.1-advanced-x86.fpk |
 
 ## 远程应用列表
 
@@ -35,10 +35,10 @@ GitHub raw/API 失败时，官方源可回退同源 Gitee 镜像；第三方源�
 
 `update/latest.json` 使用 `schemaVersion: 2`，包含：
 
-- `version`（当前发布最高版本，3.0.2）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
-- `editions.standard` / `editions.advanced`：各自的目标版本（3.0.1 / 3.0.2）、可用性与说明；
+- `version`（当前发布最高版本，3.1.1）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
+- `editions.standard` / `editions.advanced`：各自的目标版本（3.1.0 / 3.1.1）、可用性与说明；
 - `packages.x86`（标准版，`run-as=package`）与 `packages.root-x86`（高级版，`run-as=root`），每项含 `edition`、`version`、`platform`、`appname`、`privilege`、`url`、`gitee`、`size`、`sha256`。
 
 工具箱“在线检测更新”和 `/api/update/check` 按 GitHub → Gitee 顺序读取并校验该配置；`/api/update/prepare` 下载目标包后校验大小、SHA-256、FPK 内 manifest（应用标识/版本/架构）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记及标准版不含/高级版包含 `scanner-worker.mjs`，再暂存到应用数据目录 `updates/`。管理员确认后，前端调用同源飞牛应用中心接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。
 
-**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 3.0.1 → 高级 3.0.2）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。
+**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 3.1.0 → 高级 3.1.1）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。
