@@ -26,7 +26,7 @@ function safeEntryName(raw, label) {
   return { name: normalized, isDirectory }
 }
 
-function parseTar(buffer, label = 'FPK', maxEntries = 4096) {
+function parseTar(buffer, label = 'FPK', maxEntries = 4096, maxEntrySize = DEFAULT_MAX_DECOMPRESSED) {
   if (!Buffer.isBuffer(buffer) || !buffer.length) throw packageError(`${label} 为空`)
   const entries = []
   const files = new Map()
@@ -44,7 +44,7 @@ function parseTar(buffer, label = 'FPK', maxEntries = 4096) {
     longName = null
     const sizeText = header.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim()
     const size = sizeText ? parseInt(sizeText, 8) : 0
-    if (!Number.isSafeInteger(size) || size < 0 || size > DEFAULT_MAX_DECOMPRESSED) {
+    if (!Number.isSafeInteger(size) || size < 0 || size > maxEntrySize) {
       throw packageError(`${label} 条目大小无效`)
     }
     const type = String.fromCharCode(header[156] || 48)
@@ -107,9 +107,9 @@ function parsePrivilege(text, label) {
   return runAs
 }
 
-export function inspectFpk(buffer, { maxDecompressed = DEFAULT_MAX_DECOMPRESSED } = {}) {
+export function inspectFpk(buffer, { maxDecompressed = DEFAULT_MAX_DECOMPRESSED, maxPackageSize = DEFAULT_MAX_PACKAGE_SIZE } = {}) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 20) throw packageError('FPK 包为空或过小')
-  if (buffer.length > DEFAULT_MAX_PACKAGE_SIZE) throw packageError('FPK 包超过大小限制')
+  if (buffer.length > maxPackageSize) throw packageError('FPK 包超过大小限制')
   if (buffer[0] !== 0x1f || buffer[1] !== 0x8b) throw packageError('FPK 不是 gzip 归档')
   let outer
   try {
@@ -117,7 +117,7 @@ export function inspectFpk(buffer, { maxDecompressed = DEFAULT_MAX_DECOMPRESSED 
   } catch {
     throw packageError('FPK 解压失败或超过限制')
   }
-  const outerParsed = parseTar(outer, 'FPK')
+  const outerParsed = parseTar(outer, 'FPK', 4096, maxDecompressed)
   const manifestBytes = outerParsed.files.get('manifest')
   if (!manifestBytes) throw packageError('FPK 缺少 manifest')
   const manifestText = manifestBytes.toString('utf8')
@@ -137,7 +137,7 @@ export function inspectFpk(buffer, { maxDecompressed = DEFAULT_MAX_DECOMPRESSED 
   } catch {
     throw packageError('app.tgz 解压失败或超过限制')
   }
-  const innerParsed = parseTar(inner, 'app.tgz')
+  const innerParsed = parseTar(inner, 'app.tgz', 4096, maxDecompressed)
   const innerPrivilegeBytes = innerParsed.files.get('config/privilege')
   if (!innerPrivilegeBytes) throw packageError('app.tgz 缺少 config/privilege')
   const innerRunAs = parsePrivilege(innerPrivilegeBytes.toString('utf8'), 'app.tgz config/privilege')

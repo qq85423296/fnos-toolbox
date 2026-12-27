@@ -1068,3 +1068,9 @@ button.storage-type-row.active .storage-type-head strong { color: var(--primary)
   .app-card { padding: 12px; }
   .about-list div { grid-template-columns: 78px minmax(0, 1fr); }
 }
+
+/* 飞牛应用中心外部应用（原生 / Docker FPK） */
+.external-card .app-card-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.external-card .app-card-summary { min-height: 0; }
+.external-kind-hint { margin: 0; color: #7c8796; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+.external-empty { grid-column: 1 / -1; }

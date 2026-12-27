@@ -1,7 +1,7 @@
 import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
-import { chmod, lstat, readFile, stat, unlink, writeFile } from 'node:fs/promises'
+import { chmod, lstat, mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PortStore } from './lib/config.mjs'
@@ -18,6 +18,7 @@ import { parseRepoUrl, rawBaseFor } from './lib/app-sources.mjs'
 import { createUpdateChecker, resolveAboutInfo, sanitizeEdition } from './lib/version-check.mjs'
 import { currentPlatform } from './lib/edition.mjs'
 import { stageUpdatePackage } from './lib/update-installer.mjs'
+import { EXTERNAL_FPK_MAX_BYTES, inspectExternalPackage } from './lib/external-fpk.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const UI_ROOT = path.join(ROOT, '..', 'ui')
@@ -32,7 +33,9 @@ const SCAN_TRIGGER_FILE = process.env.PORT_RELAY_SCANNER_TRIGGER || path.join(SC
 const APP_REGISTRY_FILE = process.env.PORT_RELAY_APP_REGISTRY || path.join(SCAN_DIR, 'apps.json')
 const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DIR, 'apps_sources.json')
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
-const APP_VERSION = process.env.TRIM_APPVER || '3.0.2'
+const EXTERNAL_FPK_DIR = process.env.PORT_RELAY_EXTERNAL_FPK_DIR || path.join(SCAN_DIR, 'external')
+const EXTERNAL_FPK_MAX = Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) > 0 ? Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) : EXTERNAL_FPK_MAX_BYTES
+const APP_VERSION = process.env.TRIM_APPVER || '3.1.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -203,6 +206,39 @@ async function bodyJson(req) {
     error.status = 400
     throw error
   }
+}
+
+async function bodyBuffer(req, maxBytes) {
+  const chunks = []
+  let total = 0
+  for await (const chunk of req) {
+    total += chunk.length
+    if (total > maxBytes) {
+      const error = new Error(`请求体超过大小限制（最大 ${Math.floor(maxBytes / (1024 * 1024))} MiB）`)
+      error.status = 413
+      error.code = 'REQUEST_TOO_LARGE'
+      throw error
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks, total)
+}
+
+async function cleanupExternalFpkFiles() {
+  let names = []
+  try {
+    names = await readdir(EXTERNAL_FPK_DIR)
+  } catch (error) {
+    if (error?.code === 'ENOENT') return 0
+    throw error
+  }
+  let removed = 0
+  for (const name of names) {
+    if (!name.endsWith('.fpk')) continue
+    await unlink(path.join(EXTERNAL_FPK_DIR, name)).catch(() => {})
+    removed += 1
+  }
+  return removed
 }
 
 function mutationAllowed(req, res) {
@@ -633,6 +669,29 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/apps' && req.method === 'GET') {
       json(res, 200, await appManager.snapshot())
+      return
+    }
+    if (pathname === '/api/external/fpk/stage' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const contentType = String(req.headers['content-type'] || '').toLowerCase()
+      if (!contentType.startsWith('application/octet-stream')) {
+        json(res, 415, { error: '安装包上传必须使用 application/octet-stream。', code: 'INVALID_CONTENT_TYPE' })
+        return
+      }
+      const buffer = await bodyBuffer(req, EXTERNAL_FPK_MAX)
+      const staged = inspectExternalPackage(buffer, { platform: currentPlatform(), maxBytes: EXTERNAL_FPK_MAX })
+      await mkdir(EXTERNAL_FPK_DIR, { recursive: true, mode: 0o700 })
+      await cleanupExternalFpkFiles()
+      const filePath = path.join(EXTERNAL_FPK_DIR, staged.fileName)
+      await writeFile(filePath, buffer, { mode: 0o600 })
+      json(res, 200, { ...staged, path: filePath, stagedAt: new Date().toISOString() })
+      return
+    }
+    if (pathname === '/api/external/fpk/cleanup' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      await bodyJson(req)
+      const removed = await cleanupExternalFpkFiles()
+      json(res, 200, { ok: true, removed })
       return
     }
     if (pathname === '/api/apps/repair' && req.method === 'POST') {

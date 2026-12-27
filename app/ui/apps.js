@@ -18,6 +18,22 @@ const CHANNEL_LABELS = {
   store: '飞牛应用商城',
   independent: '独立分发',
 }
+const EXTERNAL_STATUS_LABELS = {
+  running: '运行中',
+  stopped: '已停用',
+  start: '未启用',
+  nostart: '已安装未启动',
+  installing: '安装中',
+  starting: '启用中',
+  stopping: '停用中',
+  uninstalling: '卸载中',
+  upgrading: '更新中',
+}
+const EXTERNAL_TRANSITIONAL_STATUSES = new Set(['installing', 'starting', 'stopping', 'uninstalling', 'upgrading'])
+const EXTERNAL_TYPE_LABELS = {
+  native: '原生应用',
+  docker: 'Docker 应用',
+}
 
 function element(tag, className = '', text = '') {
   const node = document.createElement(tag)
@@ -70,6 +86,12 @@ export function createAppsController({
     updateBusy: false,
     updateApply: null,
     sourceBusy: false,
+    externalApps: [],
+    externalLoaded: false,
+    externalLoading: false,
+    externalError: '',
+    externalBusy: new Set(),
+    externalStageBusy: false,
   }
 
   const nav = document.querySelector('#my-apps-nav')
@@ -78,6 +100,8 @@ export function createAppsController({
   const appsStatus = document.querySelector('#apps-status')
   const sourceList = document.querySelector('#apps-sources-list')
   const appsCount = document.querySelector('#apps-count')
+  const appsInstallFpk = document.querySelector('#apps-install-fpk')
+  const fpkFileInput = document.querySelector('#apps-fpk-file')
   const repairBanner = document.querySelector('#apps-repair-banner')
   const repairMessage = document.querySelector('#apps-repair-message')
   const filterTabs = [...document.querySelectorAll('#apps-filter-tabs [data-app-filter]')]
@@ -258,6 +282,10 @@ export function createAppsController({
 
   function renderAppsGrid() {
     if (!appsGrid) return
+    if (state.filter === 'external') {
+      renderExternalGrid()
+      return
+    }
     const list = filteredApps()
     if (state.repairRequired) {
       appsGrid.replaceChildren()
@@ -347,7 +375,14 @@ export function createAppsController({
     }
     const installedCount = state.apps.filter(app => app.installed).length
     const updateCount = state.apps.filter(app => app.updateAvailable).length
-    setStatus(`共 ${state.apps.length} 个应用 · 已安装 ${installedCount} 个 · 可更新 ${updateCount} 个 · 已配置 ${state.sources.length} 个第三方应用源`)
+    if (state.filter === 'external') {
+      if (state.externalLoading) setStatus('正在读取飞牛应用中心已安装应用…')
+      else if (state.externalError && !state.externalApps.length) setStatus('飞牛应用中心读取失败')
+      else setStatus(`飞牛应用中心已安装 ${state.externalApps.length} 个应用 · 支持原生应用、Docker 应用与本地 FPK 安装卸载`)
+    } else {
+      const externalPart = state.externalLoaded ? ` · 飞牛应用 ${state.externalApps.length} 个` : ''
+      setStatus(`共 ${state.apps.length} 个应用 · 已安装 ${installedCount} 个 · 可更新 ${updateCount} 个 · 已配置 ${state.sources.length} 个第三方应用源${externalPart}`)
+    }
     renderSources()
     renderAppsGrid()
   }
@@ -523,9 +558,523 @@ export function createAppsController({
       throw new Error(json?.msg || json?.error || `飞牛应用中心请求失败（HTTP ${response.status}）`)
     }
     if (json && typeof json === 'object' && json.code !== undefined && json.code !== 0) {
-      throw new Error(json.msg || `飞牛应用中心返回错误（${json.code}）`)
+      const error = new Error(json.msg || `飞牛应用中心返回错误（${json.code}）`)
+      error.code = json.code
+      error.details = json.data
+      throw error
     }
     return json?.data ?? json
+  }
+
+  function selectFilter(filter) {
+    state.filter = filter
+    renderAppsView()
+    if (filter === 'external') void loadExternalApps()
+  }
+
+  function externalTypeLabel(app) {
+    return EXTERNAL_TYPE_LABELS[app.docker ? 'docker' : 'native'] || '原生应用'
+  }
+
+  function externalStatusLabel(app) {
+    return EXTERNAL_STATUS_LABELS[app.status] || app.status || '未知状态'
+  }
+
+  function externalIsTransitional(app) {
+    return EXTERNAL_TRANSITIONAL_STATUSES.has(app.status) || state.externalBusy.has(app.appName)
+  }
+
+  function externalServiceUrl(app) {
+    const service = app.appServiceInfo || {}
+    if (service.fullUrl) return service.fullUrl
+    const urls = service.urls || {}
+    if (!urls.path) return ''
+    if (!urls.host && !urls.port) return urls.path
+    const protocol = urls.protocol || location.protocol.replace(':', '')
+    return `${protocol}://${urls.host || location.hostname}${urls.port ? `:${urls.port}` : ''}${urls.path}`
+  }
+
+  function externalIcon(app) {
+    const candidate = app.icon256 || app.icon || ''
+    let usable = false
+    if (candidate) {
+      try {
+        usable = new URL(candidate, location.href).origin === location.origin
+      } catch {
+        usable = false
+      }
+    }
+    if (usable) {
+      const image = document.createElement('img')
+      image.className = 'app-card-icon'
+      image.src = candidate
+      image.alt = ''
+      image.addEventListener('error', () => {
+        image.replaceWith(element('div', 'app-card-icon app-icon-fallback', '▣'))
+      })
+      return image
+    }
+    return element('div', 'app-card-icon app-icon-fallback', app.docker ? 'D' : '▣')
+  }
+
+  function filteredExternalApps() {
+    const query = state.query.trim().toLowerCase()
+    return state.externalApps.filter(app => {
+      if (!query) return true
+      const haystack = [
+        app.name,
+        app.appName,
+        app.version,
+        app.status,
+        externalStatusLabel(app),
+        externalTypeLabel(app),
+        app.source,
+      ].filter(Boolean).join(' ').toLowerCase()
+      return haystack.includes(query)
+    })
+  }
+
+  async function fetchExternalApps() {
+    const data = await appCenterRequest('GET', '/app-center/v1/app/installed?language=zh-CN')
+    return Array.isArray(data?.list)
+      ? data.list.filter(app => app && typeof app.appName === 'string' && app.appName !== 'fn-port-relay')
+      : []
+  }
+
+  async function loadExternalApps({ silent = false } = {}) {
+    if (state.externalLoading) return
+    state.externalLoading = true
+    if (!silent) state.externalError = ''
+    renderAppsView()
+    try {
+      state.externalApps = await fetchExternalApps()
+      state.externalLoaded = true
+      state.externalError = ''
+    } catch (error) {
+      state.externalError = error.message || '读取飞牛应用中心失败'
+      state.externalLoaded = true
+    } finally {
+      state.externalLoading = false
+      renderAppsView()
+    }
+  }
+
+  function renderExternalGrid() {
+    if (!appsGrid) return
+    if (state.externalLoading && !state.externalApps.length) {
+      const empty = element('div', 'empty apps-empty external-empty')
+      empty.append(element('h3', '', '正在读取飞牛应用中心…'), element('p', '', '请稍候。'))
+      appsGrid.replaceChildren(empty)
+      return
+    }
+    if (state.externalError && !state.externalApps.length) {
+      const empty = element('div', 'empty apps-empty external-empty')
+      empty.append(
+        element('h3', '', '无法读取飞牛应用中心'),
+        element('p', '', `${state.externalError}。该功能需要在飞牛应用网关内以管理员身份打开；可点击重试。`),
+      )
+      const retry = element('button', 'button secondary', '重试')
+      retry.type = 'button'
+      retry.dataset.externalAction = 'refresh'
+      empty.append(retry)
+      appsGrid.replaceChildren(empty)
+      return
+    }
+    if (!state.externalLoaded && !state.externalLoading) {
+      const empty = element('div', 'empty apps-empty external-empty')
+      empty.append(element('h3', '', '尚未读取飞牛应用中心'), element('p', '', '点击“飞牛应用”标签或刷新以读取已安装应用。'))
+      appsGrid.replaceChildren(empty)
+      return
+    }
+    const list = filteredExternalApps()
+    if (!list.length) {
+      const empty = element('div', 'empty apps-empty external-empty')
+      empty.append(
+        element('h3', '', state.query ? '没有符合条件的飞牛应用' : '飞牛应用中心没有已安装应用'),
+        element('p', '', '可点击右上角“安装本地 FPK”安装原生或 Docker 飞牛安装包。'),
+      )
+      appsGrid.replaceChildren(empty)
+      return
+    }
+    const cards = list.map(app => {
+      const card = element('article', `app-card external-card${app.status === 'running' ? ' installed' : ''}`)
+      card.dataset.externalApp = app.appName
+      const head = element('div', 'app-card-head')
+      head.append(externalIcon(app))
+      const titleWrap = element('div', 'app-card-title')
+      const titleRow = element('div', 'app-card-title-row')
+      titleRow.append(element('h3', '', app.name || app.appName))
+      titleRow.append(element('span', 'app-version', `v${app.version || '—'}`))
+      titleWrap.append(titleRow)
+      const meta = element('p', 'app-card-meta')
+      meta.textContent = `${app.source === 'official' ? '官方' : '第三方'} · ${externalTypeLabel(app)} · ${app.appName}`
+      titleWrap.append(meta)
+      head.append(titleWrap)
+      card.append(head)
+      card.append(element('p', 'external-kind-hint', app.docker
+        ? 'Docker 应用：由飞牛应用中心以 Docker Compose 管理容器生命周期。'
+        : '原生应用：由飞牛应用中心管理服务进程与安装包生命周期。'))
+      const badges = element('div', 'app-card-badges')
+      badges.append(element('span', 'app-badge', externalTypeLabel(app)))
+      const statusClass = app.status === 'running' ? ' ok' : (EXTERNAL_TRANSITIONAL_STATUSES.has(app.status) ? ' warn' : '')
+      badges.append(element('span', `app-badge${statusClass}`, externalStatusLabel(app)))
+      if (app.manualInstall) badges.append(element('span', 'app-badge', '本地 FPK'))
+      if (app.control?.isStartStop) badges.append(element('span', 'app-badge', '可启停'))
+      if (app.control?.isUninstall) badges.append(element('span', 'app-badge', '可卸载'))
+      if (state.externalBusy.has(app.appName)) badges.append(element('span', 'app-badge warn', '处理中'))
+      card.append(badges)
+      const actions = element('div', 'app-card-actions')
+      const busy = state.externalBusy.has(app.appName)
+      const transitional = EXTERNAL_TRANSITIONAL_STATUSES.has(app.status)
+      if (app.control?.isOpen) {
+        const url = externalServiceUrl(app)
+        if (url) {
+          const open = element('button', 'button primary', '打开')
+          open.type = 'button'
+          open.dataset.externalAction = 'open'
+          open.dataset.externalAppId = app.appName
+          open.disabled = busy
+          actions.append(open)
+        }
+      }
+      if (app.control?.isStartStop && !transitional) {
+        const enable = app.status !== 'running'
+        const toggle = element('button', `button ${enable ? 'primary' : 'secondary'}`, enable ? '启动' : '停止')
+        toggle.type = 'button'
+        toggle.dataset.externalAction = enable ? 'start' : 'stop'
+        toggle.dataset.externalAppId = app.appName
+        toggle.disabled = busy
+        actions.append(toggle)
+      }
+      if (app.control?.isUninstall && !transitional) {
+        const uninstall = element('button', 'button secondary danger-text', '卸载')
+        uninstall.type = 'button'
+        uninstall.dataset.externalAction = 'uninstall'
+        uninstall.dataset.externalAppId = app.appName
+        uninstall.disabled = busy
+        actions.append(uninstall)
+      }
+      if (!actions.childNodes.length) {
+        actions.append(element('span', 'form-note', transitional ? `${externalStatusLabel(app)}，请稍候…` : '应用中心暂未提供可操作入口'))
+      }
+      card.append(actions)
+      return card
+    })
+    appsGrid.replaceChildren(...cards)
+  }
+
+  async function waitExternalSettled(appName, targets, timeoutMs = 60000) {
+    const deadline = Date.now() + timeoutMs
+    let last = null
+    while (Date.now() < deadline) {
+      await sleep(700)
+      let list
+      try {
+        list = await fetchExternalApps()
+      } catch {
+        continue
+      }
+      state.externalApps = list
+      last = list.find(item => item.appName === appName) || null
+      if (last && targets.includes(last.status) && !EXTERNAL_TRANSITIONAL_STATUSES.has(last.status) && last.control) {
+        renderAppsView()
+        return last
+      }
+      if (state.filter === 'external') renderAppsView()
+    }
+    if (last) renderAppsView()
+    return last
+  }
+
+  async function waitExternalRemoved(appName, timeoutMs = 90000) {
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      await sleep(1000)
+      let list
+      try {
+        list = await fetchExternalApps()
+      } catch {
+        continue
+      }
+      state.externalApps = list
+      if (!list.some(item => item.appName === appName)) {
+        renderAppsView()
+        return true
+      }
+      if (state.filter === 'external') renderAppsView()
+    }
+    return false
+  }
+
+  function mapExternalError(error) {
+    if (error?.code === 10500) return new Error('应用当前状态不支持该操作（可能正在启动或停止），请稍后重试。')
+    return error
+  }
+
+  function openExternalApp(app) {
+    const url = externalServiceUrl(app)
+    if (!url) {
+      showToast('该应用未提供可直接打开的页面')
+      return
+    }
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  async function externalStartStop(app, action) {
+    state.externalBusy.add(app.appName)
+    renderAppsView()
+    try {
+      await appCenterRequest('POST', action === 'start' ? '/app-center/v1/start/start' : '/app-center/v1/stop/start', {
+        appName: app.appName,
+        ignoreDependencies: true,
+      })
+      const target = action === 'start' ? ['running', 'start', 'nostart'] : ['stopped', 'start', 'nostart']
+      await waitExternalSettled(app.appName, target, 30000)
+      showToast(action === 'start' ? `已启动「${app.name}」` : `已停止「${app.name}」`)
+    } catch (error) {
+      throw mapExternalError(error)
+    } finally {
+      state.externalBusy.delete(app.appName)
+      await loadExternalApps({ silent: true })
+    }
+  }
+
+  function confirmExternalStop(app) {
+    showConfirm({
+      title: `停止飞牛应用「${app.name}」`,
+      description: '停止会暂停该应用服务，不会卸载应用或删除应用文件。依赖它的其他应用可能受影响。',
+      details: [
+        `应用标识：${app.appName} · 版本 v${app.version}`,
+        `类型：${externalTypeLabel(app)}`,
+        '停止后可在“飞牛应用”列表重新启动。',
+      ],
+      confirmLabel: '确认停止',
+      async onConfirm() {
+        await externalStartStop(app, 'stop')
+      },
+    })
+  }
+
+  function confirmExternalUninstall(app) {
+    showConfirm({
+      title: `卸载飞牛应用「${app.name}」`,
+      description: '将调用飞牛应用中心卸载流程。卸载会停止并移除该应用；应用数据是否保留由该应用和平台卸载流程决定。',
+      details: [
+        `应用标识：${app.appName} · 版本 v${app.version}`,
+        `类型：${externalTypeLabel(app)}`,
+        '卸载过程中应用可能短暂不可用；完成后会从飞牛应用中心已安装列表移除。',
+      ],
+      confirmLabel: '确认卸载',
+      danger: true,
+      async onConfirm() {
+        try {
+          const info = await appCenterRequest('GET', `/app-center/v1/uninstall/info?appName=${encodeURIComponent(app.appName)}&language=zh-CN`)
+          if (info?.wizardInfo?.hasWizard) {
+            throw new Error('该应用需要飞牛应用中心交互向导，请前往应用中心完成卸载。')
+          }
+          await appCenterRequest('POST', '/app-center/v1/uninstall/start', {
+            appName: app.appName,
+            customParameters: [],
+          })
+          const removed = await waitExternalRemoved(app.appName, 90000)
+          if (!removed) throw new Error('已提交卸载请求，但应用尚未从飞牛应用中心移除，请稍后刷新确认。')
+          await loadExternalApps({ silent: true })
+          showToast(`已卸载飞牛应用「${app.name}」`)
+        } catch (error) {
+          throw mapExternalError(error)
+        }
+      },
+    })
+  }
+
+  async function handleExternalAction(action, appName) {
+    if (action === 'refresh') {
+      await loadExternalApps()
+      return
+    }
+    const app = state.externalApps.find(item => item.appName === appName)
+    if (!app) return
+    if (action === 'open') {
+      openExternalApp(app)
+      return
+    }
+    if (action === 'uninstall') {
+      confirmExternalUninstall(app)
+      return
+    }
+    if (action === 'stop') {
+      confirmExternalStop(app)
+      return
+    }
+    if (action === 'start') {
+      if (state.externalBusy.has(app.appName)) return
+      try {
+        await externalStartStop(app, 'start')
+      } catch (error) {
+        showAppsError(error.message || '启动应用失败')
+      }
+    }
+  }
+
+  function setActionProgress(message) {
+    if (!actionBody) return
+    actionBody.replaceChildren(element('p', '', message))
+  }
+
+  function externalProgressPercent(value, scale) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return ''
+    const pct = scale === 'ratio' ? Math.max(0, Math.min(100, Math.round(value * 100))) : Math.max(0, Math.min(100, Math.round(value)))
+    return ` ${pct}%`
+  }
+
+  async function installExternalStage(stage, onProgress) {
+    const progress = message => { if (typeof onProgress === 'function') onProgress(message) }
+    progress('正在提交安装包到飞牛应用中心…')
+    const downloadInfo = await appCenterRequest('POST', '/app-center/v1/download/task', {
+      packageSourceType: 'file',
+      path: stage.path,
+    })
+    const downloadTaskId = downloadInfo?.downloadTaskId || downloadInfo?.data?.downloadTaskId
+    if (!downloadTaskId) throw new Error('飞牛应用中心未返回下载任务 ID')
+    let pkg = null
+    for (let attempt = 0; attempt < 240; attempt += 1) {
+      await sleep(500)
+      const status = await appCenterRequest('GET', `/app-center/v1/download/status?downloadTaskId=${encodeURIComponent(downloadTaskId)}&language=zh-CN`)
+      const code = status?.status
+      if (code === 2) { pkg = status; break }
+      if ([3, 4, 5].includes(code)) throw new Error(status?.message || '飞牛应用中心解析安装包失败')
+      if (attempt % 6 === 0) progress(`飞牛应用中心正在处理安装包…${externalProgressPercent(status?.progress, 'ratio')}`)
+    }
+    if (!pkg) throw new Error('等待飞牛应用中心准备安装包超时')
+    if (pkg.appName && pkg.appName !== stage.appname) {
+      throw new Error(`安装包应用标识不符（${pkg.appName}）`)
+    }
+    if (pkg.installed && pkg.installedInfo?.canUpgrade === false) {
+      throw new Error('飞牛应用中心不允许本次安装（已安装相同版本或当前实例不可升级）。')
+    }
+    const isUpgrade = Boolean(pkg.installed)
+    const packageType = pkg.packageType || 'path'
+    const appName = pkg.appName || stage.appname
+    const version = pkg.version || stage.version
+    const info = isUpgrade
+      ? await appCenterRequest('GET', `/app-center/v1/update/info?updateVersion=${encodeURIComponent(version)}&appName=${encodeURIComponent(appName)}&packageType=${encodeURIComponent(packageType)}&language=zh-CN`)
+      : await appCenterRequest('GET', `/app-center/v1/install/info?appName=${encodeURIComponent(appName)}&version=${encodeURIComponent(version)}&packageType=${encodeURIComponent(packageType)}&language=zh-CN`)
+    if (!info) throw new Error('飞牛应用中心未返回安装信息')
+    const verification = info.packageVerification || {}
+    const wizard = info.wizardInfo || {}
+    if (wizard.hasWizard) throw new Error('该安装包需要飞牛应用中心交互向导，请前往应用中心手动安装。')
+    const signature = typeof verification.fingerprint === 'string' && verification.fingerprint ? verification.fingerprint : null
+    if (verification.requiresConfirmation && !signature) {
+      throw new Error('飞牛应用中心要求签名确认但未返回校验指纹，请前往应用中心手动安装。')
+    }
+    const sysconfig = await appCenterRequest('GET', '/app-center/v1/sysconfig?language=zh-CN')
+    const volume = Number.isInteger(wizard.installedVolumeID) && wizard.installedVolumeID > 0
+      ? wizard.installedVolumeID
+      : (sysconfig?.volumeID ?? sysconfig?.downloadAndInstallVolumeID)
+    if (!Number.isInteger(volume)) throw new Error('无法确定飞牛存储空间 ID')
+    const systemParameters = {
+      agreedToProtocol: true,
+      ...(signature ? { signatureConfirmation: signature } : {}),
+      installVolumeID: wizard.installType === 'root' ? 0 : volume,
+      dataVolumeId: volume,
+      immediateStart: true,
+      apiScope: {},
+    }
+    const started = isUpgrade
+      ? await appCenterRequest('POST', '/app-center/v1/update/task', {
+          appName,
+          packageType,
+          updateVersion: version,
+          systemParameters,
+          customParameters: [],
+        })
+      : await appCenterRequest('POST', '/app-center/v1/install/task', {
+          appName,
+          version,
+          packageType,
+          systemParameters,
+          customParameters: [],
+        })
+    const taskId = started?.taskId || started?.data?.taskId
+    if (!taskId) throw new Error('飞牛应用中心未返回安装任务 ID')
+    progress(isUpgrade ? '飞牛应用中心正在更新应用，请稍候…' : '飞牛应用中心正在安装应用，请稍候…')
+    for (let attempt = 0; attempt < 240; attempt += 1) {
+      await sleep(1000)
+      const status = await appCenterRequest('POST', isUpgrade ? '/app-center/v1/update/status' : '/app-center/v1/install/status', {
+        taskId,
+        language: 'zh-CN',
+      })
+      const code = status?.status
+      if (code === 2) break
+      if ([3, 4, 5].includes(code)) throw new Error(status?.outputText || status?.message || '飞牛应用中心安装失败')
+      if (attempt % 3 === 0) progress(`飞牛应用中心正在${isUpgrade ? '更新' : '安装'}…${externalProgressPercent(status?.progress, 'percent')}`)
+      if (attempt === 239) throw new Error('等待飞牛应用中心安装超时')
+    }
+    progress('安装完成，正在等待应用就绪…')
+    await waitExternalSettled(stage.appname, ['running', 'stopped', 'start', 'nostart'], 60000)
+    return true
+  }
+
+  async function handleFpkSelection(file) {
+    if (!file || state.externalStageBusy) return
+    showAppsError('')
+    if (!/\.fpk$/i.test(file.name || '')) {
+      showAppsError('请选择 .fpk 格式的飞牛安装包')
+      return
+    }
+    if (!file.size) {
+      showAppsError('安装包文件为空')
+      return
+    }
+    if (file.size > 128 * 1024 * 1024) {
+      showAppsError('本地 FPK 暂存限制为 128 MiB，更大的安装包请在飞牛应用中心手动安装')
+      return
+    }
+    state.externalStageBusy = true
+    if (appsInstallFpk) appsInstallFpk.disabled = true
+    if (appsStatus) appsStatus.textContent = '正在校验并暂存本地 FPK…'
+    try {
+      const stage = await api('api/external/fpk/stage', {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        body: file,
+      })
+      showConfirm({
+        title: `安装本地 FPK：${stage.name}`,
+        description: '安装包已通过工具箱结构校验并暂存；确认后将交由飞牛应用中心下载并安装。',
+        details: [
+          `应用标识：${stage.appname} · 版本 v${stage.version} · 架构 ${stage.platform}`,
+          `类型：${stage.kind === 'docker' ? 'Docker 应用（Compose FPK）' : '原生应用（飞牛安装包）'} · 运行权限 ${stage.runAs}`,
+          `大小：${formatUpdateSize(stage.size)} · SHA-256：${stage.sha256}`,
+          stage.kind === 'docker' ? 'Docker 应用由飞牛应用中心管理 Compose 项目、容器启动停止与卸载。' : '原生应用由飞牛应用中心管理服务启动停止与卸载。',
+          '未签名本地包会由飞牛应用中心按“未经验证应用”提示处理；请确认仅安装可信来源。',
+        ],
+        confirmLabel: '确认安装',
+        async onConfirm() {
+          try {
+            await installExternalStage(stage, message => {
+              setActionProgress(message)
+              if (appsStatus) appsStatus.textContent = message
+            })
+            await loadExternalApps({ silent: true })
+            await api('api/external/fpk/cleanup', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({}),
+            }).catch(() => {})
+            showToast(`飞牛应用「${stage.name}」安装完成`)
+          } catch (error) {
+            throw mapExternalError(error)
+          }
+        },
+      })
+    } catch (error) {
+      showAppsError(error.message || '本地 FPK 校验或暂存失败')
+    } finally {
+      state.externalStageBusy = false
+      if (appsInstallFpk) appsInstallFpk.disabled = false
+      if (fpkFileInput) fpkFileInput.value = ''
+    }
   }
 
   async function fetchHealthSnapshot() {
@@ -1421,21 +1970,34 @@ export function createAppsController({
     setView(button.dataset.view)
   })
   appsGrid?.addEventListener('click', event => {
+    const externalButton = event.target.closest('button[data-external-action]')
+    if (externalButton) {
+      void handleExternalAction(externalButton.dataset.externalAction, externalButton.dataset.externalAppId || '')
+      return
+    }
     const button = event.target.closest('button[data-app-action]')
     if (!button) return
     void handleAppAction(button.dataset.appAction, button.dataset.appId)
   })
   filterTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      state.filter = tab.dataset.appFilter
-      renderAppsView()
-    })
+    tab.addEventListener('click', () => selectFilter(tab.dataset.appFilter))
   })
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value
     renderAppsGrid()
   })
-  document.querySelector('#apps-refresh')?.addEventListener('click', () => { void refreshAllSources() })
+  document.querySelector('#apps-refresh')?.addEventListener('click', () => {
+    void refreshAllSources()
+    if (state.filter === 'external' || state.externalLoaded) void loadExternalApps({ silent: true })
+  })
+  appsInstallFpk?.addEventListener('click', () => {
+    if (state.externalStageBusy) return
+    fpkFileInput?.click()
+  })
+  fpkFileInput?.addEventListener('change', () => {
+    const file = fpkFileInput.files?.[0]
+    if (file) void handleFpkSelection(file)
+  })
   document.querySelector('#apps-add-source')?.addEventListener('click', openSourceDialog)
   document.querySelector('#apps-repair-button')?.addEventListener('click', () => { void repairRegistry() })
   sourceList?.addEventListener('click', event => {
