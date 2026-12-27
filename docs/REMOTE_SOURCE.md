@@ -7,16 +7,17 @@
 | 项目主页 | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 远程应用源（目录） | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 更新元数据 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/latest.json |
-| 标准版 3.1.0 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.1.0-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.1.0-standard-x86.fpk |
-| 高级版 3.1.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.1.1-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.1.1-advanced-x86.fpk |
+| 标准版 3.2.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.2.1-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.2.1-standard-x86.fpk |
+| 高级版 3.2.2 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.2.2-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.2.2-advanced-x86.fpk |
 
 ## 远程应用列表
 
-应用列表默认读取管理员添加仓库默认分支下的 `toolbox/` 目录（当前索引序号 4）：
+应用列表默认读取管理员添加仓库默认分支下的 `toolbox/` 目录（当前索引序号 5）：
 
 - `toolbox/source.json`：来源 ID、名称、Ed25519 公钥与镜像声明；
 - `toolbox/index.json` 与 `toolbox/index.json.sig`：签名目录（含应用条目、版本、发布描述摘要、撤销列表、序号与有效期）；
-- `toolbox/releases/<appId>/<version>/release.json`、`.sig` 与 `app.zip`：声明式应用发布描述、签名与包。
+- `toolbox/releases/<appId>/<version>/release.json`、`.sig` 与 `app.zip`：声明式应用发布描述、签名与包；
+- 外部 FPK 应用使用同目录结构的 `release.json`、`.sig` 与平台 `.fpk` 制品；`release.json` 类型为 `external`，声明 `appname/displayName/kind/privilege/artifacts`，目录条目同时携带对应字段，安装由应用中心执行。
 
 当前官方目录包含四个签名声明式应用：
 
@@ -26,6 +27,8 @@
 | `fn.toolbox.cpu` | 1.0.1 | `metrics.cpu.read` | CPU 使用率与 1/5 分钟平均负载 |
 | `fn.toolbox.capacity` | 1.0.1 | `metrics.storage.read` | `/` 与 `/volN` 容量聚合看板 |
 | `fn.toolbox.traffic` | 1.0.1 | `metrics.network.read`、`metrics.cpu.read` | 非回环网卡吞吐；1.0.1 新增 CPU 权限需重新确认 |
+| `fn.toolbox.editor`（外部 FPK） | 1.0.2 | —（root/CGI） | 文档编辑器独立 FPK，appname `com.qq85423296.fnos-editor`，x86 Root 本地版 |
+| `fn.toolbox.media-bridge`（外部 FPK） | 1.1.5 | —（root/systemd） | T3 影视桥独立 FPK，appname `t3-media-bridge`，x86；依赖 nodejs_v24 |
 
 所有应用页面由壳安全渲染 `gauge / stat / text / notice / button`，无后台任务、无脚本或表达式。来源内容位于 `toolbox-src/releases/`，通过 `scripts/build-toolbox-source.mjs`（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）生成签名目录；更新应用版本时需递增 `index.sequence` 并重新签名。
 
@@ -35,10 +38,10 @@ GitHub raw/API 失败时，官方源可回退同源 Gitee 镜像；第三方源�
 
 `update/latest.json` 使用 `schemaVersion: 2`，包含：
 
-- `version`（当前发布最高版本，3.1.1）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
-- `editions.standard` / `editions.advanced`：各自的目标版本（3.1.0 / 3.1.1）、可用性与说明；
+- `version`（当前发布最高版本，3.2.2）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
+- `editions.standard` / `editions.advanced`：各自的目标版本（3.2.1 / 3.2.2）、可用性与说明；
 - `packages.x86`（标准版，`run-as=package`）与 `packages.root-x86`（高级版，`run-as=root`），每项含 `edition`、`version`、`platform`、`appname`、`privilege`、`url`、`gitee`、`size`、`sha256`。
 
 工具箱“在线检测更新”和 `/api/update/check` 按 GitHub → Gitee 顺序读取并校验该配置；`/api/update/prepare` 下载目标包后校验大小、SHA-256、FPK 内 manifest（应用标识/版本/架构）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记及标准版不含/高级版包含 `scanner-worker.mjs`，再暂存到应用数据目录 `updates/`。管理员确认后，前端调用同源飞牛应用中心接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。
 
-**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 3.1.0 → 高级 3.1.1）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。
+**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 3.2.1 → 高级 3.2.2）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。

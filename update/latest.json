@@ -1,18 +1,17 @@
 {
   "schemaVersion": 2,
-  "version": "3.2.1",
-  "releasedAt": "2026-12-27T23:33:11.000Z",
+  "version": "3.2.2",
+  "releasedAt": "2026-12-27T23:38:04.000Z",
   "notes": [
-    "官方应用源新增外部 FPK 目录类型：应用列表混合展示声明式应用与签名目录中的原生/Docker 安装包",
-    "支持从应用源下载/校验 FPK 后交由飞牛应用中心安装；官方目录收录文档编辑器 1.0.2 与 T3 影视桥 1.1.5 独立 FPK",
-    "保留 3.1.x 飞牛应用中心外部应用管理、本地 FPK 安装、标准/高级版与深色侧栏"
+    "修复多实例/并发环境下生命周期脚本按 PORT_RELAY_SOCKET 精确识别本实例进程",
+    "保留 3.2.x 官方源外部 FPK 目录与编辑器/影视桥条目、飞牛应用中心外部应用管理与标准/高级版"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "3.2.0",
+      "version": "3.2.1",
       "available": true,
       "notes": [
         "标准版以专用包用户 fn-port-relay 运行，不启动 root 采集进程",
@@ -21,7 +20,7 @@
       ]
     },
     "advanced": {
-      "version": "3.2.1",
+      "version": "3.2.2",
       "available": true,
       "notes": [
         "启用 root 受控采集进程：端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描",
@@ -34,25 +33,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "3.2.0",
-      "platform": "x86",
-      "appname": "fn-port-relay",
-      "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.2.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.2.0-standard-x86.fpk",
-      "size": 314422,
-      "sha256": "3443ef42f64229d87e1ac8b3fb81b29270036ae59e143649b390f70df959e49c"
-    },
-    "root-x86": {
-      "edition": "advanced",
       "version": "3.2.1",
       "platform": "x86",
       "appname": "fn-port-relay",
+      "privilege": "package",
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.2.1-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.2.1-standard-x86.fpk",
+      "size": 314578,
+      "sha256": "925ee247735fb21fe8dd29046e4c32a3ad282751c2e830095febaf99d40e5f4b"
+    },
+    "root-x86": {
+      "edition": "advanced",
+      "version": "3.2.2",
+      "platform": "x86",
+      "appname": "fn-port-relay",
       "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.2.1-advanced-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.2.1-advanced-x86.fpk",
-      "size": 316287,
-      "sha256": "87f7e27759b4d8affdd339e9ac557621023ab8837886bfec2d3f38f81734da6a"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.2.2-advanced-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.2.2-advanced-x86.fpk",
+      "size": 316487,
+      "sha256": "d87dec42278179df22cd838de8322ac072606a0809027e89f7132bff64788c6c"
     }
   }
 }
