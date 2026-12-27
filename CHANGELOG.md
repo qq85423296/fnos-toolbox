@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2.9.1 — 2026-12-27
+
+- 修复 Gitee raw 内容重定向主机 `raw.giteeusercontent.com` 白名单，在线读取 Gitee 应用源与更新配置可用。
+- GitHub `raw.githubusercontent.com` 连接失败时自动回退 GitHub Contents API 读取原始文件。
+- 下载超时提高到 12 秒，提升在线应用源与在线更新读取成功率。
+
 ## 2.9.0 — 2026-12-27
 
 - 工具箱升级为应用壳架构：左侧顶部“我的应用”由安装记录自动生成，底部提供“应用列表”、版本号、在线检测更新与 GitHub/Gitee 仓库入口。

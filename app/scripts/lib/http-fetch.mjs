@@ -4,6 +4,7 @@ const DEFAULT_ALLOWED_HOSTS = Object.freeze([
   'raw.githubusercontent.com',
   'objects.githubusercontent.com',
   'gitee.com',
+  'raw.giteeusercontent.com',
 ])
 
 function fetchError(message, status = 502, code = 'FETCH_FAILED') {
@@ -61,18 +62,24 @@ async function readBodyLimited(response, maxBytes) {
   return Buffer.from(arrayBuffer)
 }
 
-export async function fetchBuffer(url, options = {}) {
-  const {
-    maxBytes = 5 * 1024 * 1024,
-    timeoutMs = 8000,
-    allowedHosts = DEFAULT_ALLOWED_HOSTS,
-    fetchImpl = globalThis.fetch,
-    headers = {},
-    maxRedirects = 3,
-    accept = '*/*',
-  } = options
-  if (typeof fetchImpl !== 'function') throw fetchError('当前环境不支持网络请求', 500, 'FETCH_UNAVAILABLE')
-  let current = validateRemoteUrl(url, { allowedHosts })
+function githubContentsRawUrl(rawUrl) {
+  if (rawUrl.hostname.toLowerCase() !== 'raw.githubusercontent.com') return null
+  const segments = rawUrl.pathname.split('/').filter(Boolean).map(segment => {
+    try {
+      return decodeURIComponent(segment)
+    } catch {
+      return segment
+    }
+  })
+  if (segments.length < 4) return null
+  const [owner, repo, branch, ...rest] = segments
+  const encodedPath = rest.map(segment => encodeURIComponent(segment)).join('/')
+  return `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`
+}
+
+async function fetchDirect(initialUrl, options, acceptHeader, headersOverride = {}) {
+  const { maxBytes, timeoutMs, allowedHosts, fetchImpl, headers, maxRedirects } = options
+  let current = validateRemoteUrl(initialUrl, { allowedHosts })
   for (let redirect = 0; redirect <= maxRedirects; redirect += 1) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -85,9 +92,10 @@ export async function fetchBuffer(url, options = {}) {
           redirect: 'manual',
           signal: controller.signal,
           headers: {
-            accept,
-            'user-agent': 'fn-toolbox/2.9.0',
+            accept: acceptHeader,
+            'user-agent': 'fn-toolbox/2.9.1',
             ...headers,
+            ...headersOverride,
           },
         })
       } catch (error) {
@@ -118,6 +126,30 @@ export async function fetchBuffer(url, options = {}) {
     }
   }
   throw fetchError('远程重定向次数过多', 502, 'TOO_MANY_REDIRECTS')
+}
+
+export async function fetchBuffer(url, options = {}) {
+  const {
+    maxBytes = 5 * 1024 * 1024,
+    timeoutMs = 12000,
+    allowedHosts = DEFAULT_ALLOWED_HOSTS,
+    fetchImpl = globalThis.fetch,
+    headers = {},
+    maxRedirects = 3,
+    accept = '*/*',
+  } = options
+  if (typeof fetchImpl !== 'function') throw fetchError('当前环境不支持网络请求', 500, 'FETCH_UNAVAILABLE')
+  const normalized = { maxBytes, timeoutMs, allowedHosts, fetchImpl, headers, maxRedirects }
+  const original = validateRemoteUrl(url, { allowedHosts })
+  try {
+    return await fetchDirect(original.href, normalized, accept)
+  } catch (error) {
+    const fallback = githubContentsRawUrl(original)
+    if (!fallback || !['FETCH_FAILED', 'FETCH_TIMEOUT', 'HTTP_ERROR', 'BAD_REDIRECT'].includes(error.code)) throw error
+    return fetchDirect(fallback, normalized, accept === '*/*' ? 'application/vnd.github.raw+json' : accept, {
+      accept: 'application/vnd.github.raw+json',
+    })
+  }
 }
 
 export async function fetchJson(url, options = {}) {

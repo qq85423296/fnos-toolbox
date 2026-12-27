@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "version": "2.9.0",
-  "releasedAt": "2026-12-27T07:50:00.000Z",
+  "version": "2.9.1",
+  "releasedAt": "2026-12-27T08:30:00.000Z",
   "notes": [
-    "应用壳架构：顶部“我的应用”动态菜单、底部“应用列表”、默认仅网络诊断与系统监控且可卸载",
-    "支持 GitHub/Gitee 签名应用源、声明式应用、权限确认、更新与卸载清退",
-    "底部显示版本号、在线检测更新与 GitHub/Gitee 仓库信息",
-    "保留端口映射、端口扫描、网络诊断、系统监控、存储空间分析"
+    "修复 Gitee raw 内容重定向主机 raw.giteeusercontent.com 白名单",
+    "GitHub raw.githubusercontent.com 连接失败时自动回退 GitHub Contents API",
+    "在线应用源与在线更新下载超时提升到 12 秒，提升实机网络可用性",
+    "沿用 2.9.0 应用壳、应用列表、签名声明式应用源与实机可用工具"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": false,
   "packages": {
     "x86": {
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-2.9.0.fpk",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-2.9.0.fpk",
-      "size": 290905,
-      "sha256": "e5051188a68b0b453909f6b17162d26c44af7dade03c9bca81af60ba82141acd"
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-2.9.1.fpk",
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-2.9.1.fpk",
+      "size": 291565,
+      "sha256": "22ac619e2cc2e1ca42b019bb318acbe46aa15a8ca3362282cb1e26e85404aa36"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "fn-port-relay",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "private": true,
   "description": "飞牛工具箱：端口映射、端口扫描、网络诊断与本机服务发现",
   "type": "module",

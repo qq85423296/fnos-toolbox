@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
-test('2.9.0 存储 TreeSize 风格、右键菜单、多样式与一屏布局静态一致性', async () => {
+test('2.9.1 存储 TreeSize 风格、右键菜单、多样式与一屏布局静态一致性', async () => {
   const index = await readFile(path.join(root, 'app/ui/index.html'), 'utf8')
   const app = await readFile(path.join(root, 'app/ui/app.js'), 'utf8')
   const storage = await readFile(path.join(root, 'app/ui/tools/storage.js'), 'utf8')
@@ -14,8 +14,8 @@ test('2.9.0 存储 TreeSize 风格、右键菜单、多样式与一屏布局静�
   const manifest = await readFile(path.join(root, 'manifest'), 'utf8')
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
 
-  assert.equal(pkg.version, '2.9.0')
-  assert.ok(manifest.includes('version               = 2.9.0'))
+  assert.equal(pkg.version, '2.9.1')
+  assert.ok(manifest.includes('version               = 2.9.1'))
   for (const marker of [
     'id="storage-tree"',
     'role="tree"',
@@ -33,8 +33,8 @@ test('2.9.0 存储 TreeSize 风格、右键菜单、多样式与一屏布局静�
     'id="storage-status-selection"',
     'id="storage-actions-button"',
     'id="storage-context-menu"',
-    'style.css?v=2.9.0',
-    'app.js?v=2.9.0',
+    'style.css?v=2.9.1',
+    'app.js?v=2.9.1',
   ]) {
     assert.ok(index.includes(marker), `index.html 缺少 ${marker}`)
   }
@@ -56,12 +56,12 @@ test('2.9.0 存储 TreeSize 风格、右键菜单、多样式与一屏布局静�
   ]) {
     assert.equal(index.includes(removed), false, `index.html 应已移除旧元素 ${removed}`)
   }
-  assert.ok(index.includes('v2.9.0'))
+  assert.ok(index.includes('v2.9.1'))
 
   for (const marker of [
-    "import { initStorage } from './tools/storage.js?v=2.9.0'",
-    "import { initNetdiag } from './tools/netdiag.js?v=2.9.0'",
-    "import { initMonitor } from './tools/monitor.js?v=2.9.0'",
+    "import { initStorage } from './tools/storage.js?v=2.9.1'",
+    "import { initNetdiag } from './tools/netdiag.js?v=2.9.1'",
+    "import { initMonitor } from './tools/monitor.js?v=2.9.1'",
   ]) {
     assert.ok(app.includes(marker), `app.js 缺少版本化模块引用 ${marker}`)
   }

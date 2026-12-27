@@ -118,7 +118,7 @@ export function createUpdateChecker({
   about,
   fetchImpl = globalThis.fetch,
   now = () => Date.now(),
-  timeoutMs = 6000,
+  timeoutMs = 12000,
   cacheTtlMs = 10 * 60 * 1000,
 } = {}) {
   const info = about || resolveAboutInfo({ version: currentVersion })

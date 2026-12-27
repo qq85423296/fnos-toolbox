@@ -29,7 +29,7 @@ const SCAN_TRIGGER_FILE = process.env.PORT_RELAY_SCANNER_TRIGGER || path.join(SC
 const APP_REGISTRY_FILE = process.env.PORT_RELAY_APP_REGISTRY || path.join(SCAN_DIR, 'apps.json')
 const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DIR, 'apps_sources.json')
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
-const APP_VERSION = process.env.TRIM_APPVER || '2.9.0'
+const APP_VERSION = process.env.TRIM_APPVER || '2.9.1'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
 const PROBE_TIMEOUT_MS = 700
 const store = await new PortStore(CONFIG_FILE).init()
@@ -297,7 +297,7 @@ const updateChecker = createUpdateChecker({
   currentVersion: APP_VERSION,
   about: aboutInfo,
   fetchImpl: globalThis.fetch,
-  timeoutMs: 6000,
+  timeoutMs: 12000,
 })
 
 function decodeTitle(value) {

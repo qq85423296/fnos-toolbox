@@ -13,6 +13,7 @@ import {
   validateView,
 } from '../app/scripts/lib/app-spec.mjs'
 import { createZip, makeToolboxFixture, sha256 } from './toolbox-fixture.mjs'
+import { ALLOWED_REMOTE_HOSTS, fetchBuffer } from '../app/scripts/lib/http-fetch.mjs'
 
 const FIXTURE_TIME = Date.parse('2026-12-27T00:00:00Z')
 
@@ -24,7 +25,7 @@ async function makeManager(t, options = {}) {
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile: path.join(dir, 'apps_sources.json'),
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.0',
+    appVersion: '2.9.1',
     now: options.now || (() => FIXTURE_TIME),
     fetchImpl: options.fetchImpl,
     timeoutMs: 4000,
@@ -307,7 +308,7 @@ test('默认两项可全部卸载且重启不复活，注册表损坏需显式�
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile: path.join(dir, 'apps_sources.json'),
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.0',
+    appVersion: '2.9.1',
   })
   snapshot = await restarted.snapshot()
   assert.equal(snapshot.installedCount, 0)
@@ -324,7 +325,7 @@ test('默认两项可全部卸载且重启不复活，注册表损坏需显式�
     registryFile,
     sourcesFile: path.join(corruptDir, 'apps_sources.json'),
     appsDir: path.join(corruptDir, 'apps'),
-    appVersion: '2.9.0',
+    appVersion: '2.9.1',
   })
   snapshot = await broken.snapshot()
   assert.equal(snapshot.repairRequired, true)
@@ -379,7 +380,7 @@ test('来源刷新校验指纹变化并保留旧缓存错误信息', async t => 
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile,
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.0',
+    appVersion: '2.9.1',
     now: () => FIXTURE_TIME,
     fetchImpl: fixture.fetchImpl,
   })
@@ -388,7 +389,7 @@ test('来源刷新校验指纹变化并保留旧缓存错误信息', async t => 
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile,
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.0',
+    appVersion: '2.9.1',
     now: () => FIXTURE_TIME,
     fetchImpl: changed.fetchImpl,
   })
@@ -402,7 +403,7 @@ test('来源刷新校验指纹变化并保留旧缓存错误信息', async t => 
 test('主程序在线检查支持多镜像、缓存回退且不执行安装', async t => {
   const { createUpdateChecker, resolveAboutInfo } = await import('../app/scripts/lib/version-check.mjs')
   const info = resolveAboutInfo({
-    version: '2.9.0',
+    version: '2.9.1',
     env: {
       TOOLBOX_GITHUB_URL: 'https://github.com/qq85423296/fnos-toolbox',
       TOOLBOX_GITEE_URL: 'https://gitee.com/zhpjuyun/fnos-toolbox',
@@ -423,7 +424,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   }
   let clock = FIXTURE_TIME
   const checker = createUpdateChecker({
-    currentVersion: '2.9.0',
+    currentVersion: '2.9.1',
     about: info,
     fetchImpl,
     now: () => clock,
@@ -433,7 +434,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   assert.equal(first.available, true)
   assert.equal(first.latestVersion, '2.10.0')
   assert.equal(first.autoUpdate, false)
-  assert.equal(first.currentVersion, '2.9.0')
+  assert.equal(first.currentVersion, '2.9.1')
   assert.equal(first.notes[0], '新增应用列表')
   const cached = await checker.check({ force: false })
   assert.equal(cached.cached, true)
@@ -448,7 +449,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
     fallbackCalls.push(String(url))
     if (String(url).includes('raw.githubusercontent')) return new Response('bad', { status: 500 })
     if (String(url).includes('gitee.com/zhpjuyun/fnos-toolbox/raw')) {
-      return new Response(JSON.stringify({ version: '2.9.0', releasedAt: '2026-12-27T00:00:00Z', notes: ['当前最新'] }), {
+      return new Response(JSON.stringify({ version: '2.9.1', releasedAt: '2026-12-27T00:00:00Z', notes: ['当前最新'] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       })
@@ -456,7 +457,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
     return new Response('not found', { status: 404 })
   }
   const fallback = createUpdateChecker({
-    currentVersion: '2.9.0',
+    currentVersion: '2.9.1',
     about: info,
     fetchImpl: fallbackFetch,
     now: () => FIXTURE_TIME,
@@ -464,10 +465,11 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   const fallbackResult = await fallback.check({ force: true })
   assert.equal(fallbackResult.available, false)
   assert.match(fallbackResult.source, /gitee\.com/)
-  assert.equal(fallbackCalls.length, 2)
+  assert.equal(fallbackCalls.length, 3)
+  assert.match(fallbackCalls[1], /api\.github\.com\/repos\/qq85423296\/fnos-toolbox\/contents\/update\/latest\.json\?ref=main/)
 
   const badChecker = createUpdateChecker({
-    currentVersion: '2.9.0',
+    currentVersion: '2.9.1',
     about: { ...info, updateUrls: ['https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json'] },
     fetchImpl: async () => new Response(JSON.stringify({ version: 'not-semver', releasedAt: 'x', notes: [] }), { status: 200 }),
     now: () => FIXTURE_TIME,
@@ -475,4 +477,39 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   await assert.rejects(badChecker.check({ force: true }), error => error.code === 'UPDATE_CHECK_FAILED')
   void t
   void fallbackFixture
+})
+
+test('下载器允许 Gitee 内容主机并在 GitHub raw 失败时回退 Contents API', async () => {
+  assert.ok(ALLOWED_REMOTE_HOSTS.includes('raw.giteeusercontent.com'))
+  const calls = []
+  const fetchImpl = async (url) => {
+    calls.push(String(url))
+    if (String(url).startsWith('https://raw.githubusercontent.com/')) throw new TypeError('fetch failed')
+    if (String(url) === 'https://api.github.com/repos/o/r/contents/toolbox/source.json?ref=main') {
+      return new Response('fallback-data', { status: 200, headers: { 'content-length': '13' } })
+    }
+    if (String(url) === 'https://gitee.com/o/r/raw/main/toolbox/source.json') {
+      return new Response('', {
+        status: 302,
+        headers: { location: 'https://raw.giteeusercontent.com/o/r/main/toolbox/source.json?x=1' },
+      })
+    }
+    if (String(url).startsWith('https://raw.giteeusercontent.com/')) {
+      return new Response('gitee-data', { status: 200, headers: { 'content-length': '10' } })
+    }
+    return new Response('not found', { status: 404 })
+  }
+  const github = await fetchBuffer('https://raw.githubusercontent.com/o/r/main/toolbox/source.json', {
+    fetchImpl,
+    timeoutMs: 1000,
+  })
+  assert.equal(github.body.toString(), 'fallback-data')
+  assert.equal(calls[0], 'https://raw.githubusercontent.com/o/r/main/toolbox/source.json')
+  assert.equal(calls[1], 'https://api.github.com/repos/o/r/contents/toolbox/source.json?ref=main')
+  const gitee = await fetchBuffer('https://gitee.com/o/r/raw/main/toolbox/source.json', {
+    fetchImpl,
+    timeoutMs: 1000,
+  })
+  assert.equal(gitee.body.toString(), 'gitee-data')
+  assert.ok(calls.some(url => url.startsWith('https://raw.giteeusercontent.com/')))
 })

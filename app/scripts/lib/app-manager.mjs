@@ -147,7 +147,7 @@ export async function createAppManager({
   appVersion,
   now = () => Date.now(),
   fetchImpl = globalThis.fetch,
-  timeoutMs = 8000,
+  timeoutMs = 12000,
   builtinCatalog = null,
   lifecycle = {},
 } = {}) {

@@ -252,7 +252,7 @@ toolbox/
 ### 8.2 仓库地址与来源信任
 
 - 支持的地址：`https://github.com/<owner>/<repo>`、`https://gitee.com/<owner>/<repo>`、带 `tree/<分支>/<目录>` 的地址；无协议输入按 HTTPS 处理。默认分支优先用 GitHub/Gitee 公开 API 的 `default_branch`，失败时探测 `main`、`master`；默认目录 `toolbox`。拒绝非 HTTPS、凭据、非 github/gitee 主机、路径 `..`/`.`、非法分支/目录。
-- 远端主机白名单：`github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`；仅 443，最多 3 次同白名单重定向；统一超时 8 秒、索引上限 1 MiB、`source.json`/发布描述 64 KiB、制品 5 MiB。
+- 远端主机白名单：`github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`、`raw.giteeusercontent.com`；仅 443，最多 3 次同白名单重定向；GitHub raw 连接失败时回退 GitHub Contents API；统一超时 12 秒、索引上限 1 MiB、`source.json`/发布描述 64 KiB、制品 5 MiB。
 - `source.json` 支持 `schemaVersion=1`、`sourceId`、`name`、`signingKeys[{keyId, algorithm:"ed25519", publicKey(PEM)}]`、`mirrors`（当前仅校验收录，不使用）。来源信任为 TOFU：首次预览计算 `source.json` 原始字节 SHA-256 指纹，管理员确认后保存；后续刷新指纹变化直接失败（`SOURCE_CHANGED`）并保留旧缓存与错误记录，需移除后重新预览确认。
 - `index.json` 与 `release.json` 各由同目录 `<文件名>.sig` 校验，`.sig` 为 `{algorithm:"ed25519",keyId,signature(Base64 64字节)}`。2.9.0 中 `source.json` 的 `signingKeys` 同时作为目录与发布描述签名信任根；`publisherKeyId` 必须指向已信任 keyId 并与目录条目一致。来源暂停（`paused=true`）后刷新和安装均不联网；移除来源保留已安装应用但冻结更新，移除时不清除其应用数据。
 - 索引校验：`schemaVersion=1`、`sequence` 非负整数只增不回退；同序号必须摘要一致，否则 `INDEX_CONFLICT`；`expiresAt` 必须晚于当前时间，`issuedAt` 不得晚于当前时间 5 分钟以上；阻挡过期/回放/未来时间异常。`revocations` 支持字符串应用 ID 或 `{id, version?, publisherId?, keyId?, reason?}`；命中者不可安装，也不计入可更新目录。
