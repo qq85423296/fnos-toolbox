@@ -411,6 +411,26 @@ test('应用源 GitHub 主地址不可用时回退同源 Gitee 镜像并保持�
   assert.equal(pkg.view.blocks[0].type, 'gauge')
 })
 
+test('仓库 update/latest.json 与发布包一致且通过 schema 2 与 FPK 校验', async () => {
+  const root = path.resolve(import.meta.dirname, '..')
+  const metadata = validateUpdateMetadata(JSON.parse(await readFile(path.join(root, 'update/latest.json'), 'utf8')))
+  assert.equal(metadata.schemaVersion, 2)
+  assert.equal(metadata.version, '3.0.2')
+  assert.equal(metadata.editions.standard.version, '3.0.1')
+  assert.equal(metadata.editions.advanced.version, '3.0.2')
+  for (const [key, edition] of [['x86', 'standard'], ['root-x86', 'advanced']]) {
+    const pkg = metadata.packages[key]
+    assert.equal(pkg.edition, edition)
+    const filename = pkg.url.split('/').pop()
+    const buffer = await readFile(path.join(root, 'update/packages', filename))
+    assert.equal(buffer.length, pkg.size)
+    assert.equal(sha256(buffer), pkg.sha256)
+    const info = verifyUpdatePackage(buffer, { edition, version: pkg.version, platform: pkg.platform, expectedSha256: pkg.sha256, expectedSize: pkg.size })
+    assert.equal(info.manifest.appname, 'fn-port-relay')
+    assert.equal(info.runAs, pkg.privilege)
+  }
+})
+
 test('侧栏滚动条与在线更新前端静态规则为深色且包含应用中心流程', async () => {
   const root = path.resolve(import.meta.dirname, '..')
   const style = await readFile(path.join(root, 'app/ui/style.css'), 'utf8')

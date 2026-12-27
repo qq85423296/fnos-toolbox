@@ -7,7 +7,16 @@
 - GitHub：<https://github.com/qq85423296/fnos-toolbox>
 - Gitee：<https://gitee.com/zhpjuyun/fnos-toolbox>
 - 远程应用源：应用列表 → 应用源 → 添加 GitHub/Gitee 官方源（仓库默认分支 `toolbox/`，Ed25519 签名目录）
-- 在线更新配置：`update/latest.json`；发布包位于 `update/packages/`；工具箱在线检测更新只读取配置展示，不自动替换程序
+- 在线更新配置：`update/latest.json`；标准版/高级版包位于 `update/packages/`；工具箱支持在线检测、下载校验并通过飞牛应用中心安装，支持标准版→高级版确认切换
+- 当前版本：**3.0.2** 高级版（含 root 受控采集 + 降权 Web）；**3.0.1** 标准版（`run-as=package`、无 root 采集进程）
+
+### 标准版与高级版
+
+- 标准版由 `scripts/build-store-fpk.sh` 构建到 `dist/standard/x86/`：`config/privilege` 使用 `run-as=package`，不包含、不启动 `scanner-worker.mjs`；端口映射、基础系统监控、应用列表、在线应用与在线更新可用；端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描返回 `403 ADVANCED_REQUIRED`（提示升级高级版）。
+- 高级版由 `scripts/build-root-fpk.sh` 构建到 `dist/advanced/x86/`：包含 root 受控采集进程 `scanner-worker.mjs`，Web 服务仍主动降权为 `fn-port-relay` 用户；提供全部功能。
+- 两者使用同一 `appname=fn-port-relay`、同一应用数据目录和同一入口；切换通过飞牛应用中心安装同应用名的目标包完成。飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`，因此跨版本类型切换要求目标版本号更高（当前标准 3.0.1 → 高级 3.0.2）；普通更新保持当前版本类型。
+- 在线更新流程：`POST /api/update/prepare` 从 GitHub/Gitee 官方源下载目标包，校验大小、SHA-256、FPK 内 manifest（appname/version/platform）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记以及标准版不含/高级版包含 `scanner-worker.mjs`，保存到应用数据目录 `updates/`；前端经管理员确认后调用飞牛应用中心同源接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。应用中心接口不可用时展示已校验更新包路径，交由应用中心手动安装。未签名本地包在应用中心按未验证提示处理。
+- `scripts/build-fpk.sh` 保留为本地开发调试包入口；构建变体均使用 `scripts/verify-fpk.mjs` 复核。`scripts/build-update-metadata.mjs` 生成 schema 2 的 `update/latest.json`；`scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名 `toolbox/` 官方应用源（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
 
 远程应用源与更新元数据的字段说明见 [docs/REMOTE_SOURCE.md](docs/REMOTE_SOURCE.md)，应用与软件源约束见 [docs/APP_SPEC_V1.md](docs/APP_SPEC_V1.md) 与 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -21,8 +30,8 @@
 - **侧栏布局**：顶部“我的应用”按安装记录动态生成；底部“应用列表”显示已安装数量，并展示版本号、在线检测更新、GitHub/Gitee 仓库入口。全局设置只保留端口默认打开方式与关于信息，不再提供容易与“卸载”混淆的隐藏开关。
 - **安装 / 卸载 / 更新**：应用卡片支持安装、打开、更新、卸载；随包应用离线安装，第三方声明式应用按已添加的应用源下载并校验。卸载会先停止对应应用的任务与入口，再删除安装记录，相关业务接口随即返回 `409 APP_NOT_INSTALLED`；卸载第三方声明式应用同时清理包与缓存。
 - **应用源**：支持粘贴 `https://github.com/<owner>/<repo>`、`https://gitee.com/<owner>/<repo>`，或带 `tree/<分支>/<目录>` 的地址。默认读取 `toolbox/source.json`、`index.json` 与分离签名；预览展示来源指纹、密钥 ID、目录序号、有效期与可预览应用，管理员确认指纹后才添加。可单独刷新、暂停（停止该源联网）或移除；移除来源保留已安装应用但冻结更新。
-- **声明式应用**：页面由壳按已校验 JSON 渲染（`gauge`、`stat`、`text`、`notice`、`button`），禁止 HTML、脚本、表达式、远程资源与后台运行；v1 仅开放 `metrics.memory.read` 只读能力（示例“内存仪表”可在安装后读取内存占用，不依赖系统监控应用）。动作在打开页面或点击按钮时由壳执行，权限在安装与更新新增权限时均须管理员确认。
-- **在线检测更新**：底部与“关于与版本”可检测主程序新版本，按 GitHub/Gitee 镜像顺序回退，只展示版本、更新说明与发布页链接；**不会自动下载、替换程序或切换版本类型**。标准版由飞牛应用中心升级，高级版/独立分发选择须在平台认可的安装流程中由管理员确认。当前本地候选构建仍为带 root 采集进程的开发构建，商城标准版的权限整改与平台确认尚未完成。
+- **声明式应用**：页面由壳按已校验 JSON 渲染（`gauge`、`stat`、`text`、`notice`、`button`），禁止 HTML、脚本、表达式、远程资源与后台运行；当前只读能力白名单为 `metrics.memory.read`（内存使用率）、`metrics.cpu.read`（CPU 使用率与 1/5 分钟负载）、`metrics.storage.read`（`/` 与 `/volN` 容量聚合，不枚举用户目录/文件名）、`metrics.network.read`（非回环网卡聚合计数与速率，不返回接口地址/邻居/流量内容）。动作在打开页面或点击按钮时由壳执行，权限在安装与更新新增权限时均须管理员确认。官方在线应用包含内存仪表（1.0.0）、CPU 负载（1.0.1）、卷容量看板（1.0.1）、网络吞吐（1.0.1）；网络吞吐 1.0.1 新增 `metrics.cpu.read` 权限，更新时需重新确认。
+- **在线检测更新**：底部与“关于与版本”自动/手动检测主程序版本，按 GitHub raw（失败时回退 Contents API）→ Gitee 镜像顺序读取 `update/latest.json`；更新面板显示当前版本/版本类型、标准版与高级版目标版本及高级版权限说明。普通更新保持当前版本类型，由管理员在面板内确认；标准版可另行选择“升级到高级版”（版本更高时可用），需先确认高级版能力与权限影响，再确认已下载校验的 FPK 包，随后交由飞牛应用中心安装。工具不提供隐藏升级或绕过应用中心授权的路径；应用中心 `canUpgrade=false`（如同版本替换）时明确拒绝并保留当前版本。
 
 ### 端口映射与端口扫描
 
@@ -99,17 +108,17 @@
 - 存储空间分析由 root 采集进程通过 `storage_request.json` / `storage_result.json` 按需执行：`storage_scan` 在采集进程内 worker_thread 中同步遍历目录元数据（逻辑大小、占用块、修改时间、文件/文件夹数与目录树），不读取文件内容、不经过 shell、不监听端口；删除/移动仅接受带“确认删除”的 `storage_delete` 与指定目标目录的 `storage_move`，校验路径位于允许根内、根目录保护、拒绝符号链接、`/fs` 映射到 `/volN` 物理路径后执行且不覆盖同名项；重复文件仅对候选流式计算 SHA-256，不返回/保存/上传文件内容。
 - 应用不修改飞牛远程访问开关、防火墙或现有服务；外网可用性取决于飞牛平台状态。
 - 应用不收集遥测；端口检测只读取本机监听端口并请求 `127.0.0.1` 目标。只有管理员主动点击网络诊断时才按上文访问出口探测端点或管理员填写域名，以及发送 WOL UDP 广播；目标服务仍需自己的认证；映射不会替代目标服务登录。
-- 应用注册表与安装记录保存在 `apps.json`，应用源与缓存索引保存在 `apps_sources.json`，声明式应用包保存在 `apps/`；仅本机使用。应用源仅允许 HTTPS 访问 `github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`、`raw.giteeusercontent.com`，拒绝内网/本机/凭据地址与越界重定向；GitHub raw 连接失败时自动回退 GitHub Contents API；下载统一限制大小、超时并校验 Ed25519 签名、SHA-256、语义化版本、ZIP 路径与解压限额。
-- 在线更新版本信息以只读方式访问 GitHub/Gitee 官方发布元数据（可由 `TOOLBOX_UPDATE_URLS` 配置允许的 HTTPS 地址），不发送本机应用清单、映射、设备标识或用户信息；检查结果不自动执行安装。应用源仅在管理员添加、刷新或安装/更新对应应用时联网，暂停来源后不再请求。
+- 应用注册表与安装记录保存在 `apps.json`，应用源与缓存索引保存在 `apps_sources.json`，声明式应用包保存在 `apps/`，更新包暂存在 `updates/`；仅本机使用。应用源仅允许 HTTPS 访问 `github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`、`raw.giteeusercontent.com`，拒绝内网/本机/凭据地址与越界重定向；GitHub raw/API 失败时自动回退同源 Gitee 镜像（保持来源指纹、Ed25519 签名、发布描述摘要与制品 SHA-256 校验）以及 GitHub Contents API；下载统一限制大小、超时并校验语义化版本、ZIP 路径与解压限额。
+- 在线更新仅访问 GitHub/Gitee 官方发布元数据（可由 `TOOLBOX_UPDATE_URLS` 配置允许的 HTTPS 地址）和同源官方镜像；检查不发送本机应用清单、映射、设备标识或用户信息，也不自动安装。管理员确认后先由工具箱下载并校验 FPK，再通过同源飞牛应用中心接口提交安装；应用中心负责实际安装与重启。应用源仅在管理员添加、刷新或安装/更新对应应用时联网，暂停来源后不再请求。
 - 卸载时默认保留端口映射数据；用户在卸载向导明确选择删除时才清理本应用数据目录，不删除应用专用用户和用户组。
 
 ## 生命周期与依赖
 
 - `manifest` 声明依赖 `nodejs_v24`，启动脚本默认使用 `/var/apps/nodejs_v24/target/bin/node`，也支持通过 `NODE_BIN` 覆盖用于测试。
-- `cmd/main` 负责 `start`、`stop`、`status`、`restart`：启动 root 采集进程后切换到 `fn-port-relay` 用户启动管理 Web 服务，等待 Socket 就绪并记录错误到 `TRIM_TEMP_LOGFILE`；服务器日志和扫描日志超过 1 MiB 时轮转。
+- `cmd/main` 负责 `start`、`stop`、`status`、`restart`：高级版（`TOOLBOX_EDITION=advanced`）启动 root 采集进程后切换到 `fn-port-relay` 用户启动管理 Web 服务；标准版（`TOOLBOX_EDITION=standard`，构建时固定）以包用户直接启动服务且不启动采集进程；等待 Socket 就绪并记录错误到 `TRIM_TEMP_LOGFILE`；日志超过 1 MiB 时轮转。
 - `cmd/upgrade_init` 备份 `ports.json`，`cmd/upgrade_callback` 校验配置并在损坏时尝试从备份恢复；`settings.json`、`apps.json`、`apps_sources.json`、`apps/`、`netdiag.json`、`monitor_history.json`、`monitor_smart.json` 与 `storage.json` 在升级和重装时保留。
 - `cmd/uninstall_init` 停止服务，`cmd/uninstall_callback` 按 `wizard/uninstall` 的选择决定是否删除数据。
-- 应用数据位于 `TRIM_PKGVAR`（通常为 `/vol*/@appdata/fn-port-relay`），升级和重装默认保留；卸载时仅在向导选择删除数据时清理。
+- 应用数据位于 `TRIM_PKGVAR`（通常为 `/vol*/@appdata/fn-port-relay`），升级和重装默认保留；卸载时仅在向导选择删除数据时清理。标准版与高级版共用此数据目录，切换后端口映射、设置、应用注册表、应用源与声明式应用数据保留。
 
 ## 维护原则
 
@@ -131,7 +140,7 @@ GATEWAY_PREFIX=/app/fn-port-relay \
 PORT_RELAY_SOCKET=/tmp/fn-port-relay-dev.sock \
 PORT_RELAY_CONFIG=/tmp/fn-port-relay-dev.json \
 PORT_RELAY_LAN_IP=10.20.30.40 \
-TRIM_APPVER=2.9.2 \
+TRIM_APPVER=3.0.2 \
 node app/scripts/server.mjs
 # 在另一个终端执行：
 PORT_RELAY_SOCKET=/tmp/fn-port-relay-dev.sock node tests/integration.mjs
@@ -151,7 +160,11 @@ node app/scripts/server.mjs
 构建 FPK 使用工作区已验证的 fnpack 1.3.3：
 
 ```bash
-scripts/build-fpk.sh dist
+scripts/build-fpk.sh dist            # 保留的本地开发调试包（root 采集 + 降权 Web）
+scripts/build-store-fpk.sh dist      # 标准版：run-as=package、无 scanner-worker，输出 dist/standard/x86/
+scripts/build-root-fpk.sh dist       # 高级版：root 采集 + 降权 Web，输出 dist/advanced/x86/
+node scripts/verify-fpk.mjs <fpk> --edition standard|advanced --version X.Y.Z
+node scripts/build-update-metadata.mjs --standard-version 3.0.1 --standard-file <std.fpk> --advanced-version 3.0.2 --advanced-file <root.fpk>
 ```
 
-脚本在临时目录按白名单复制 `manifest`、图标、`LICENSE`、`app/`、`cmd/`、`config/`、`wizard/`，统一常规文件权限后调用 `fnpack build --nosign`，不把 `tests/`、文档或源码目录中的其他文件打包。默认生成未签名本地调试包，不能作为正式发布包；商店签名另由持有人按 fnpack 证书流程执行 `scripts/build-fpk.sh dist --signed`。
+标准版/高级版脚本在临时目录按白名单复制 `manifest`、图标、`LICENSE`、`app/`、`cmd/`、`config/`、`wizard/`，统一文件权限，修改 `config/privilege`、`cmd/main` 版本类型标记与标准版移除 `scanner-worker.mjs` 后调用 `fnpack build --nosign`，并用 `verify-fpk.mjs` 核对。默认生成未签名本地调试/测试包，不能作为正式商店发布包；商店签名另按 fnpack 证书流程执行。

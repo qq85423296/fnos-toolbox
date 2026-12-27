@@ -7,20 +7,38 @@
 | 项目主页 | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 远程应用源（目录） | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 更新元数据 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/latest.json |
-| 2.9.2 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-2.9.2.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-2.9.2.fpk |
+| 标准版 3.0.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.1-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.1-standard-x86.fpk |
+| 高级版 3.0.2 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-3.0.2-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-3.0.2-advanced-x86.fpk |
 
 ## 远程应用列表
 
-应用列表默认读取管理员添加仓库默认分支下的 `toolbox/` 目录：
+应用列表默认读取管理员添加仓库默认分支下的 `toolbox/` 目录（当前索引序号 4）：
 
 - `toolbox/source.json`：来源 ID、名称、Ed25519 公钥与镜像声明；
 - `toolbox/index.json` 与 `toolbox/index.json.sig`：签名目录（含应用条目、版本、发布描述摘要、撤销列表、序号与有效期）；
 - `toolbox/releases/<appId>/<version>/release.json`、`.sig` 与 `app.zip`：声明式应用发布描述、签名与包。
 
-当前官方目录包含声明式应用 `fn.toolbox.memory`（内存仪表，v1.0.0），权限仅为 `metrics.memory.read`，页面由壳渲染 `gauge / stat / button / notice`，无后台任务。应用源版本更新时需递增 `index.sequence` 并重新签名。
+当前官方目录包含四个签名声明式应用：
 
-## 在线更新读取配置
+| 应用 | 版本 | 权限 | 说明 |
+|---|---|---|---|
+| `fn.toolbox.memory` | 1.0.0 | `metrics.memory.read` | 内存使用率仪表 |
+| `fn.toolbox.cpu` | 1.0.1 | `metrics.cpu.read` | CPU 使用率与 1/5 分钟平均负载 |
+| `fn.toolbox.capacity` | 1.0.1 | `metrics.storage.read` | `/` 与 `/volN` 容量聚合看板 |
+| `fn.toolbox.traffic` | 1.0.1 | `metrics.network.read`、`metrics.cpu.read` | 非回环网卡吞吐；1.0.1 新增 CPU 权限需重新确认 |
 
-工具箱底部“在线检测更新”和 `/api/update/check` 按 GitHub → Gitee 镜像顺序读取 `update/latest.json`；字段符合编辑器同风格元数据：`version`、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported` 与按架构列出的包大小/SHA-256。
+所有应用页面由壳安全渲染 `gauge / stat / text / notice / button`，无后台任务、无脚本或表达式。来源内容位于 `toolbox-src/releases/`，通过 `scripts/build-toolbox-source.mjs`（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）生成签名目录；更新应用版本时需递增 `index.sequence` 并重新签名。
 
-当前 `installSupported: false`：工具箱只检测并展示版本与发布页，不自动下载或替换正在运行的程序；标准版升级按飞牛应用中心流程，独立分发版由管理员按发布说明确认安装。当前配置版本为 2.9.2；修改 `update/latest.json` 时需同步替换 `update/packages/` 中的包并核对 SHA-256。
+GitHub raw/API 失败时，官方源可回退同源 Gitee 镜像；第三方源可在 `source.json` 的 `mirrors` 中声明同源镜像。镜像切换仍须通过来源指纹、Ed25519 签名、发布描述摘要与制品 SHA-256 校验。
+
+## 在线更新配置
+
+`update/latest.json` 使用 `schemaVersion: 2`，包含：
+
+- `version`（当前发布最高版本，3.0.2）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
+- `editions.standard` / `editions.advanced`：各自的目标版本（3.0.1 / 3.0.2）、可用性与说明；
+- `packages.x86`（标准版，`run-as=package`）与 `packages.root-x86`（高级版，`run-as=root`），每项含 `edition`、`version`、`platform`、`appname`、`privilege`、`url`、`gitee`、`size`、`sha256`。
+
+工具箱“在线检测更新”和 `/api/update/check` 按 GitHub → Gitee 顺序读取并校验该配置；`/api/update/prepare` 下载目标包后校验大小、SHA-256、FPK 内 manifest（应用标识/版本/架构）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记及标准版不含/高级版包含 `scanner-worker.mjs`，再暂存到应用数据目录 `updates/`。管理员确认后，前端调用同源飞牛应用中心接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。
+
+**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 3.0.1 → 高级 3.0.2）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。

@@ -242,7 +242,7 @@ toolbox/
 | 卸载时仍有监控、扫描、长连接或文件操作 | 安全中止或等当前提交完成，后台归零后才显示成功。重启、时间推进和重新联网均不复活 |
 | 用户只解除独立软件的关联 | 工具箱侧停止调用，明确提示独立软件需要在其管理界面卸载 |
 
-## 8. 2.9.2 已实现约定
+## 8. 3.0.2 已实现约定
 
 ### 8.1 内置应用与默认安装
 
@@ -253,7 +253,7 @@ toolbox/
 
 - 支持的地址：`https://github.com/<owner>/<repo>`、`https://gitee.com/<owner>/<repo>`、带 `tree/<分支>/<目录>` 的地址；无协议输入按 HTTPS 处理。默认分支优先用 GitHub/Gitee 公开 API 的 `default_branch`，失败时探测 `main`、`master`；默认目录 `toolbox`。拒绝非 HTTPS、凭据、非 github/gitee 主机、路径 `..`/`.`、非法分支/目录。
 - 远端主机白名单：`github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`、`raw.giteeusercontent.com`；仅 443，最多 3 次同白名单重定向；GitHub raw 连接失败时回退 GitHub Contents API；统一超时 12 秒、索引上限 1 MiB、`source.json`/发布描述 64 KiB、制品 5 MiB。
-- `source.json` 支持 `schemaVersion=1`、`sourceId`、`name`、`signingKeys[{keyId, algorithm:"ed25519", publicKey(PEM)}]`、`mirrors`（当前仅校验收录，不使用）。来源信任为 TOFU：首次预览计算 `source.json` 原始字节 SHA-256 指纹，管理员确认后保存；后续刷新指纹变化直接失败（`SOURCE_CHANGED`）并保留旧缓存与错误记录，需移除后重新预览确认。
+- `source.json` 支持 `schemaVersion=1`、`sourceId`、`name`、`signingKeys[{keyId, algorithm:"ed25519", publicKey(PEM)}]`、`mirrors`（同源镜像仓库地址列表）。来源信任为 TOFU：首次预览计算 `source.json` 原始字节 SHA-256 指纹，管理员确认后保存；后续刷新指纹变化直接失败（`SOURCE_CHANGED`）并保留旧缓存与错误记录，需移除后重新预览确认。下载时依次尝试主地址与已声明/服务端配置的同源镜像（当前官方源为 Gitee），GitHub raw/API 失败时自动回退；切换镜像不影响来源指纹、Ed25519 签名、发布描述摘要与制品 SHA-256 校验。
 - `index.json` 与 `release.json` 各由同目录 `<文件名>.sig` 校验，`.sig` 为 `{algorithm:"ed25519",keyId,signature(Base64 64字节)}`。2.9.0 中 `source.json` 的 `signingKeys` 同时作为目录与发布描述签名信任根；`publisherKeyId` 必须指向已信任 keyId 并与目录条目一致。来源暂停（`paused=true`）后刷新和安装均不联网；移除来源保留已安装应用但冻结更新，移除时不清除其应用数据。
 - 索引校验：`schemaVersion=1`、`sequence` 非负整数只增不回退；同序号必须摘要一致，否则 `INDEX_CONFLICT`；`expiresAt` 必须晚于当前时间，`issuedAt` 不得晚于当前时间 5 分钟以上；阻挡过期/回放/未来时间异常。`revocations` 支持字符串应用 ID 或 `{id, version?, publisherId?, keyId?, reason?}`；命中者不可安装，也不计入可更新目录。
 
@@ -264,12 +264,13 @@ toolbox/
 - `app.json` 字段严格白名单：`schemaVersion=1`、反向域名式 `id` 属于 `publisherId` 命名空间、`name/summary` 纯文本、`version` SemVer、`type="declarative"`、`license` SPDX 标识、`compatibility.shell` 满足当前壳 `1.0.0`、`api=1`、`platforms` 含 `any` 或 `x86`、`menu{title,category,icon?}`、`entry="view.json"`、`permissions`、`runtime{mode:"onOpen"|"manual",background:false}`、`data{schemaVersion,retention}`、`requires=[]`、`optional=[]`。`name/summary/menu/notes` 禁止 `<`、`>`、NUL 与控制字符，长度受限。
 - `view.json` 字段严格白名单：`schemaVersion=1`、`title`、最多 8 个 `actions{id,trigger:"open"|"button",capability}`、最多 24 个 `blocks`。块类型仅 `gauge / stat / text / notice / button`；`gauge/stat` 只允许 `action.field` 绑定，字段必须属于该能力白名单；`button` 必须引用已声明动作；禁止 HTML、脚本、表达式、动态样式、远程图标与自定义 URL。
 - 所有约束由 `app-spec.mjs` 在写入磁盘和加载视图时重新校验；任一失败在安装生效前拒绝，不产生安装记录、菜单或权限。
+- 当前只读能力白名单：`metrics.memory.read`（`usedPercent,totalBytes,usedBytes,freeBytes,sampledAt`）、`metrics.cpu.read`（`usagePercent,load1,load5,sampledAt`）、`metrics.storage.read`（`mountCount,usedPercent,totalBytes,usedBytes,freeBytes,mounts,sampledAt`，仅聚合 `/` 与 `/volN` 挂载点，不枚举用户文件/目录名）、`metrics.network.read`（`interfaceCount,rxBytes,txBytes,rxBytesPerSec,txBytesPerSec,sampledAt`，仅非回环网卡聚合，不返回接口地址/邻居/流量内容）。能力执行器不启用后台定时器，首次 CPU/网络速率采样在请求内短暂等待后完成。
 
 ### 8.4 权限确认与更新
 
 - 安装声明式应用时，壳先下载、验签并验证完整清单；如清单有权限，首次不带 `acceptPermissions` 的请求返回 `409 PERMISSIONS_REVIEW_REQUIRED`，`details.permissions` 为实际清单权限。管理员确认后以 `acceptPermissions: true`（及 `reviewedPermissions`）重试才落盘：先写入校验后的包目录，再原子更新注册表。
 - 更新必须由管理员显式触发并指定目标应用。新增权限不在原授权集合时，必须返回 `409 PERMISSIONS_REVIEW_REQUIRED` 与 `details.addedPermissions`；只有 `acceptPermissions: true` 且 `reviewedPermissions` 覆盖全部新增能力时才替换版本与授权，旧可信版本在确认前保持有效。
-- 更新失败、断电或摘要不符时不留下半安装记录；旧版本包在成功切换后清理。声明式应用 v1 不执行迁移代码，保留的旧数据由壳按 `data.retention` 策略处理。
+- 更新失败、断电或摘要不符时不留下半安装记录；旧版本包在成功切换后清理。声明式应用 v1 不执行迁移代码，保留的旧数据由壳按 `data.retention` 策略处理。官方 `fn.toolbox.traffic` 1.0.1 新增 `metrics.cpu.read` 权限，更新时需管理员重新确认；无新增权限的更新也需先确认实际清单权限后再提交 `acceptPermissions: true`。
 
 ### 8.5 实际 HTTP 接口（管理页同源，均需管理员与写操作 `x-requested-with: fetch`）
 
@@ -287,12 +288,16 @@ toolbox/
 | `POST /api/sources/{id}/refresh`、`PATCH /api/sources/{id}`、`DELETE /api/sources/{id}` | 刷新（校验指纹/序号）、启停（`paused`）与移除；路径中的 id 需 URL 编码 |
 | `POST /api/apps/refresh` | 顺序刷新所有未暂停来源并汇总结果 |
 | `POST /api/apps/repair` | 注册表/来源损坏时以确认文本 `重置应用注册表` 显式恢复默认两项并清空来源 |
-| `GET /api/about`、`POST /api/update/check` | 主程序版本、渠道/版本类型、GitHub/Gitee 仓库与更新检查；只检查不安装，响应为 editor 风格 `latest.json` 字段 |
+| `GET /api/about` | 主程序版本、版本类型（standard/advanced）、能力表、GitHub/Gitee 仓库与配置的更新地址 |
+| `POST /api/update/check` | 检查主程序更新；响应包含 currentEdition、editions（standard/advanced 目标版本、可用性、更新说明）、switchOptions 与 `available/latestVersion`；只检查不下载 |
+| `POST /api/update/prepare` | 管理员确认后下载指定 edition 的更新包，校验大小、SHA-256、FPK 内 manifest/version/platform、run-as、TOOLBOX_EDITION 与 scanner 约束，暂存到 `updates/`；不自动安装 |
+| `GET /health` | 返回 `version`、`edition`、映射数、应用修订号与已启用内置工具数 |
 | `GET/PATCH /api/settings` | 仅保留 `portOpenMode`；传入 `enabledTools` 会返回 `400 USE_APP_LIST` 并提示使用应用列表 |
 
 ### 8.6 数据文件与资源清理
 
-- 应用数据根下：`apps.json` 保存 `schemaVersion / initialized / revision / installed / order / preferences`；`apps_sources.json` 保存来源、指纹、公钥、条目与最近错误；`apps/<localId>/<version>/` 保存已校验声明包。`localId` 由服务按应用 ID 的 SHA-256 前缀生成，不接受仓库输入拼接。
+- 应用数据根下：`apps.json` 保存 `schemaVersion / initialized / revision / installed / order / preferences`；`apps_sources.json` 保存来源、指纹、公钥、条目与最近错误；`apps/<localId>/<version>/` 保存已校验声明包；`updates/` 暂存已下载校验的更新 FPK（每次准备清理旧 `.fpk`）。`localId` 由服务按应用 ID 的 SHA-256 前缀生成，不接受仓库输入拼接。
 - 卸载顺序：标记卸载中（业务接口立即拒绝）→ 执行内置应用停止钩子（监控停计时器并落盘、存储取消并等待、网络诊断中止、端口扫描清触发）→ 原子移除注册表记录 → 清理声明式包目录与授权。若清退抛错则不删除记录并恢复可操作状态，错误可见。
-- 端口映射、端口扫描、网络诊断、系统监控、存储空间的业务 API 在对应应用未安装时统一返回 `409 {code:"APP_NOT_INSTALLED"}`；`/p/*` 代理与 WebSocket upgrade 返回 503。应用列表、版本与设置接口始终可用。
-- 后续仍待完成：独立应用适配器（FPK/Docker 代装与状态核验）、主程序签名包在线下载/安装与标准版-高级版切换、跨重启的持久化操作日志/计划号、声明式应用数据迁移与开发者打包签名工具、商城标准版移除 root 采集进程。当前构建为带 root 采集进程的本地开发/高级构建，不得据此宣称满足商城 `run-as=root` 禁入条件。
+- 端口映射、端口扫描、网络诊断、系统监控、存储空间的业务 API 在对应应用未安装时统一返回 `409 {code:"APP_NOT_INSTALLED"}`；`/p/*` 代理与 WebSocket upgrade 返回 503。应用列表、版本与设置接口始终可用。标准版（`TOOLBOX_EDITION=standard`、`run-as=package`、无 scanner-worker）对端口扫描、存储空间分析、网络诊断 ICMP/局域网扫描、SMART 相关接口返回 `403 {code:"ADVANCED_REQUIRED"}`；基础监控、端口映射、声明式只读能力与在线更新仍可用。
+- 3.0.2 已完成：标准版/高级版分离构建与门禁；在线更新 schema 2 元数据、`/api/update/prepare` 下载校验、前端管理员确认与同源飞牛应用中心安装流程（同版本切换受应用中心 `canUpgrade=false` 限制，故目标版本需更高）；Gitee 同源镜像回退；CPU/容量/网络只读能力与官方声明应用；深色侧栏滚动条。
+- 后续仍待完成：独立应用适配器（FPK/Docker 代装与状态核验）、跨重启的持久化操作日志/计划号、声明式应用数据迁移与开发者打包签名工具、平台签名包/商店合规审核。当前本地构建为未签名调试包（标准版 `run-as=package`，高级版 `run-as=root` + 降权 Web），不能宣称为已通过商店签名发布件。

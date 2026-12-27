@@ -1,5 +1,25 @@
 # 更新日志
 
+## 3.0.2 — 2026-12-27
+
+- 高级版权限版本更新包（与 3.0.1 同源，标准版在线切换高级版的目标版本，需更高版本号以通过飞牛应用中心升级校验）。
+- 官方应用源支持 GitHub 失败时回退同源 Gitee 镜像（保持指纹与签名/摘要校验）；支持刷新、安装与更新。
+- 应用源新增 CPU 负载、卷容量看板、网络吞吐 3 个签名声明式应用，只读能力 `metrics.cpu.read`、`metrics.storage.read`、`metrics.network.read`；网络吞吐 1.0.1 新增 `metrics.cpu.read` 权限并需管理员重新确认。
+
+## 3.0.1 — 2026-12-27
+
+- 标准版在线更新/切换准备：应用源新增同源 Gitee 镜像回退，GitHub raw/API 失败时可用 Gitee 镜像并保持验签。
+- 标准版固定 `run-as=package`、无 root 采集；在线更新面板支持普通更新与标准版→高级版确认流程，FPK 下载后校验 SHA-256、manifest、版本类型与权限标记。
+- 深色侧栏滚动条（轨道与侧栏同色，滑块为深灰）；应用源新增 3 个声明式在线应用。
+
+## 3.0.0 — 2026-12-27
+
+- 标准版/高级版分离构建：`build-store-fpk.sh` 输出 `run-as=package`、无 `scanner-worker.mjs` 的标准包；`build-root-fpk.sh` 输出 root 采集 + 降权 Web 的高级包；本地 `build-fpk.sh` 保留为开发调试包。
+- 标准版对需要 root 采集的功能（端口扫描、存储空间分析、SMART、ICMP Ping/Traceroute/局域网扫描）返回 `403 ADVANCED_REQUIRED`，不返回空成功或模拟数据；`/health` 与 `/api/about` 暴露 version/edition/capabilities。
+- 在线更新元数据升级 schema 2：editions（standard/advanced）、按架构的 packages（x86 / root-x86 等）及下载地址、大小、SHA-256、权限声明；新增 `/api/update/prepare` 下载、校验与暂存 FPK；前端更新面板支持确认更新、选择高级版并二次确认、调用同源飞牛应用中心接口提交安装、等待重启并刷新；应用中心拒绝同版本替换时明确提示保留当前版本。
+- 新增声明式只读能力与官方声明应用：CPU 负载（`metrics.cpu.read`）、卷容量看板（`metrics.storage.read`）、网络吞吐（`metrics.network.read`）；原有内存仪表保留。
+- 侧栏滚动条改为深色轨道/滑块，适配桌面与手机抽屉。
+
 ## 2.9.2 — 2026-12-27
 
 - 主程序升级后自动同步已安装随包应用（bundled）的版本记录到当前主程序版本。
