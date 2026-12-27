@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {
@@ -19,6 +20,7 @@ import {
 } from './app-sources.mjs'
 import { buildBuiltinCatalog, DEFAULT_INSTALLED_APP_IDS } from './app-catalog.mjs'
 import { compareSemver, isValidSemver } from './semver.mjs'
+import { cpuUsageBetween, collectFilesystems, computeNetworkRates, parseCpuStat, parseLoadavg, parseProcNetDev } from './monitor.mjs'
 
 const APP_TYPE_LABELS = Object.freeze({
   bundled: '随包应用',
@@ -78,8 +80,111 @@ function readMemorySnapshot() {
   }
 }
 
+function round1(value) {
+  return Number.isFinite(value) ? Math.round(value * 10) / 10 : null
+}
+
+function readTextFile(file) {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+let lastCpuSample = null
+let cpuSampleChain = Promise.resolve()
+
+async function readCpuSnapshot() {
+  const readStat = () => parseCpuStat(readTextFile('/proc/stat'))
+  const readLoad = () => parseLoadavg(readTextFile('/proc/loadavg')).load
+  const run = cpuSampleChain.then(async () => {
+    const first = readStat()
+    let prev = lastCpuSample
+    const changed = Boolean(prev?.total && first.total && first.total.some((value, index) => value > prev.total[index]))
+    if (!changed) {
+      await new Promise(resolve => setTimeout(resolve, 120))
+      prev = first
+    }
+    const current = readStat()
+    const usage = cpuUsageBetween(prev, current)
+    lastCpuSample = current
+    const load = readLoad()
+    return {
+      usagePercent: usage.usagePercent,
+      load1: load[0] ?? null,
+      load5: load[1] ?? null,
+      sampledAt: new Date().toISOString(),
+    }
+  })
+  cpuSampleChain = run.catch(() => {})
+  return run
+}
+
+function readStorageSnapshot() {
+  const mounts = collectFilesystems()
+    .filter(item => item.mount === '/' || /^\/vol\d+$/.test(item.mount))
+    .map(item => ({
+      label: item.mount,
+      usedPercent: item.usedPercent,
+      totalBytes: item.totalBytes,
+      freeBytes: item.availableBytes,
+    }))
+  const totalBytes = mounts.reduce((sum, item) => sum + item.totalBytes, 0)
+  const freeBytes = mounts.reduce((sum, item) => sum + item.freeBytes, 0)
+  const usedBytes = Math.max(0, totalBytes - freeBytes)
+  return {
+    mountCount: mounts.length,
+    usedPercent: totalBytes > 0 ? round1((usedBytes / totalBytes) * 100) : null,
+    totalBytes,
+    usedBytes,
+    freeBytes,
+    mounts,
+    sampledAt: new Date().toISOString(),
+  }
+}
+
+let lastNetworkSample = null
+let networkSampleChain = Promise.resolve()
+
+async function readNetworkSnapshot() {
+  const run = networkSampleChain.then(async () => {
+    const readList = () => parseProcNetDev(readTextFile('/proc/net/dev'))
+    const firstList = readList()
+    const firstAt = Date.now()
+    let baseline = lastNetworkSample
+    if (!baseline || firstAt - baseline.at < 200) {
+      await new Promise(resolve => setTimeout(resolve, 120))
+      baseline = { list: firstList, at: firstAt }
+    }
+    const list = readList()
+    const now = Date.now()
+    const deltaSeconds = baseline ? (now - baseline.at) / 1000 : 0
+    const rates = computeNetworkRates(baseline?.list || [], list, deltaSeconds)
+    lastNetworkSample = { list, at: now }
+    const interfaceCount = list.length
+    const rxBytes = list.reduce((sum, item) => sum + item.rxBytes, 0)
+    const txBytes = list.reduce((sum, item) => sum + item.txBytes, 0)
+    const rxBytesPerSec = rates.reduce((sum, item) => sum + item.rxBytesPerSec, 0)
+    const txBytesPerSec = rates.reduce((sum, item) => sum + item.txBytesPerSec, 0)
+    return {
+      interfaceCount,
+      rxBytes,
+      txBytes,
+      rxBytesPerSec,
+      txBytesPerSec,
+      sampledAt: new Date().toISOString(),
+    }
+  })
+  networkSampleChain = run.catch(() => {})
+  return run
+}
+
 export const CAPABILITY_EXECUTORS = Object.freeze({
   'metrics.memory.read': () => readMemorySnapshot(),
+  'metrics.cpu.read': () => readCpuSnapshot(),
+  'metrics.storage.read': () => readStorageSnapshot(),
+  'metrics.network.read': () => readNetworkSnapshot(),
 })
 
 function validateRegistryShape(value) {

@@ -10,8 +10,8 @@ const SOURCE_TYPE_LABELS = {
   declarative: '第三方',
 }
 const EDITION_LABELS = {
-  standard: '标准版（商店默认，不含 Root）',
-  advanced: '高级版（独立分发 / 本地构建）',
+  standard: '标准版（普通权限，无 root 采集进程）',
+  advanced: '高级版（含 root 受控采集进程，Web 保持包用户）',
 }
 const CHANNEL_LABELS = {
   local: '本地开发版',
@@ -68,6 +68,7 @@ export function createAppsController({
     actionBusy: new Set(),
     loadingApps: false,
     updateBusy: false,
+    updateApply: null,
     sourceBusy: false,
   }
 
@@ -384,6 +385,7 @@ export function createAppsController({
     if (!result) return '尚未检查更新'
     if (result.ok === false) return '检查失败，点击重试'
     if (result.available) return `发现新版本 v${result.latestVersion}，点击查看`
+    if (result.switchOptions?.canSwitchToAdvanced) return `可升级高级版 v${result.switchOptions.advancedVersion}，点击查看`
     return `已是最新版本 v${result.currentVersion}`
   }
 
@@ -393,7 +395,7 @@ export function createAppsController({
     const footerStatus = document.getElementById('footer-update-status')
     if (footerStatus) {
       footerStatus.textContent = text
-      footerStatus.classList.toggle('has-update', Boolean(result?.ok && result.available))
+      footerStatus.classList.toggle('has-update', Boolean(result?.ok && (result.available || result.switchOptions?.canSwitchToAdvanced)))
       footerStatus.classList.toggle('is-error', Boolean(result?.ok === false))
       footerStatus.title = result?.error || (result?.source ? `检查来源：${result.source}` : '')
     }
@@ -403,12 +405,14 @@ export function createAppsController({
     if (aboutMessage) {
       aboutMessage.textContent = result?.ok && result.available
         ? `最新版本 v${result.latestVersion}（${result.releasedAt || '发布日期未知'}）`
-        : (result?.ok === false ? result.error || '检查更新失败' : '')
+        : (result?.ok && result.switchOptions?.canSwitchToAdvanced
+          ? `可升级到高级版 v${result.switchOptions.advancedVersion}`
+          : (result?.ok === false ? result.error || '检查更新失败' : ''))
     }
     const button = document.getElementById('footer-update-check')
-    if (button) button.disabled = state.updateBusy
+    if (button) button.disabled = state.updateBusy || updateApplyBusy()
     const aboutButton = document.getElementById('about-update-check')
-    if (aboutButton) aboutButton.disabled = state.updateBusy
+    if (aboutButton) aboutButton.disabled = state.updateBusy || updateApplyBusy()
   }
 
   function openDialog(dialog) {
@@ -479,67 +483,408 @@ export function createAppsController({
     }
   }
 
-  function openUpdateDialog() {
-    const result = updateResult()
+  function editionName(edition) {
+    return edition === 'standard' ? '标准版' : '高级版'
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms))
+  }
+
+  function formatUpdateSize(bytes) {
+    if (!Number.isFinite(bytes)) return '—'
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${bytes} B`
+  }
+
+  function updateApplyBusy() {
+    return Boolean(state.updateApply?.busy)
+  }
+
+  async function appCenterRequest(method, path, body) {
+    const response = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        accept: 'application/json',
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+    const text = await response.text()
+    let json = null
+    try {
+      json = text ? JSON.parse(text) : {}
+    } catch {
+      throw new Error(`飞牛应用中心返回格式无法解析（HTTP ${response.status}）`)
+    }
+    if (!response.ok) {
+      throw new Error(json?.msg || json?.error || `飞牛应用中心请求失败（HTTP ${response.status}）`)
+    }
+    if (json && typeof json === 'object' && json.code !== undefined && json.code !== 0) {
+      throw new Error(json.msg || `飞牛应用中心返回错误（${json.code}）`)
+    }
+    return json?.data ?? json
+  }
+
+  async function fetchHealthSnapshot() {
+    try {
+      const response = await fetch('health', { cache: 'no-store', headers: { accept: 'application/json' } })
+      if (!response.ok) return null
+      const value = await response.json()
+      return value && typeof value.version === 'string' ? value : null
+    } catch {
+      return null
+    }
+  }
+
+  async function installViaAppCenter(prepared, currentEdition, currentVersion, onProgress) {
+    const log = message => { if (state.updateApply) { state.updateApply.message = message; renderUpdateDialog() } onProgress?.(message) }
+    log('正在提交更新包到飞牛应用中心…')
+    const downloadInfo = await appCenterRequest('POST', '/app-center/v1/download/task', {
+      packageSourceType: 'file',
+      path: prepared.path,
+    })
+    const downloadTaskId = downloadInfo?.downloadTaskId || downloadInfo?.data?.downloadTaskId
+    if (!downloadTaskId) throw new Error('飞牛应用中心未返回下载任务 ID')
+    let packageInfo = null
+    for (let attempt = 0; attempt < 240; attempt += 1) {
+      await sleep(500)
+      const status = await appCenterRequest('GET', `/app-center/v1/download/status?downloadTaskId=${encodeURIComponent(downloadTaskId)}&language=zh-CN`)
+      const code = status?.status
+      if (code === 2) { packageInfo = status; break }
+      if ([3, 4, 5].includes(code)) throw new Error(status?.message || '飞牛应用中心解析更新包失败')
+      if (attempt % 6 === 0) log(code === 1 ? '飞牛应用中心正在处理更新包…' : '飞牛应用中心正在准备更新包…')
+    }
+    if (!packageInfo) throw new Error('等待飞牛应用中心准备更新包超时')
+    if (packageInfo.appName && packageInfo.appName !== 'fn-port-relay') {
+      throw new Error(`更新包应用标识不符（${packageInfo.appName}）`)
+    }
+    if (packageInfo.installedInfo && packageInfo.installedInfo.canUpgrade === false) {
+      throw new Error('飞牛应用中心不允许本次更新（当前安装实例不支持该版本升级，可能为同版本或不可升级状态）')
+    }
+    const packageType = packageInfo.packageType || 'path'
+    const appName = packageInfo.appName || 'fn-port-relay'
+    const updateVersion = packageInfo.version || prepared.version
+    const info = await appCenterRequest('GET', `/app-center/v1/update/info?updateVersion=${encodeURIComponent(updateVersion)}&appName=${encodeURIComponent(appName)}&packageType=${encodeURIComponent(packageType)}&language=zh-CN`)
+    if (!info) throw new Error('飞牛应用中心未返回更新信息')
+    const verification = info.packageVerification || {}
+    const wizard = info.wizardInfo || {}
+    let taskId = info.taskId || null
+    if (!taskId) {
+      if (wizard.hasWizard) throw new Error('该更新包需要飞牛应用中心交互向导，请使用应用中心手动安装')
+      const signatureConfirmation = typeof verification.fingerprint === 'string' && verification.fingerprint ? verification.fingerprint : null
+      if (verification.requiresConfirmation && !signatureConfirmation) {
+        throw new Error('飞牛应用中心要求签名确认但未返回校验指纹，请使用应用中心手动安装')
+      }
+      const sysconfig = await appCenterRequest('GET', '/app-center/v1/sysconfig?language=zh-CN')
+      const volumeId = Number.isInteger(wizard.installedVolumeID) && wizard.installedVolumeID > 0
+        ? wizard.installedVolumeID
+        : (sysconfig?.volumeID ?? sysconfig?.downloadAndInstallVolumeID)
+      if (!Number.isInteger(volumeId)) throw new Error('无法确定当前安装存储卷')
+      const systemParameters = {
+        agreedToProtocol: true,
+        ...(signatureConfirmation ? { signatureConfirmation } : {}),
+        installVolumeID: wizard.installType === 'root' ? 0 : volumeId,
+        dataVolumeId: volumeId,
+        immediateStart: true,
+        apiScope: wizard.apiScope && typeof wizard.apiScope === 'object' && !Array.isArray(wizard.apiScope) ? wizard.apiScope : {},
+      }
+      const started = await appCenterRequest('POST', '/app-center/v1/update/task', {
+        appName,
+        packageType,
+        updateVersion,
+        systemParameters,
+        customParameters: [],
+      })
+      taskId = started?.taskId || started?.data?.taskId
+    }
+    if (!taskId) throw new Error('飞牛应用中心未返回更新任务 ID')
+    log('飞牛应用中心正在安装更新，等待应用重启…')
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      await sleep(1500)
+      const health = await fetchHealthSnapshot()
+      if (health && health.version === prepared.version && health.edition === prepared.edition) return health
+      if (attempt > 0 && attempt % 4 === 0) {
+        let st = null
+        try {
+          st = await appCenterRequest('POST', '/app-center/v1/update/status', { taskId, language: 'zh-CN' })
+        } catch {
+          st = null
+        }
+        if (st?.status === 3) {
+          await sleep(1500)
+          const retryHealth = await fetchHealthSnapshot()
+          if (retryHealth && retryHealth.version === prepared.version && retryHealth.edition === prepared.edition) return retryHealth
+          throw new Error(st?.outputText || st?.message || '飞牛应用中心更新失败')
+        }
+        if ([4, 5].includes(st?.status)) throw new Error('飞牛应用中心更新任务已取消或不存在')
+        if (typeof st?.progress === 'number' && st.progress > 0) {
+          log(`飞牛应用中心正在安装（${Math.min(100, Math.floor(st.progress))}%）…`)
+        } else if (st?.status === 1) {
+          log('飞牛应用中心正在安装更新…')
+        }
+      }
+    }
+    throw new Error('等待应用重启超时，请在飞牛应用中心确认更新状态后刷新页面')
+  }
+
+  function updateRow(rows, label, value) {
+    const wrap = document.createElement('div')
+    wrap.append(element('dt', '', label), element('dd', '', value))
+    rows.append(wrap)
+  }
+
+  function renderUpdateDialog() {
     if (!updateBody) return
+    const apply = state.updateApply
+    const busy = Boolean(apply?.busy)
+    for (const button of document.querySelectorAll('[data-close-update]')) button.disabled = busy
     const children = []
-    if (!result) {
+    const result = updateResult()
+    const resultEdition = result?.currentEdition || result?.edition || state.about?.edition || 'advanced'
+    const editions = result?.editions || {}
+    const currentEdition = apply?.currentEdition || resultEdition
+    const normalTarget = resultEdition === 'advanced'
+      ? (editions.advanced?.version || result?.latestVersion)
+      : (editions.standard?.version || result?.latestVersion)
+    if (apply) {
+      if (apply.phase === 'confirm-update') {
+        const switching = apply.targetEdition !== apply.currentEdition
+        children.push(element('p', 'update-lead', switching
+          ? (apply.targetEdition === 'advanced' ? '将把工具箱切换到高级版权限版本，需要管理员确认。' : '将把工具箱切换到标准版权限版本，需要管理员确认。')
+          : '确认后将从官方仓库下载更新包，校验通过后交由飞牛应用中心安装。'))
+        const rows = element('dl', 'about-list')
+        updateRow(rows, '当前版本', `v${apply.currentVersion} · ${editionName(apply.currentEdition)}`)
+        updateRow(rows, '目标版本', `v${apply.targetVersion} · ${editionName(apply.targetEdition)}`)
+        updateRow(rows, '安装方式', '下载并校验 FPK，再由飞牛应用中心安装')
+        updateRow(rows, '数据保留', '保留端口映射、设置、应用注册与历史数据')
+        children.push(rows)
+        if (switching && apply.targetEdition === 'advanced') {
+          const list = element('ul', 'update-details')
+          for (const detail of [
+            '高级版启用 root 受控采集进程：端口扫描、存储空间分析、硬盘 SMART、网络诊断中的 Ping / Traceroute / 局域网扫描。',
+            'Web 管理服务继续以专用用户 fn-port-relay 运行，不直接以 root 处理页面请求。',
+            '升级通过飞牛应用中心安装同应用 ID 的新包；第三方应用不会继承高级版权限。',
+            '标准版与高级版包来自官方应用源；当前本地构建包未签名，应用中心可能要求未签名确认。',
+          ]) list.append(element('li', '', detail))
+          children.push(list)
+        }
+        if (switching && apply.targetEdition === 'standard') {
+          children.push(element('p', 'update-warning', '切换到标准版会停止 root 采集进程并限制相关高级功能；需要确认后才会提交安装。'))
+        }
+        const actions = element('div', 'update-links')
+        const cancel = element('button', 'button secondary', '取消')
+        cancel.type = 'button'; cancel.dataset.updateAction = 'cancel-update'
+        const confirm = element('button', 'button primary', switching && apply.targetEdition === 'advanced' ? '确认升级到高级版' : '确认更新')
+        confirm.type = 'button'; confirm.dataset.updateAction = 'prepare-update'
+        actions.append(cancel, confirm)
+        children.push(actions)
+      } else if (apply.phase === 'preparing') {
+        children.push(element('p', 'update-lead', apply.message || '正在下载并校验更新包…'))
+        children.push(element('p', 'form-note', '正在校验 SHA-256、FPK 结构、manifest、版本类型与权限声明；校验通过前不会提交安装。'))
+      } else if (apply.phase === 'confirm-install') {
+        const prepared = apply.prepared || {}
+        children.push(element('p', 'update-lead', '更新包已下载并通过本地校验。请确认提交飞牛应用中心安装。'))
+        const rows = element('dl', 'about-list')
+        updateRow(rows, '目标版本', `v${prepared.version} · ${editionName(prepared.edition)}`)
+        updateRow(rows, '文件大小', formatUpdateSize(prepared.size))
+        updateRow(rows, 'SHA-256', prepared.sha256 || '—')
+        updateRow(rows, '校验结果', `应用标识 ${prepared.appname} · 权限 ${prepared.runAs} · 校验通过`)
+        children.push(rows)
+        children.push(element('p', 'update-warning', '当前为未签名本地构建包，飞牛应用中心会按“未经验证应用”流程处理，可能显示额外提示；请确认只从官方 GitHub/Gitee 仓库获取更新。'))
+        const actions = element('div', 'update-links')
+        const cancel = element('button', 'button secondary', '取消')
+        cancel.type = 'button'; cancel.dataset.updateAction = 'cancel-update'
+        const confirm = element('button', 'button primary', '确认提交应用中心安装')
+        confirm.type = 'button'; confirm.dataset.updateAction = 'install-update'
+        actions.append(cancel, confirm)
+        children.push(actions)
+      } else if (apply.phase === 'installing') {
+        children.push(element('p', 'update-lead', apply.message || '正在通过飞牛应用中心安装更新…'))
+        children.push(element('p', 'form-note', '安装期间应用会重启，页面可能短暂断开；请保持本页打开，成功后会自动刷新。'))
+      } else if (apply.phase === 'done') {
+        children.push(element('p', 'update-lead', apply.message || '更新完成，正在刷新页面…'))
+      } else if (apply.phase === 'error') {
+        children.push(element('p', 'update-lead', '在线更新未完成'))
+        children.push(element('p', 'alert error', apply.error || '更新失败'))
+        if (apply.manualPath) {
+          children.push(element('p', 'form-note', '如自动安装未能继续，可在飞牛应用中心 → 手动安装 → 从 NAS 添加以下已校验更新包：'))
+          children.push(element('p', 'update-path', apply.manualPath))
+        }
+        const actions = element('div', 'update-links')
+        const close = element('button', 'button secondary', '关闭')
+        close.type = 'button'; close.dataset.updateAction = 'reset-update'
+        actions.append(close)
+        children.push(actions)
+      }
+    } else if (!result) {
       children.push(element('p', '', '尚未检查更新。'))
     } else if (result.ok === false) {
       children.push(element('p', '', result.error || '检查更新失败，请检查网络后重试。'))
     } else {
       const rows = element('dl', 'about-list')
-      const row = (label, value) => {
-        const wrap = document.createElement('div')
-        wrap.append(element('dt', '', label), element('dd', '', value))
-        rows.append(wrap)
+      updateRow(rows, '当前版本', `v${result.currentVersion} · ${editionName(resultEdition)}`)
+      updateRow(rows, '发布日期', result.releasedAt || '—')
+      updateRow(rows, '检查来源', result.source || '—')
+      if (result.editions) {
+        updateRow(rows, '标准版', `v${result.editions.standard?.version || result.latestVersion}${result.editions.standard?.packageAvailable ? '' : '（当前架构无包）'}`)
+        updateRow(rows, '高级版', `v${result.editions.advanced?.version || result.latestVersion}${result.editions.advanced?.packageAvailable ? '' : '（当前架构无包）'}`)
+      } else {
+        updateRow(rows, '最新版本', `v${result.latestVersion}`)
       }
-      row('当前版本', `v${result.currentVersion}`)
-      row('最新版本', `v${result.latestVersion}`)
-      row('发布日期', result.releasedAt || '—')
-      row('检查来源', result.source || '—')
       children.push(rows)
       if (result.notes?.length) {
         const notes = element('ul', 'update-notes')
         for (const note of result.notes) notes.append(element('li', '', note))
         children.push(notes)
       }
+      const actions = element('div', 'update-links')
+      const currentTarget = resultEdition === 'advanced'
+        ? (editions.advanced?.version || result.latestVersion)
+        : (editions.standard?.version || result.latestVersion)
       if (result.available) {
-        children.push(element('p', 'form-note', state.about?.edition === 'standard'
-          ? '商城标准版由飞牛应用中心升级；选择高级版需管理员在受支持的安装流程中确认，本页不会自动替换程序。'
-          : '独立分发版请从发布页下载签名包并按发布说明升级；工具箱只检查版本，不会自动替换程序。'))
-        const links = element('div', 'update-links')
-        if (result.releaseUrl) {
-          const link = element('a', 'button primary', '打开发布页')
-          link.href = result.releaseUrl
-          link.target = '_blank'
-          link.rel = 'noopener noreferrer'
-          link.dataset.external = ''
-          links.append(link)
-        }
-        if (result.changelogUrl) {
-          const link = element('a', 'button secondary', '查看更新日志')
-          link.href = result.changelogUrl
-          link.target = '_blank'
-          link.rel = 'noopener noreferrer'
-          link.dataset.external = ''
-          links.append(link)
-        }
-        if (links.childNodes.length) children.push(links)
-      } else {
+        const updateButton = element('button', 'button primary', `立即更新到 v${currentTarget}`)
+        updateButton.type = 'button'
+        updateButton.dataset.updateAction = 'review-update'
+        updateButton.dataset.edition = resultEdition
+        actions.append(updateButton)
+      }
+      if (resultEdition === 'standard' && result.switchOptions?.canSwitchToAdvanced) {
+        const switchButton = element('button', 'button primary', `升级到高级版 v${result.switchOptions.advancedVersion}`)
+        switchButton.type = 'button'
+        switchButton.dataset.updateAction = 'review-update'
+        switchButton.dataset.edition = 'advanced'
+        actions.append(switchButton)
+      }
+      if (resultEdition === 'advanced' && result.switchOptions?.canSwitchToStandard) {
+        const switchButton = element('button', 'button secondary', `切换到标准版 v${result.switchOptions.standardVersion}`)
+        switchButton.type = 'button'
+        switchButton.dataset.updateAction = 'review-update'
+        switchButton.dataset.edition = 'standard'
+        actions.append(switchButton)
+      }
+      if (result.changelogUrl) {
+        const link = element('a', 'button secondary', '查看更新日志')
+        link.href = result.changelogUrl
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.dataset.external = ''
+        actions.append(link)
+      }
+      if (result.releaseUrl) {
+        const link = element('a', 'button secondary', '发布页')
+        link.href = result.releaseUrl
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.dataset.external = ''
+        actions.append(link)
+      }
+      if (resultEdition === 'standard' && result.editions?.advanced?.notes?.length) {
+        const list = element('ul', 'update-details')
+        for (const note of result.editions.advanced.notes) list.append(element('li', '', note))
+        children.push(element('p', 'form-note', '高级版包含：'), list)
+      }
+      if (actions.childNodes.length) children.push(actions)
+      if (!result.available && !(resultEdition === 'standard' && result.switchOptions?.canSwitchToAdvanced) && !(resultEdition === 'advanced' && result.switchOptions?.canSwitchToStandard)) {
         children.push(element('p', 'form-note', '当前已是最新可用版本。'))
       }
-      if (result.editions?.advanced) {
-        children.push(element('p', 'form-note', `高级版选项：v${result.editions.advanced.version}${result.editions.advanced.available ? '（需管理员确认后按支持的安装方式升级）' : '（当前不可用）'}`))
+      if (result.installSupported === false) {
+        children.push(element('p', 'form-note', '当前更新源未声明在线安装能力，仅展示版本信息。'))
       }
     }
     updateBody.replaceChildren(...children)
+  }
+
+  function openUpdateDialog() {
+    renderUpdateDialog()
     openDialog(updateDialog)
   }
 
+  function reviewUpdate(targetEdition) {
+    const result = updateResult()
+    if (!result || result.ok === false || updateApplyBusy()) return
+    const currentEdition = result.currentEdition || result.edition || state.about?.edition || 'advanced'
+    const editionInfo = result.editions?.[targetEdition]
+    if (!editionInfo) {
+      showToast('更新源没有该版本类型信息')
+      return
+    }
+    if (result.editions && editionInfo.available === false) {
+      showToast('更新源暂不提供该版本类型')
+      return
+    }
+    state.updateApply = {
+      phase: 'confirm-update',
+      busy: false,
+      currentEdition,
+      currentVersion: result.currentVersion,
+      targetEdition,
+      targetVersion: editionInfo.version || result.latestVersion,
+    }
+    renderUpdateDialog()
+  }
+
+  async function prepareUpdate() {
+    const apply = state.updateApply
+    if (!apply || apply.busy) return
+    state.updateApply = { ...apply, phase: 'preparing', busy: true, message: '正在检查最新版本并下载、校验更新包…', error: null, manualPath: null }
+    renderUpdateDialog()
+    try {
+      const prepared = await api('api/update/prepare', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ edition: apply.targetEdition }),
+      })
+      state.updateApply = {
+        ...state.updateApply,
+        phase: 'confirm-install',
+        busy: false,
+        prepared,
+        targetVersion: prepared.version,
+        message: '',
+      }
+      renderUpdateDialog()
+    } catch (error) {
+      state.updateApply = { ...state.updateApply, phase: 'error', busy: false, error: error.message || '下载更新包失败', manualPath: null }
+      renderUpdateDialog()
+    }
+  }
+
+  async function installPreparedUpdate() {
+    const apply = state.updateApply
+    if (!apply?.prepared || apply.busy) return
+    const prepared = apply.prepared
+    state.updateApply = { ...apply, phase: 'installing', busy: true, message: '正在将更新包提交到飞牛应用中心…', error: null, manualPath: null }
+    renderUpdateDialog()
+    try {
+      await installViaAppCenter(prepared, apply.currentEdition, apply.currentVersion)
+      state.updateApply = { ...state.updateApply, phase: 'done', busy: false, message: '更新已完成，正在刷新页面…' }
+      renderUpdateDialog()
+      setTimeout(() => location.reload(), 1200)
+    } catch (error) {
+      state.updateApply = {
+        ...state.updateApply,
+        phase: 'error',
+        busy: false,
+        error: error.message || '飞牛应用中心安装失败',
+        manualPath: prepared?.path || null,
+      }
+      renderUpdateDialog()
+    }
+  }
+
+  function resetUpdateApply() {
+    if (updateApplyBusy()) return
+    state.updateApply = null
+    renderUpdateDialog()
+  }
+
   async function checkUpdate({ force = true, silent = false } = {}) {
-    if (state.updateBusy) return null
+    if (state.updateBusy || updateApplyBusy()) return null
     state.updateBusy = true
+    if (!silent) state.updateApply = null
     renderUpdateStatus()
     try {
       const result = await api('api/update/check', {
@@ -1156,8 +1501,25 @@ export function createAppsController({
   })
   document.getElementById('about-update-check')?.addEventListener('click', () => { void checkUpdate({ force: true }) })
   for (const button of document.querySelectorAll('[data-close-update]')) {
-    button.addEventListener('click', () => closeDialog(updateDialog))
+    button.addEventListener('click', () => {
+      if (updateApplyBusy()) return
+      state.updateApply = null
+      closeDialog(updateDialog)
+    })
   }
+  updateDialog?.addEventListener('close', () => {
+    if (!updateApplyBusy()) state.updateApply = null
+  })
+  updateBody?.addEventListener('click', event => {
+    if (event.target.closest('a')) return
+    const button = event.target.closest('button[data-update-action]')
+    if (!button || button.disabled) return
+    const action = button.dataset.updateAction
+    if (action === 'review-update') reviewUpdate(button.dataset.edition)
+    else if (action === 'prepare-update') void prepareUpdate()
+    else if (action === 'install-update') void installPreparedUpdate()
+    else if (action === 'cancel-update' || action === 'reset-update') resetUpdateApply()
+  })
   appViewRefresh?.addEventListener('click', refreshActiveAppView)
   appViewUninstall?.addEventListener('click', () => {
     const app = state.activeAppId ? installedApp(state.activeAppId) : null

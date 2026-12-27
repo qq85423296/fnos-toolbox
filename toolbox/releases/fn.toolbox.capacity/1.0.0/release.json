@@ -1,0 +1,22 @@
+{
+  "id": "fn.toolbox.capacity",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "declarative",
+  "channel": "stable",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-27T13:11:25.000Z",
+  "notes": [
+    "新增官方声明式示例：本地存储卷容量概览",
+    "只读挂载点容量聚合，不枚举用户文件"
+  ],
+  "manifestSha256": "2cfc067707cf5877ab11a2e8751a1b97d40aa4e0fc9ff24b1815320afe467191",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "app.zip",
+      "size": 3186,
+      "sha256": "13f612499f0b0114562f6c7c59718b5cdee5939e05c0c1829f74e9ef974f577a"
+    }
+  ]
+}

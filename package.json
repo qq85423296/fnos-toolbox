@@ -1,8 +1,8 @@
 {
   "name": "fn-port-relay",
-  "version": "2.9.2",
+  "version": "3.0.0",
   "private": true,
-  "description": "飞牛工具箱：端口映射、端口扫描、网络诊断与本机服务发现",
+  "description": "飞牛工具箱：应用壳、应用列表、签名声明式应用源、在线更新与 NAS 常用工具",
   "type": "module",
   "scripts": {
     "start": "node app/scripts/server.mjs",

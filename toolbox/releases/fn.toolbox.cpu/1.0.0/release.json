@@ -1,0 +1,22 @@
+{
+  "id": "fn.toolbox.cpu",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "declarative",
+  "channel": "stable",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-27T13:11:25.000Z",
+  "notes": [
+    "新增官方声明式示例：CPU 使用率与系统负载",
+    "只读聚合指标，不读取进程命令行或用户列表"
+  ],
+  "manifestSha256": "64d8d5b8549d85d80996502ec1fa701a57bed489696ec21200a90099d72a1f22",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "app.zip",
+      "size": 2998,
+      "sha256": "2984639c972fd4e04d74c8964c21907449dad1ea7ce59bedb9a48690196e4411"
+    }
+  ]
+}

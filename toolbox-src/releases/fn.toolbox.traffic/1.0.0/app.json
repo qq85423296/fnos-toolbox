@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "fn.toolbox.traffic",
+  "publisherId": "fn.toolbox",
+  "name": "网络吞吐",
+  "summary": "聚合非回环网卡的吞吐计数与实时速率，不返回地址或流量内容",
+  "version": "1.0.0",
+  "type": "declarative",
+  "license": "MIT",
+  "compatibility": {
+    "shell": ">=1.0.0 <2.0.0",
+    "api": 1,
+    "platforms": [
+      "any"
+    ]
+  },
+  "menu": {
+    "title": "网络吞吐",
+    "category": "network"
+  },
+  "entry": "view.json",
+  "permissions": [
+    {
+      "capability": "metrics.network.read",
+      "reason": "显示非回环网卡聚合吞吐计数与速率"
+    }
+  ],
+  "runtime": {
+    "mode": "onOpen",
+    "background": false
+  },
+  "data": {
+    "schemaVersion": 1,
+    "retention": "ask"
+  },
+  "requires": [],
+  "optional": []
+}

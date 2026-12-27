@@ -1,0 +1,22 @@
+{
+  "id": "fn.toolbox.traffic",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "declarative",
+  "channel": "stable",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-27T13:11:25.000Z",
+  "notes": [
+    "新增官方声明式示例：非回环网卡聚合吞吐与速率",
+    "只读聚合计数，不返回接口地址或流量内容"
+  ],
+  "manifestSha256": "e4a07aa632aa3eef77517f096f1710fcb87f9680623445428ed36d892493ff91",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "app.zip",
+      "size": 3292,
+      "sha256": "9eb7c241a3dfe8e573fed7314af820ead743d57bb419d65b7dc51f72988af89f"
+    }
+  ]
+}

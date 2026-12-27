@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "fn.toolbox.cpu",
+  "publisherId": "fn.toolbox",
+  "name": "CPU 负载",
+  "summary": "打开时读取一次 CPU 使用率与 1/5 分钟系统平均负载",
+  "version": "1.0.0",
+  "type": "declarative",
+  "license": "MIT",
+  "compatibility": {
+    "shell": ">=1.0.0 <2.0.0",
+    "api": 1,
+    "platforms": [
+      "any"
+    ]
+  },
+  "menu": {
+    "title": "CPU 负载",
+    "category": "system"
+  },
+  "entry": "view.json",
+  "permissions": [
+    {
+      "capability": "metrics.cpu.read",
+      "reason": "显示 CPU 使用率与系统平均负载"
+    }
+  ],
+  "runtime": {
+    "mode": "onOpen",
+    "background": false
+  },
+  "data": {
+    "schemaVersion": 1,
+    "retention": "ask"
+  },
+  "requires": [],
+  "optional": []
+}

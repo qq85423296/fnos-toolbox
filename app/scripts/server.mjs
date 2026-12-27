@@ -14,7 +14,9 @@ import { createNetdiagService } from './lib/netdiag-service.mjs'
 import { createMonitorService } from './lib/monitor-service.mjs'
 import { createStorageService } from './lib/storage-service.mjs'
 import { createAppManager } from './lib/app-manager.mjs'
-import { createUpdateChecker, resolveAboutInfo } from './lib/version-check.mjs'
+import { createUpdateChecker, resolveAboutInfo, sanitizeEdition } from './lib/version-check.mjs'
+import { currentPlatform } from './lib/edition.mjs'
+import { stageUpdatePackage } from './lib/update-installer.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const UI_ROOT = path.join(ROOT, '..', 'ui')
@@ -29,7 +31,9 @@ const SCAN_TRIGGER_FILE = process.env.PORT_RELAY_SCANNER_TRIGGER || path.join(SC
 const APP_REGISTRY_FILE = process.env.PORT_RELAY_APP_REGISTRY || path.join(SCAN_DIR, 'apps.json')
 const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DIR, 'apps_sources.json')
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
-const APP_VERSION = process.env.TRIM_APPVER || '2.9.2'
+const APP_VERSION = process.env.TRIM_APPVER || '3.0.0'
+const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
+const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
 const PROBE_TIMEOUT_MS = 700
 const store = await new PortStore(CONFIG_FILE).init()
@@ -134,6 +138,16 @@ function requireAdmin(req, res) {
   return false
 }
 
+function requireAdvanced(req, res, appId) {
+  if (IS_ADVANCED) return true
+  json(res, 403, {
+    error: `${appId} 需要高级版权限，请在“在线检测更新”中选择高级版并确认升级。`,
+    code: 'ADVANCED_REQUIRED',
+    feature: appId,
+  })
+  return false
+}
+
 function requireAppInstalled(req, res, appId) {
   if (appManager.isInstalled(appId)) return true
   json(res, 409, {
@@ -235,6 +249,7 @@ const netdiagService = await createNetdiagService({
   requestFile: process.env.PORT_RELAY_DIAG_REQUEST || path.join(SCAN_DIR, 'netdiag_request.json'),
   resultFile: process.env.PORT_RELAY_DIAG_RESULT || path.join(SCAN_DIR, 'netdiag_result.json'),
   tcpCheck,
+  workerEnabled: IS_ADVANCED,
 })
 const appLifecycle = {
   async afterInstall(appId) {
@@ -283,6 +298,14 @@ monitorService = await createMonitorService({
   requestFile: process.env.PORT_RELAY_MONITOR_REQUEST || path.join(SCAN_DIR, 'monitor_request.json'),
   resultFile: process.env.PORT_RELAY_MONITOR_RESULT || path.join(SCAN_DIR, 'monitor_result.json'),
   enabled: appManager.isInstalled(TOOL_APP_IDS.monitor),
+  deps: IS_ADVANCED ? {} : {
+    runSmartRequest: async () => {
+      const error = new Error('标准版不采集硬盘 SMART，升级高级版后可用')
+      error.status = 403
+      error.code = 'ADVANCED_REQUIRED'
+      throw error
+    },
+  },
 })
 await monitorService.start()
 storageService = await createStorageService({
@@ -292,13 +315,13 @@ storageService = await createStorageService({
   progressFile: process.env.PORT_RELAY_STORAGE_PROGRESS || path.join(SCAN_DIR, 'storage_progress.json'),
   cancelFile: process.env.PORT_RELAY_STORAGE_CANCEL || path.join(SCAN_DIR, 'storage_cancel.json'),
 })
-const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const updateChecker = createUpdateChecker({
   currentVersion: APP_VERSION,
   about: aboutInfo,
   fetchImpl: globalThis.fetch,
   timeoutMs: 12000,
 })
+let updatePrepareBusy = false
 
 function decodeTitle(value) {
   return String(value || '')
@@ -520,6 +543,7 @@ const server = http.createServer(async (req, res) => {
       json(res, 200, {
         status: 'ok',
         version: APP_VERSION,
+        edition: aboutInfo.edition,
         mappings: store.list().length,
         appRevision: appManager.revision,
         installedApps: appManager.enabledToolIds().length,
@@ -531,6 +555,17 @@ const server = http.createServer(async (req, res) => {
       return
     }
     if (!requireAdmin(req, res)) return
+    if (!IS_ADVANCED) {
+      if (pathname === '/api/scan' || pathname.startsWith('/api/scan/')) {
+        if (!requireAdvanced(req, res, '端口扫描')) return
+      }
+      if (pathname === '/api/storage' || pathname.startsWith('/api/storage/')) {
+        if (!requireAdvanced(req, res, '存储空间分析')) return
+      }
+      if (['/api/netdiag/check', '/api/netdiag/ping', '/api/netdiag/traceroute', '/api/netdiag/lan/scan'].includes(pathname)) {
+        if (!requireAdvanced(req, res, '网络诊断（ICMP/局域网扫描）')) return
+      }
+    }
     for (const [tool, appId] of Object.entries(TOOL_APP_IDS)) {
       const prefix = tool === 'mappings' ? '/api/ports' : `/api/${tool}`
       if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
@@ -539,7 +574,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/about' && req.method === 'GET') {
       const status = updateChecker.status()
-      json(res, 200, status)
+      json(res, 200, { ...status, arch: currentPlatform() })
       return
     }
     if (pathname === '/api/update/check' && req.method === 'POST') {
@@ -547,6 +582,42 @@ const server = http.createServer(async (req, res) => {
       const body = await bodyJson(req)
       const result = await updateChecker.check({ force: body.force === true })
       json(res, 200, result)
+      return
+    }
+    if (pathname === '/api/update/prepare' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      if (updatePrepareBusy) {
+        json(res, 409, { error: '已有更新包正在准备，请稍候。', code: 'UPDATE_BUSY' })
+        return
+      }
+      const targetEdition = body.edition === undefined ? aboutInfo.edition : sanitizeEdition(body.edition)
+      if (!targetEdition) {
+        json(res, 400, { error: '目标版本类型只能是 standard 或 advanced。', code: 'INVALID_EDITION' })
+        return
+      }
+      updatePrepareBusy = true
+      try {
+        await updateChecker.check({ force: true })
+        const metadata = updateChecker.metadata()
+        const prepared = await stageUpdatePackage({
+          metadata,
+          targetEdition,
+          currentVersion: APP_VERSION,
+          currentEdition: aboutInfo.edition,
+          platform: currentPlatform(),
+          fetchImpl: globalThis.fetch,
+          timeoutMs: 60000,
+          appDir: path.dirname(CONFIG_FILE),
+        })
+        json(res, 200, {
+          ...prepared,
+          currentVersion: APP_VERSION,
+          currentEdition: aboutInfo.edition,
+        })
+      } finally {
+        updatePrepareBusy = false
+      }
       return
     }
     if (pathname === '/api/navigation' && req.method === 'GET') {

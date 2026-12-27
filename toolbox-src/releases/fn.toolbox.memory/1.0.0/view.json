@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "title": "内存仪表",
+  "actions": [
+    {
+      "id": "snapshot",
+      "trigger": "open",
+      "capability": "metrics.memory.read"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "gauge",
+      "label": "内存使用率",
+      "value": "snapshot.usedPercent",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "stat",
+      "label": "采样时间",
+      "value": "snapshot.sampledAt"
+    },
+    {
+      "type": "button",
+      "label": "刷新",
+      "action": "snapshot"
+    },
+    {
+      "type": "notice",
+      "text": "数据由工具箱壳按只读能力从本机读取；不依赖系统监控应用，不读取进程或用户文件。"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "title": "CPU 负载",
+  "actions": [
+    {
+      "id": "snapshot",
+      "trigger": "open",
+      "capability": "metrics.cpu.read"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "gauge",
+      "label": "CPU 使用率",
+      "value": "snapshot.usagePercent",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "stat",
+      "label": "1 分钟负载",
+      "value": "snapshot.load1"
+    },
+    {
+      "type": "stat",
+      "label": "5 分钟负载",
+      "value": "snapshot.load5"
+    },
+    {
+      "type": "stat",
+      "label": "采样时间",
+      "value": "snapshot.sampledAt"
+    },
+    {
+      "type": "button",
+      "label": "刷新",
+      "action": "snapshot"
+    },
+    {
+      "type": "text",
+      "text": "1.0.1：负载值表示 1 分钟与 5 分钟系统平均负载，可用于快速判断设备繁忙程度。"
+    },
+    {
+      "type": "notice",
+      "text": "只读聚合指标；不包含进程名、PID、命令行或用户列表。"
+    }
+  ]
+}

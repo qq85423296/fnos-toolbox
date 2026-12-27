@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "fn.toolbox.memory",
+  "publisherId": "fn.toolbox",
+  "name": "内存仪表",
+  "summary": "打开时读取一次本机内存使用率，由壳执行只读能力并安全渲染",
+  "version": "1.0.0",
+  "type": "declarative",
+  "license": "MIT",
+  "compatibility": {
+    "shell": ">=1.0.0 <2.0.0",
+    "api": 1,
+    "platforms": [
+      "any"
+    ]
+  },
+  "menu": {
+    "title": "内存仪表",
+    "category": "system",
+    "icon": "icon.png"
+  },
+  "entry": "view.json",
+  "permissions": [
+    {
+      "capability": "metrics.memory.read",
+      "reason": "显示本机内存占用百分比"
+    }
+  ],
+  "runtime": {
+    "mode": "onOpen",
+    "background": false
+  },
+  "data": {
+    "schemaVersion": 1,
+    "retention": "ask"
+  },
+  "requires": [],
+  "optional": []
+}

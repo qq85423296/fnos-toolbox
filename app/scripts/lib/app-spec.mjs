@@ -8,6 +8,9 @@ export const APP_SCHEMA_VERSION = 1
 export const APP_TYPES = Object.freeze(['bundled', 'declarative', 'external'])
 export const DECLARATIVE_CAPABILITIES = Object.freeze({
   'metrics.memory.read': Object.freeze(['usedPercent', 'totalBytes', 'usedBytes', 'freeBytes', 'sampledAt']),
+  'metrics.cpu.read': Object.freeze(['usagePercent', 'load1', 'load5', 'sampledAt']),
+  'metrics.storage.read': Object.freeze(['mountCount', 'usedPercent', 'totalBytes', 'usedBytes', 'freeBytes', 'mounts', 'sampledAt']),
+  'metrics.network.read': Object.freeze(['interfaceCount', 'rxBytes', 'txBytes', 'rxBytesPerSec', 'txBytesPerSec', 'sampledAt']),
 })
 export const CATEGORIES = Object.freeze(['system', 'network', 'storage', 'utilities', 'other'])
 export const RELEASE_CHANNELS = Object.freeze(['stable', 'beta'])

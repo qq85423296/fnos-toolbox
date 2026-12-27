@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "title": "卷容量看板",
+  "actions": [
+    {
+      "id": "snapshot",
+      "trigger": "open",
+      "capability": "metrics.storage.read"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "gauge",
+      "label": "存储卷总体使用率",
+      "value": "snapshot.usedPercent",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "stat",
+      "label": "挂载卷数量",
+      "value": "snapshot.mountCount"
+    },
+    {
+      "type": "stat",
+      "label": "总容量",
+      "value": "snapshot.totalBytes",
+      "unit": "B"
+    },
+    {
+      "type": "stat",
+      "label": "可用空间",
+      "value": "snapshot.freeBytes",
+      "unit": "B"
+    },
+    {
+      "type": "stat",
+      "label": "采样时间",
+      "value": "snapshot.sampledAt"
+    },
+    {
+      "type": "button",
+      "label": "刷新",
+      "action": "snapshot"
+    },
+    {
+      "type": "notice",
+      "text": "仅聚合挂载点容量，不枚举用户目录、文件名或内容。"
+    }
+  ]
+}

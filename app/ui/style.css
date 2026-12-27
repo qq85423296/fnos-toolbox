@@ -949,7 +949,29 @@ button.storage-type-row.active .storage-type-head strong { color: var(--primary)
 }
 
 /* 应用壳：我的应用、应用列表、声明式页面与底部版本信息 */
-.side-nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+/* 深色侧栏滚动条：轨道融入 --sidebar，避免浏览器默认白色轨道 */
+.sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #475569 #0f172a;
+  color-scheme: dark;
+}
+.sidebar::-webkit-scrollbar { width: 7px; height: 7px; }
+.sidebar::-webkit-scrollbar-track { background: #0f172a; border-radius: 999px; }
+.sidebar::-webkit-scrollbar-thumb { background: #475569; border: 1px solid #0f172a; border-radius: 999px; }
+.sidebar::-webkit-scrollbar-thumb:hover { background: #64748b; }
+.sidebar::-webkit-scrollbar-corner { background: #0f172a; }
+.side-nav {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 #0f172a;
+  overscroll-behavior: contain;
+}
+.side-nav::-webkit-scrollbar { width: 7px; height: 7px; }
+.side-nav::-webkit-scrollbar-track { background: #0f172a; border-radius: 999px; }
+.side-nav::-webkit-scrollbar-thumb { background: #475569; border: 1px solid #0f172a; border-radius: 999px; }
+.side-nav::-webkit-scrollbar-thumb:hover { background: #64748b; }
+.side-nav::-webkit-scrollbar-corner { background: #0f172a; }
 .side-apps { display: flex; flex-direction: column; gap: 4px; }
 .side-apps-empty { margin: 0; padding: 4px 10px 8px; color: #64748b; font-size: 11px; line-height: 1.5; }
 .side-app-icon { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; flex: none; background: rgba(255, 255, 255, .08); }
@@ -1026,6 +1048,11 @@ button.storage-type-row.active .storage-type-head strong { color: var(--primary)
 .update-notes { margin: 12px 0 0; padding-left: 18px; color: #475569; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
 .update-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .update-dialog-body { overflow-wrap: anywhere; }
+.update-lead { margin: 0 0 10px; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.55; }
+.update-details { margin: 10px 0 0; padding-left: 18px; color: #475569; font-size: 12px; line-height: 1.65; }
+.update-details li { overflow-wrap: anywhere; }
+.update-warning { margin: 10px 0 0; padding: 8px 10px; border: 1px solid #f0d49b; border-radius: 8px; background: #fff8e8; color: #8a5a04; font-size: 12px; line-height: 1.6; }
+.update-path { margin: 6px 0 0; padding: 8px 10px; border: 1px solid #dce2eb; border-radius: 8px; background: #f4f6fa; color: #23324a; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .apps-grid { grid-template-columns: 1fr; }

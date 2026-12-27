@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "title": "网络吞吐",
+  "actions": [
+    {
+      "id": "snapshot",
+      "trigger": "open",
+      "capability": "metrics.network.read"
+    },
+    {
+      "id": "cpu",
+      "trigger": "open",
+      "capability": "metrics.cpu.read"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "stat",
+      "label": "非回环网卡数",
+      "value": "snapshot.interfaceCount"
+    },
+    {
+      "type": "stat",
+      "label": "接收速率",
+      "value": "snapshot.rxBytesPerSec",
+      "unit": "B/s"
+    },
+    {
+      "type": "stat",
+      "label": "发送速率",
+      "value": "snapshot.txBytesPerSec",
+      "unit": "B/s"
+    },
+    {
+      "type": "stat",
+      "label": "累计接收",
+      "value": "snapshot.rxBytes",
+      "unit": "B"
+    },
+    {
+      "type": "stat",
+      "label": "累计发送",
+      "value": "snapshot.txBytes",
+      "unit": "B"
+    },
+    {
+      "type": "stat",
+      "label": "采样时间",
+      "value": "snapshot.sampledAt"
+    },
+    {
+      "type": "stat",
+      "label": "CPU 使用率",
+      "value": "cpu.usagePercent",
+      "unit": "%"
+    },
+    {
+      "type": "button",
+      "label": "刷新",
+      "action": "snapshot"
+    },
+    {
+      "type": "text",
+      "text": "1.0.1：新增 CPU 使用率指标，需管理员确认新增 metrics.cpu.read 权限后才会更新。"
+    },
+    {
+      "type": "notice",
+      "text": "仅聚合非回环接口计数，不返回接口地址、邻居或流量内容。"
+    }
+  ]
+}

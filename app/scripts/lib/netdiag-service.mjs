@@ -47,6 +47,7 @@ export async function createNetdiagService({
   requestFile,
   resultFile,
   tcpCheck,
+  workerEnabled = true,
   deps = {},
 }) {
   const net = {
@@ -109,6 +110,7 @@ export async function createNetdiagService({
   }
 
   async function requestDiag(kind, payload, timeoutMs) {
+    if (!workerEnabled) throw serviceError('标准版不支持需要高级权限的网络诊断，请升级高级版后使用', 403, 'ADVANCED_REQUIRED')
     if (activeDiag) throw serviceError('已有诊断任务进行中，请稍候', 409, 'DIAG_BUSY')
     const id = makeId()
     const request = normalizeDiagRequest({ id, kind, ...payload, createdAt: now() })

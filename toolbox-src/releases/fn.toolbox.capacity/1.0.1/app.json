@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "fn.toolbox.capacity",
+  "publisherId": "fn.toolbox",
+  "name": "卷容量看板",
+  "summary": "汇总本地存储卷容量、已用与可用空间，不枚举用户文件",
+  "version": "1.0.1",
+  "type": "declarative",
+  "license": "MIT",
+  "compatibility": {
+    "shell": ">=1.0.0 <2.0.0",
+    "api": 1,
+    "platforms": [
+      "any"
+    ]
+  },
+  "menu": {
+    "title": "卷容量看板",
+    "category": "storage"
+  },
+  "entry": "view.json",
+  "permissions": [
+    {
+      "capability": "metrics.storage.read",
+      "reason": "显示本地存储卷容量与使用率"
+    }
+  ],
+  "runtime": {
+    "mode": "onOpen",
+    "background": false
+  },
+  "data": {
+    "schemaVersion": 1,
+    "retention": "ask"
+  },
+  "requires": [],
+  "optional": []
+}
