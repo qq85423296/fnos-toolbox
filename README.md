@@ -99,7 +99,7 @@
 - 存储空间分析由 root 采集进程通过 `storage_request.json` / `storage_result.json` 按需执行：`storage_scan` 在采集进程内 worker_thread 中同步遍历目录元数据（逻辑大小、占用块、修改时间、文件/文件夹数与目录树），不读取文件内容、不经过 shell、不监听端口；删除/移动仅接受带“确认删除”的 `storage_delete` 与指定目标目录的 `storage_move`，校验路径位于允许根内、根目录保护、拒绝符号链接、`/fs` 映射到 `/volN` 物理路径后执行且不覆盖同名项；重复文件仅对候选流式计算 SHA-256，不返回/保存/上传文件内容。
 - 应用不修改飞牛远程访问开关、防火墙或现有服务；外网可用性取决于飞牛平台状态。
 - 应用不收集遥测；端口检测只读取本机监听端口并请求 `127.0.0.1` 目标。只有管理员主动点击网络诊断时才按上文访问出口探测端点或管理员填写域名，以及发送 WOL UDP 广播；目标服务仍需自己的认证；映射不会替代目标服务登录。
-- 应用注册表与安装记录保存在 `apps.json`，应用源与缓存索引保存在 `apps_sources.json`，声明式应用包保存在 `apps/`；仅本机使用。应用源仅允许 HTTPS 访问 `github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`，拒绝内网/本机/凭据地址与越界重定向；下载统一限制大小、超时并校验 Ed25519 签名、SHA-256、语义化版本、ZIP 路径与解压限额。
+- 应用注册表与安装记录保存在 `apps.json`，应用源与缓存索引保存在 `apps_sources.json`，声明式应用包保存在 `apps/`；仅本机使用。应用源仅允许 HTTPS 访问 `github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`gitee.com`、`raw.giteeusercontent.com`，拒绝内网/本机/凭据地址与越界重定向；GitHub raw 连接失败时自动回退 GitHub Contents API；下载统一限制大小、超时并校验 Ed25519 签名、SHA-256、语义化版本、ZIP 路径与解压限额。
 - 在线更新版本信息以只读方式访问 GitHub/Gitee 官方发布元数据（可由 `TOOLBOX_UPDATE_URLS` 配置允许的 HTTPS 地址），不发送本机应用清单、映射、设备标识或用户信息；检查结果不自动执行安装。应用源仅在管理员添加、刷新或安装/更新对应应用时联网，暂停来源后不再请求。
 - 卸载时默认保留端口映射数据；用户在卸载向导明确选择删除时才清理本应用数据目录，不删除应用专用用户和用户组。
 
