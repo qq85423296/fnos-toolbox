@@ -7,7 +7,7 @@
 | 项目主页 | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 远程应用源（目录） | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 更新元数据 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/latest.json |
-| 2.9.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-2.9.1.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-2.9.1.fpk |
+| 2.9.2 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-2.9.2.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-2.9.2.fpk |
 
 ## 远程应用列表
 
@@ -23,4 +23,4 @@
 
 工具箱底部“在线检测更新”和 `/api/update/check` 按 GitHub → Gitee 镜像顺序读取 `update/latest.json`；字段符合编辑器同风格元数据：`version`、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported` 与按架构列出的包大小/SHA-256。
 
-当前 `installSupported: false`：工具箱只检测并展示版本与发布页，不自动下载或替换正在运行的程序；标准版升级按飞牛应用中心流程，独立分发版由管理员按发布说明确认安装。当前配置版本为 2.9.1；修改 `update/latest.json` 时需同步替换 `update/packages/` 中的包并核对 SHA-256。
+当前 `installSupported: false`：工具箱只检测并展示版本与发布页，不自动下载或替换正在运行的程序；标准版升级按飞牛应用中心流程，独立分发版由管理员按发布说明确认安装。当前配置版本为 2.9.2；修改 `update/latest.json` 时需同步替换 `update/packages/` 中的包并核对 SHA-256。

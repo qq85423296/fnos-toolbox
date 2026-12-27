@@ -93,7 +93,7 @@ async function fetchDirect(initialUrl, options, acceptHeader, headersOverride = 
           signal: controller.signal,
           headers: {
             accept: acceptHeader,
-            'user-agent': 'fn-toolbox/2.9.1',
+            'user-agent': 'fn-toolbox/2.9.2',
             ...headers,
             ...headersOverride,
           },

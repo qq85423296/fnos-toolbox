@@ -25,7 +25,7 @@ async function makeManager(t, options = {}) {
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile: path.join(dir, 'apps_sources.json'),
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.1',
+    appVersion: '2.9.2',
     now: options.now || (() => FIXTURE_TIME),
     fetchImpl: options.fetchImpl,
     timeoutMs: 4000,
@@ -308,7 +308,7 @@ test('默认两项可全部卸载且重启不复活，注册表损坏需显式�
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile: path.join(dir, 'apps_sources.json'),
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.1',
+    appVersion: '2.9.2',
   })
   snapshot = await restarted.snapshot()
   assert.equal(snapshot.installedCount, 0)
@@ -325,7 +325,7 @@ test('默认两项可全部卸载且重启不复活，注册表损坏需显式�
     registryFile,
     sourcesFile: path.join(corruptDir, 'apps_sources.json'),
     appsDir: path.join(corruptDir, 'apps'),
-    appVersion: '2.9.1',
+    appVersion: '2.9.2',
   })
   snapshot = await broken.snapshot()
   assert.equal(snapshot.repairRequired, true)
@@ -380,7 +380,7 @@ test('来源刷新校验指纹变化并保留旧缓存错误信息', async t => 
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile,
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.1',
+    appVersion: '2.9.2',
     now: () => FIXTURE_TIME,
     fetchImpl: fixture.fetchImpl,
   })
@@ -389,7 +389,7 @@ test('来源刷新校验指纹变化并保留旧缓存错误信息', async t => 
     registryFile: path.join(dir, 'apps.json'),
     sourcesFile,
     appsDir: path.join(dir, 'apps'),
-    appVersion: '2.9.1',
+    appVersion: '2.9.2',
     now: () => FIXTURE_TIME,
     fetchImpl: changed.fetchImpl,
   })
@@ -403,7 +403,7 @@ test('来源刷新校验指纹变化并保留旧缓存错误信息', async t => 
 test('主程序在线检查支持多镜像、缓存回退且不执行安装', async t => {
   const { createUpdateChecker, resolveAboutInfo } = await import('../app/scripts/lib/version-check.mjs')
   const info = resolveAboutInfo({
-    version: '2.9.1',
+    version: '2.9.2',
     env: {
       TOOLBOX_GITHUB_URL: 'https://github.com/qq85423296/fnos-toolbox',
       TOOLBOX_GITEE_URL: 'https://gitee.com/zhpjuyun/fnos-toolbox',
@@ -424,7 +424,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   }
   let clock = FIXTURE_TIME
   const checker = createUpdateChecker({
-    currentVersion: '2.9.1',
+    currentVersion: '2.9.2',
     about: info,
     fetchImpl,
     now: () => clock,
@@ -434,7 +434,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   assert.equal(first.available, true)
   assert.equal(first.latestVersion, '2.10.0')
   assert.equal(first.autoUpdate, false)
-  assert.equal(first.currentVersion, '2.9.1')
+  assert.equal(first.currentVersion, '2.9.2')
   assert.equal(first.notes[0], '新增应用列表')
   const cached = await checker.check({ force: false })
   assert.equal(cached.cached, true)
@@ -449,7 +449,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
     fallbackCalls.push(String(url))
     if (String(url).includes('raw.githubusercontent')) return new Response('bad', { status: 500 })
     if (String(url).includes('gitee.com/zhpjuyun/fnos-toolbox/raw')) {
-      return new Response(JSON.stringify({ version: '2.9.1', releasedAt: '2026-12-27T00:00:00Z', notes: ['当前最新'] }), {
+      return new Response(JSON.stringify({ version: '2.9.2', releasedAt: '2026-12-27T00:00:00Z', notes: ['当前最新'] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       })
@@ -457,7 +457,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
     return new Response('not found', { status: 404 })
   }
   const fallback = createUpdateChecker({
-    currentVersion: '2.9.1',
+    currentVersion: '2.9.2',
     about: info,
     fetchImpl: fallbackFetch,
     now: () => FIXTURE_TIME,
@@ -469,7 +469,7 @@ test('主程序在线检查支持多镜像、缓存回退且不执行安装', as
   assert.match(fallbackCalls[1], /api\.github\.com\/repos\/qq85423296\/fnos-toolbox\/contents\/update\/latest\.json\?ref=main/)
 
   const badChecker = createUpdateChecker({
-    currentVersion: '2.9.1',
+    currentVersion: '2.9.2',
     about: { ...info, updateUrls: ['https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json'] },
     fetchImpl: async () => new Response(JSON.stringify({ version: 'not-semver', releasedAt: 'x', notes: [] }), { status: 200 }),
     now: () => FIXTURE_TIME,
@@ -512,4 +512,21 @@ test('下载器允许 Gitee 内容主机并在 GitHub raw 失败时回退 Conten
   })
   assert.equal(gitee.body.toString(), 'gitee-data')
   assert.ok(calls.some(url => url.startsWith('https://raw.giteeusercontent.com/')))
+})
+
+test('主程序升级后随包应用安装记录同步到新版本号', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'toolbox-version-sync-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const files = {
+    registryFile: path.join(dir, 'apps.json'),
+    sourcesFile: path.join(dir, 'apps_sources.json'),
+    appsDir: path.join(dir, 'apps'),
+    now: () => FIXTURE_TIME,
+  }
+  const first = await createAppManager({ ...files, appVersion: '2.9.2' })
+  assert.equal((await first.getRegistry()).installed['fn.toolbox.netdiag'].version, '2.9.2')
+  const second = await createAppManager({ ...files, appVersion: '2.9.2' })
+  const snapshot = await second.snapshot()
+  assert.equal(snapshot.apps.find(item => item.id === 'fn.toolbox.netdiag').installedVersion, '2.9.2')
+  assert.equal((await second.getRegistry()).installed['fn.toolbox.monitor'].version, '2.9.2')
 })

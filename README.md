@@ -131,7 +131,7 @@ GATEWAY_PREFIX=/app/fn-port-relay \
 PORT_RELAY_SOCKET=/tmp/fn-port-relay-dev.sock \
 PORT_RELAY_CONFIG=/tmp/fn-port-relay-dev.json \
 PORT_RELAY_LAN_IP=10.20.30.40 \
-TRIM_APPVER=2.9.1 \
+TRIM_APPVER=2.9.2 \
 node app/scripts/server.mjs
 # 在另一个终端执行：
 PORT_RELAY_SOCKET=/tmp/fn-port-relay-dev.sock node tests/integration.mjs

@@ -238,6 +238,23 @@ export async function createAppManager({
     throw managerError(`应用数据目录不可用：${error.message || error}`, 500, 'APP_DATA_UNAVAILABLE')
   }
 
+  if (!repairRequired) {
+    let changed = false
+    const installed = { ...registry.installed }
+    for (const [id, record] of Object.entries(installed)) {
+      const builtin = builtinMap.get(id)
+      if (record.type === 'bundled' && builtin && record.version !== builtin.version) {
+        installed[id] = { ...record, version: builtin.version }
+        changed = true
+      }
+    }
+    if (changed) {
+      const next = { ...registry, revision: registry.revision + 1, installed }
+      await writeJsonAtomic(registryFile, next)
+      registry = next
+    }
+  }
+
   function serial(task) {
     const run = queue.then(task)
     queue = run.catch(() => {})
