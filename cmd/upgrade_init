@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+PKGVAR="${TRIM_PKGVAR:-/var/apps/fn-port-relay/var}"
+mkdir -p "$PKGVAR"
+umask 077
+if [ -f "${PKGVAR}/ports.json" ]; then
+  cp -f "${PKGVAR}/ports.json" "${PKGVAR}/ports.json.bak"
+fi

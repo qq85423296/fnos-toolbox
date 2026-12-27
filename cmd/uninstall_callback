@@ -1,0 +1,36 @@
+#!/bin/bash
+set -u
+APP_DIR="${TRIM_APPDEST:-/var/apps/fn-port-relay/target}"
+
+safe_remove_app_dir() {
+  local dir="$1"
+  case "$dir" in
+    */@appdata/fn-port-relay|*/@appconf/fn-port-relay|*/@apphome/fn-port-relay)
+      if [ -d "$dir" ]; then
+        rm -rf -- "$dir"
+      fi
+      ;;
+    *)
+      [ -n "$dir" ] && echo "skip unexpected path: $dir" >&2
+      ;;
+  esac
+}
+
+pkill -KILL -f -- "${APP_DIR}/scripts/server.mjs" 2>/dev/null || true
+pkill -KILL -f -- "${APP_DIR}/scripts/scanner-worker.mjs" 2>/dev/null || true
+
+remove_data="$(printf '%s' "${wizard_remove_data:-false}" | tr '[:upper:]' '[:lower:]')"
+if [ "$remove_data" = "true" ]; then
+  safe_remove_app_dir "${TRIM_PKGVAR:-}"
+  safe_remove_app_dir "${TRIM_PKGETC:-}"
+  safe_remove_app_dir "${TRIM_PKGHOME:-}"
+  if [ -z "${TRIM_PKGVAR:-}" ]; then
+    for dir in /vol*/@appdata/fn-port-relay; do
+      [ -d "$dir" ] && safe_remove_app_dir "$dir"
+    done
+  fi
+fi
+
+# 不删除应用专用用户和用户组：飞牛在升级过程中可能执行旧版卸载脚本，
+# 删除用户组会导致应用中心后续无法管理该应用。
+exit 0

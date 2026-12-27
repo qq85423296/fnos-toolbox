@@ -1,0 +1,22 @@
+{
+  "id": "fn.toolbox.memory",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "declarative",
+  "channel": "stable",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-27T07:50:00.000Z",
+  "notes": [
+    "新增官方声明式示例应用：内存仪表",
+    "由工具箱壳读取内存使用率并按 JSON 安全渲染"
+  ],
+  "manifestSha256": "31603dea99ac3fb5c052eef2d978136867109c6bc103ca2ce5665cc2f8489a31",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "app.zip",
+      "size": 9093,
+      "sha256": "96b53ca84d9153c04eb2fa6fb0f8d72dbaa6b53c3363a87ee72cdccdedddb0fa"
+    }
+  ]
+}

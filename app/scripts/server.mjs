@@ -1,0 +1,988 @@
+import http from 'node:http'
+import https from 'node:https'
+import net from 'node:net'
+import { chmod, lstat, readFile, stat, unlink, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { PortStore } from './lib/config.mjs'
+import { proxyHttp, proxyUpgrade } from './lib/proxy.mjs'
+import { formatHost, lanAddressContext, requestOrigin } from './lib/address.mjs'
+import { classifyOwner, classifyReachability, summarize } from './lib/scan.mjs'
+import { STATIC_CSP, isStaticFile, staticCacheControl, staticMime, staticNameForPath } from './lib/assets.mjs'
+import { writeSettingsFile } from './lib/tool-settings.mjs'
+import { createNetdiagService } from './lib/netdiag-service.mjs'
+import { createMonitorService } from './lib/monitor-service.mjs'
+import { createStorageService } from './lib/storage-service.mjs'
+import { createAppManager } from './lib/app-manager.mjs'
+import { createUpdateChecker, resolveAboutInfo } from './lib/version-check.mjs'
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url))
+const UI_ROOT = path.join(ROOT, '..', 'ui')
+const PREFIX = process.env.GATEWAY_PREFIX || '/app/fn-port-relay'
+const SOCKET_PATH = process.env.PORT_RELAY_SOCKET || '/var/apps/fn-port-relay/target/app.sock'
+const CONFIG_FILE = process.env.PORT_RELAY_CONFIG || '/var/apps/fn-port-relay/var/ports.json'
+const SETTINGS_FILE = process.env.PORT_RELAY_SETTINGS || path.join(path.dirname(CONFIG_FILE), 'settings.json')
+const PID_FILE = process.env.PORT_RELAY_PID_FILE || ''
+const SCAN_DIR = process.env.PORT_RELAY_SCANNER_DIR || path.dirname(CONFIG_FILE)
+const SCAN_DATA_FILE = process.env.PORT_RELAY_SCANNER_DATA || path.join(SCAN_DIR, 'scanner_data.json')
+const SCAN_TRIGGER_FILE = process.env.PORT_RELAY_SCANNER_TRIGGER || path.join(SCAN_DIR, 'scanner_trigger')
+const APP_REGISTRY_FILE = process.env.PORT_RELAY_APP_REGISTRY || path.join(SCAN_DIR, 'apps.json')
+const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DIR, 'apps_sources.json')
+const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
+const APP_VERSION = process.env.TRIM_APPVER || '2.9.0'
+const SCAN_TRIGGER_TIMEOUT_MS = 8_000
+const PROBE_TIMEOUT_MS = 700
+const store = await new PortStore(CONFIG_FILE).init()
+const TOOL_APP_IDS = Object.freeze({
+  mappings: 'fn.toolbox.mappings',
+  scan: 'fn.toolbox.scan',
+  netdiag: 'fn.toolbox.netdiag',
+  monitor: 'fn.toolbox.monitor',
+  storage: 'fn.toolbox.storage',
+})
+const APP_NAMES = Object.freeze({
+  'fn.toolbox.mappings': '端口映射',
+  'fn.toolbox.scan': '端口扫描',
+  'fn.toolbox.netdiag': '网络诊断',
+  'fn.toolbox.monitor': '系统监控',
+  'fn.toolbox.storage': '存储空间',
+})
+let settings = { portOpenMode: 'domain' }
+let settingsQueue = Promise.resolve()
+let appManager = null
+let monitorService = null
+let storageService = null
+
+async function loadSettings() {
+  try {
+    const parsed = JSON.parse(await readFile(SETTINGS_FILE, 'utf8'))
+    settings = { portOpenMode: ['ip', 'domain'].includes(parsed?.portOpenMode) ? parsed.portOpenMode : 'domain' }
+  } catch {
+    // Default settings apply when the file is missing or invalid.
+  }
+}
+
+function settingsSnapshot() {
+  return {
+    portOpenMode: settings.portOpenMode,
+    enabledTools: appManager ? appManager.enabledToolIds() : [],
+    appRevision: appManager ? appManager.revision : null,
+  }
+}
+
+function updateSettings(body) {
+  const run = settingsQueue.then(async () => {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      const error = new Error('设置内容必须是对象。')
+      error.status = 400
+      throw error
+    }
+    for (const key of Object.keys(body)) {
+      if (!['portOpenMode'].includes(key)) {
+        const error = new Error(key === 'enabledTools' ? '请通过应用列表安装或卸载应用。' : `不支持修改设置字段 ${key}`)
+        error.status = 400
+        error.code = key === 'enabledTools' ? 'USE_APP_LIST' : 'INVALID_SETTINGS'
+        throw error
+      }
+    }
+    const next = { portOpenMode: settings.portOpenMode }
+    if (Object.hasOwn(body, 'portOpenMode')) {
+      if (!['ip', 'domain'].includes(body.portOpenMode)) {
+        const error = new Error('点击端口默认打开方式只能是 ip 或 domain。')
+        error.status = 400
+        error.code = 'INVALID_PORT_OPEN_MODE'
+        throw error
+      }
+      next.portOpenMode = body.portOpenMode
+    }
+    try {
+      await writeSettingsFile(SETTINGS_FILE, next)
+    } catch (error) {
+      if (!error.status) error.status = 500
+      throw error
+    }
+    settings = next
+    return settingsSnapshot()
+  })
+  settingsQueue = run.catch(() => {})
+  return run
+}
+
+await loadSettings()
+
+function json(res, status, data) {
+  const body = JSON.stringify(data)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(body),
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  })
+  res.end(body)
+}
+
+function isAdmin(req) {
+  const devAdmin = process.env.PORT_RELAY_DEV_ADMIN === '1' && Boolean(process.env.PORT_RELAY_TCP_PORT)
+  if (devAdmin) return true
+  const uid = String(req.headers['x-trim-userid'] || '').trim()
+  return uid.length > 0 && String(req.headers['x-trim-isadmin'] || '').toLowerCase() === 'true'
+}
+
+function requireAdmin(req, res) {
+  if (isAdmin(req)) return true
+  json(res, 403, { error: '仅飞牛管理员可以管理端口映射。' })
+  return false
+}
+
+function requireAppInstalled(req, res, appId) {
+  if (appManager.isInstalled(appId)) return true
+  json(res, 409, {
+    error: `应用「${APP_NAMES[appId] || appId}」未安装，请先到应用列表安装。`,
+    code: 'APP_NOT_INSTALLED',
+    appId,
+  })
+  return false
+}
+
+function portDto(item, req, context = lanAddressContext({ req })) {
+  const relayPath = `/p/${item.port}/`
+  const origin = requestOrigin(req, context.lanOrigin)
+  let host = ''
+  try {
+    host = new URL(origin).hostname.replace(/^\[|\]$/g, '')
+  } catch {
+    host = ''
+  }
+  const openUrl = net.isIP(host) || host === 'localhost'
+    ? `${item.protocol}://${formatHost(host)}:${item.port}/`
+    : `${origin}${PREFIX}${relayPath}`
+  return {
+    ...item,
+    relayPath,
+    relayUrl: `${origin}${PREFIX}${relayPath}`,
+    lanUrl: `${context.lanOrigin}${PREFIX}${relayPath}`,
+    serviceUrl: `${item.protocol}://${formatHost(context.ip)}:${item.port}/`,
+    openUrl,
+  }
+}
+
+async function bodyJson(req) {
+  if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+    const error = new Error('请求必须使用 JSON')
+    error.status = 415
+    throw error
+  }
+  let text = ''
+  for await (const chunk of req) {
+    text += chunk
+    if (Buffer.byteLength(text) > 32 * 1024) {
+      const error = new Error('请求体过大')
+      error.status = 413
+      throw error
+    }
+  }
+  try {
+    return text ? JSON.parse(text) : {}
+  } catch {
+    const error = new Error('JSON 格式无效')
+    error.status = 400
+    throw error
+  }
+}
+
+function mutationAllowed(req, res) {
+  if (req.headers['x-requested-with'] !== 'fetch') {
+    json(res, 403, { error: '写操作必须从管理页发起。' })
+    return false
+  }
+  return true
+}
+
+async function staticFile(res, name) {
+  if (!isStaticFile(name)) return false
+  const file = path.join(UI_ROOT, name)
+  const data = await readFile(file)
+  res.writeHead(200, {
+    'content-type': staticMime(name),
+    'content-length': data.length,
+    'cache-control': staticCacheControl(name),
+    'content-security-policy': STATIC_CSP,
+    'x-content-type-options': 'nosniff',
+  })
+  res.end(data)
+  return true
+}
+
+function tcpCheck(port, timeout = 800) {
+  return new Promise(resolve => {
+    const socket = net.connect({ host: '127.0.0.1', port })
+    let settled = false
+    const finish = online => {
+      if (settled) return
+      settled = true
+      socket.destroy()
+      resolve(online)
+    }
+    socket.setTimeout(timeout, () => finish(false))
+    socket.once('connect', () => finish(true))
+    socket.once('error', () => finish(false))
+  })
+}
+
+const netdiagService = await createNetdiagService({
+  store,
+  stateFile: process.env.PORT_RELAY_NETDIAG_FILE || path.join(SCAN_DIR, 'netdiag.json'),
+  requestFile: process.env.PORT_RELAY_DIAG_REQUEST || path.join(SCAN_DIR, 'netdiag_request.json'),
+  resultFile: process.env.PORT_RELAY_DIAG_RESULT || path.join(SCAN_DIR, 'netdiag_result.json'),
+  tcpCheck,
+})
+const appLifecycle = {
+  async afterInstall(appId) {
+    if (appId === TOOL_APP_IDS.monitor && monitorService) await monitorService.setEnabled(true)
+  },
+  async beforeUninstall(appId) {
+    if (appId === TOOL_APP_IDS.monitor && monitorService) {
+      await monitorService.setEnabled(false)
+      await monitorService.stop()
+    } else if (appId === TOOL_APP_IDS.storage && storageService) {
+      await storageService.stop()
+    } else if (appId === TOOL_APP_IDS.netdiag) {
+      await netdiagService.abort()
+    } else if (appId === TOOL_APP_IDS.scan) {
+      await unlink(SCAN_TRIGGER_FILE).catch(() => {})
+    }
+  },
+  async getResourceState(appId) {
+    if (appId === TOOL_APP_IDS.monitor) {
+      const active = Boolean(monitorService?.state?.active)
+      return { monitorActive: active, timers: active ? 1 : 0, backgroundTasks: active ? 1 : 0 }
+    }
+    if (appId === TOOL_APP_IDS.storage) {
+      const active = Boolean(storageService?.state?.activeTask)
+      return { storageActive: active, backgroundTasks: active ? 1 : 0 }
+    }
+    if (appId === TOOL_APP_IDS.netdiag) {
+      return { diagnosticsBusy: Boolean(netdiagService.state?.busy), backgroundTasks: 0 }
+    }
+    return { backgroundTasks: 0 }
+  },
+}
+async function getAppResources(appId) {
+  return appLifecycle.getResourceState(appId)
+}
+appManager = await createAppManager({
+  registryFile: APP_REGISTRY_FILE,
+  sourcesFile: APP_SOURCES_FILE,
+  appsDir: APPS_DIR,
+  appVersion: APP_VERSION,
+  lifecycle: appLifecycle,
+})
+monitorService = await createMonitorService({
+  historyFile: process.env.PORT_RELAY_MONITOR_FILE || path.join(SCAN_DIR, 'monitor_history.json'),
+  smartFile: process.env.PORT_RELAY_MONITOR_SMART_FILE || path.join(SCAN_DIR, 'monitor_smart.json'),
+  requestFile: process.env.PORT_RELAY_MONITOR_REQUEST || path.join(SCAN_DIR, 'monitor_request.json'),
+  resultFile: process.env.PORT_RELAY_MONITOR_RESULT || path.join(SCAN_DIR, 'monitor_result.json'),
+  enabled: appManager.isInstalled(TOOL_APP_IDS.monitor),
+})
+await monitorService.start()
+storageService = await createStorageService({
+  stateFile: process.env.PORT_RELAY_STORAGE_FILE || path.join(SCAN_DIR, 'storage.json'),
+  requestFile: process.env.PORT_RELAY_STORAGE_REQUEST || path.join(SCAN_DIR, 'storage_request.json'),
+  resultFile: process.env.PORT_RELAY_STORAGE_RESULT || path.join(SCAN_DIR, 'storage_result.json'),
+  progressFile: process.env.PORT_RELAY_STORAGE_PROGRESS || path.join(SCAN_DIR, 'storage_progress.json'),
+  cancelFile: process.env.PORT_RELAY_STORAGE_CANCEL || path.join(SCAN_DIR, 'storage_cancel.json'),
+})
+const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
+const updateChecker = createUpdateChecker({
+  currentVersion: APP_VERSION,
+  about: aboutInfo,
+  fetchImpl: globalThis.fetch,
+  timeoutMs: 6000,
+})
+
+function decodeTitle(value) {
+  return String(value || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+}
+
+function probeService(port, protocol) {
+  return new Promise(resolve => {
+    const transport = protocol === 'https' ? https : http
+    let settled = false
+    const finish = value => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    const request = transport.request({
+      hostname: '127.0.0.1',
+      port,
+      path: '/',
+      method: 'GET',
+      agent: false,
+      timeout: PROBE_TIMEOUT_MS,
+      headers: {
+        accept: 'text/html,application/json;q=0.9,*/*;q=0.5',
+        'user-agent': 'fn-port-relay-detect',
+      },
+      ...(protocol === 'https' ? { rejectUnauthorized: false } : {}),
+    }, response => {
+      const chunks = []
+      let size = 0
+      response.on('data', chunk => {
+        if (size < 16384) {
+          chunks.push(chunk)
+          size += chunk.length
+        }
+      })
+      response.on('end', () => {
+        const contentType = String(response.headers['content-type'] || '').toLowerCase()
+        let title = ''
+        if (contentType.includes('text/html')) {
+          const match = Buffer.concat(chunks).toString('utf8').match(/<title[^>]*>([\s\S]*?)<\/title>/i)
+          if (match) title = decodeTitle(match[1])
+        }
+        finish({ protocol, status: response.statusCode || 0, title })
+      })
+      response.on('error', () => finish(null))
+    })
+    request.on('timeout', () => {
+      request.destroy()
+      finish(null)
+    })
+    request.on('error', () => finish(null))
+    request.end()
+  })
+}
+
+async function probeScanPort(port) {
+  const httpResult = await probeService(port, 'http')
+  if (httpResult && httpResult.status === 200) {
+    return { is_web: true, protocol: 'http', status: httpResult.status, title: httpResult.title }
+  }
+  const httpsResult = await probeService(port, 'https')
+  if (httpsResult && httpsResult.status === 200) {
+    return { is_web: true, protocol: 'https', status: httpsResult.status, title: httpsResult.title }
+  }
+  const fallback = httpResult || httpsResult
+  if (fallback) {
+    return { is_web: true, protocol: fallback.protocol, status: fallback.status, title: fallback.title }
+  }
+  return { is_web: false }
+}
+
+async function mapLimit(items, limit, mapper) {
+  const results = new Array(items.length)
+  let cursor = 0
+  async function worker() {
+    while (cursor < items.length) {
+      const index = cursor++
+      results[index] = await mapper(items[index], index)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return results
+}
+
+async function readRawScan() {
+  try {
+    const text = await readFile(SCAN_DATA_FILE, 'utf8')
+    const value = JSON.parse(text)
+    if (!value || typeof value !== 'object' || !Array.isArray(value.ports)) return null
+    const info = await stat(SCAN_DATA_FILE)
+    if (!value.scan_ts) value.scan_ts = info.mtimeMs
+    return value
+  } catch {
+    return null
+  }
+}
+
+async function triggerScan() {
+  await writeFile(SCAN_TRIGGER_FILE, `${Date.now()}\n`, { mode: 0o600 }).catch(() => {})
+}
+
+async function isScanning() {
+  try {
+    const info = await stat(SCAN_TRIGGER_FILE)
+    if (Date.now() - info.mtimeMs > SCAN_TRIGGER_TIMEOUT_MS) {
+      await unlink(SCAN_TRIGGER_FILE).catch(() => {})
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+function mergeScanPorts(ports) {
+  const rank = { local: 1, container: 2, external: 3 }
+  const merged = new Map()
+  for (const entry of ports || []) {
+    if (!entry || !Number.isInteger(entry.port) || entry.port < 1 || entry.port > 65535) continue
+    if ([5666, 5667].includes(entry.port)) continue
+    const reachability = classifyReachability(entry.addr)
+    const existing = merged.get(entry.port)
+    if (!existing) {
+      merged.set(entry.port, {
+        ...entry,
+        reachability,
+        addresses: [entry.addr],
+      })
+      continue
+    }
+    if (!existing.addresses.includes(entry.addr)) existing.addresses.push(entry.addr)
+    if (rank[reachability] > rank[existing.reachability]) {
+      existing.addr = entry.addr
+      existing.reachability = reachability
+      existing.local_addr = entry.local_addr
+      if (entry.pid) existing.pid = entry.pid
+      if (entry.process) existing.process = entry.process
+    }
+  }
+  return [...merged.values()].sort((left, right) => left.port - right.port)
+}
+
+let scanViewCache = { key: '', ts: 0, view: null }
+
+async function buildScanView(raw, req, context, origin) {
+  const key = `${raw.scan_ts || 0}:${raw.scan_time || ''}:${raw.ports?.length || 0}:${context.ip}:${origin}`
+  if (scanViewCache.key === key && Date.now() - scanViewCache.ts < 2000 && scanViewCache.view) {
+    return scanViewCache.view
+  }
+  const list = mergeScanPorts(raw.ports)
+  const items = await mapLimit(list, 10, async entry => {
+    const owner = classifyOwner(entry, raw)
+    if (owner.type === 'fnos_app' && owner.appname && /^[A-Za-z0-9._-]+$/.test(owner.appname)) {
+      owner.iconUrl = `api/app-icon/${encodeURIComponent(owner.appname)}`
+    }
+    const web = await probeScanPort(entry.port)
+    const protocol = web.is_web && web.protocol === 'https' ? 'https' : 'http'
+    return {
+      ...entry,
+      owner,
+      web,
+      directUrl: `${protocol}://${formatHost(context.ip)}:${entry.port}/`,
+      relayUrl: `${origin}${PREFIX}/p/${entry.port}/`,
+    }
+  })
+  const view = {
+    items,
+    summary: summarize(items),
+    scanTime: raw.scan_time || null,
+    scanTs: raw.scan_ts || null,
+  }
+  scanViewCache = { key, ts: Date.now(), view }
+  return view
+}
+
+function proxyTarget(req, res) {
+  const match = req.url.match(/^\/p\/(\d{1,5})(?=\/|$)/)
+  if (!match) return false
+  if (!appManager.isInstalled(TOOL_APP_IDS.mappings)) {
+    json(res, 503, { error: '端口映射应用未安装。', code: 'APP_NOT_INSTALLED', appId: TOOL_APP_IDS.mappings })
+    return true
+  }
+  const port = Number(match[1])
+  const item = store.get(port)
+  if (!item || !item.enabled) {
+    json(res, 503, { error: '该端口映射不存在或已停用。' })
+    return true
+  }
+  if (!req.url.slice(match[0].length).startsWith('/')) {
+    const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
+    res.writeHead(308, { location: `${PREFIX}/p/${port}/${query}` })
+    res.end()
+    return true
+  }
+  req.url = req.url.slice(match[0].length) || '/'
+  proxyHttp(req, res, port, item, `${PREFIX}/p/${port}`)
+  return true
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    if (req.url === PREFIX) {
+      res.writeHead(308, { location: `${PREFIX}/` })
+      res.end()
+      return
+    }
+    if (req.url.startsWith(`${PREFIX}/`)) req.url = req.url.slice(PREFIX.length)
+    if (proxyTarget(req, res)) return
+    const pathname = req.url.split('?', 1)[0]
+    if (pathname === '/health') {
+      json(res, 200, {
+        status: 'ok',
+        version: APP_VERSION,
+        mappings: store.list().length,
+        appRevision: appManager.revision,
+        installedApps: appManager.enabledToolIds().length,
+      })
+      return
+    }
+    if (pathname === '/fnos-auth-callback') {
+      await staticFile(res, 'index.html')
+      return
+    }
+    if (!requireAdmin(req, res)) return
+    for (const [tool, appId] of Object.entries(TOOL_APP_IDS)) {
+      const prefix = tool === 'mappings' ? '/api/ports' : `/api/${tool}`
+      if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+        if (!requireAppInstalled(req, res, appId)) return
+      }
+    }
+    if (pathname === '/api/about' && req.method === 'GET') {
+      const status = updateChecker.status()
+      json(res, 200, status)
+      return
+    }
+    if (pathname === '/api/update/check' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      const result = await updateChecker.check({ force: body.force === true })
+      json(res, 200, result)
+      return
+    }
+    if (pathname === '/api/navigation' && req.method === 'GET') {
+      json(res, 200, { revision: appManager.revision, items: await appManager.navigation() })
+      return
+    }
+    if (pathname === '/api/apps' && req.method === 'GET') {
+      json(res, 200, await appManager.snapshot())
+      return
+    }
+    if (pathname === '/api/apps/repair' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      json(res, 200, await appManager.repair(await bodyJson(req)))
+      return
+    }
+    if (pathname === '/api/apps/refresh' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      await bodyJson(req)
+      const outcomes = await appManager.refreshAllSources()
+      json(res, 200, { ...(await appManager.snapshot()), outcomes: outcomes.outcomes })
+      return
+    }
+    if (pathname === '/api/sources' && req.method === 'GET') {
+      json(res, 200, { sources: (await appManager.snapshot()).sources })
+      return
+    }
+    if (pathname === '/api/sources/preview' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      json(res, 200, await appManager.previewSource(await bodyJson(req)))
+      return
+    }
+    if (pathname === '/api/sources' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      json(res, 201, { source: await appManager.addSource(await bodyJson(req)), ...(await appManager.snapshot()) })
+      return
+    }
+    const sourceMatch = pathname.match(/^\/api\/sources\/([^/]+)(?:\/(refresh))?$/)
+    if (sourceMatch) {
+      let sourceId
+      try {
+        sourceId = decodeURIComponent(sourceMatch[1])
+      } catch {
+        json(res, 400, { error: '应用源 ID 无效' })
+        return
+      }
+      if (sourceMatch[2] === 'refresh' && req.method === 'POST') {
+        if (!mutationAllowed(req, res)) return
+        await bodyJson(req)
+        json(res, 200, { source: await appManager.refreshSource(sourceId), ...(await appManager.snapshot()) })
+        return
+      }
+      if (!sourceMatch[2] && req.method === 'PATCH') {
+        if (!mutationAllowed(req, res)) return
+        json(res, 200, { source: await appManager.patchSource(sourceId, await bodyJson(req)), ...(await appManager.snapshot()) })
+        return
+      }
+      if (!sourceMatch[2] && req.method === 'DELETE') {
+        if (!mutationAllowed(req, res)) return
+        const result = await appManager.removeSource(sourceId)
+        json(res, 200, { ...result, ...(await appManager.snapshot()) })
+        return
+      }
+    }
+    const appActionMatch = pathname.match(/^\/api\/apps\/([^/]+)\/actions\/([^/]+)$/)
+    if (appActionMatch && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      let appId
+      let actionId
+      try {
+        appId = decodeURIComponent(appActionMatch[1])
+        actionId = decodeURIComponent(appActionMatch[2])
+      } catch {
+        json(res, 400, { error: '应用或动作 ID 无效' })
+        return
+      }
+      json(res, 200, await appManager.runAction(appId, actionId, await bodyJson(req)))
+      return
+    }
+    const appResourceMatch = pathname.match(/^\/api\/apps\/([^/]+)\/resources$/)
+    if (appResourceMatch && req.method === 'GET') {
+      let appId
+      try {
+        appId = decodeURIComponent(appResourceMatch[1])
+      } catch {
+        json(res, 400, { error: '应用 ID 无效' })
+        return
+      }
+      json(res, 200, {
+        appId,
+        installed: appManager.isInstalled(appId),
+        resources: await getAppResources(appId),
+      })
+      return
+    }
+    const appIconMatch = pathname.match(/^\/api\/apps\/([^/]+)\/icon$/)
+    if (appIconMatch && req.method === 'GET') {
+      let appId
+      try {
+        appId = decodeURIComponent(appIconMatch[1])
+      } catch {
+        json(res, 400, { error: '应用 ID 无效' })
+        return
+      }
+      const data = await appManager.getIcon(appId)
+      res.writeHead(200, {
+        'content-type': 'image/png',
+        'content-length': data.length,
+        'cache-control': 'private, max-age=300',
+        'x-content-type-options': 'nosniff',
+      })
+      res.end(data)
+      return
+    }
+    const appMatch = pathname.match(/^\/api\/apps\/([^/]+)(?:\/(install|uninstall|update))?$/)
+    if (appMatch) {
+      let appId
+      try {
+        appId = decodeURIComponent(appMatch[1])
+      } catch {
+        json(res, 400, { error: '应用 ID 无效' })
+        return
+      }
+      const action = appMatch[2] || null
+      if (!action && req.method === 'GET') {
+        json(res, 200, await appManager.getDetail(appId))
+        return
+      }
+      if (action && req.method === 'POST') {
+        if (!mutationAllowed(req, res)) return
+        const body = await bodyJson(req)
+        if (action === 'install') {
+          const app = await appManager.install(appId, body)
+          json(res, 201, { app, revision: appManager.revision })
+          return
+        }
+        if (action === 'update') {
+          const app = await appManager.update(appId, body)
+          json(res, 200, { app, revision: appManager.revision })
+          return
+        }
+        if (action === 'uninstall') {
+          const result = await appManager.uninstall(appId)
+          json(res, 200, { ...result, revision: appManager.revision })
+          return
+        }
+      }
+    }
+    if (pathname === '/api/settings' && req.method === 'GET') {
+      json(res, 200, settingsSnapshot())
+      return
+    }
+    if (pathname === '/api/settings' && req.method === 'PATCH') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await updateSettings(body))
+      return
+    }
+    if (pathname === '/api/netdiag' && req.method === 'GET') {
+      json(res, 200, await netdiagService.getState())
+      return
+    }
+    if (pathname === '/api/netdiag/check' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      await bodyJson(req)
+      json(res, 200, await netdiagService.checkHealth())
+      return
+    }
+    if (pathname === '/api/netdiag/domains/check' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.checkDomain(body.domain))
+      return
+    }
+    if (pathname === '/api/netdiag/domains/primary' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.setPrimaryDomain(body))
+      return
+    }
+    if (pathname === '/api/netdiag/domains' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.addDomain(body))
+      return
+    }
+    const netdiagDomainMatch = pathname.match(/^\/api\/netdiag\/domains\/(.+)$/)
+    if (netdiagDomainMatch && req.method === 'DELETE') {
+      if (!mutationAllowed(req, res)) return
+      let domain
+      try {
+        domain = decodeURIComponent(netdiagDomainMatch[1])
+      } catch {
+        json(res, 400, { error: '域名无效' })
+        return
+      }
+      json(res, 200, await netdiagService.removeDomain(domain))
+      return
+    }
+    if (pathname === '/api/netdiag/lan/scan' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.scanLan(body))
+      return
+    }
+    if (pathname === '/api/netdiag/wol' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.sendWol(body))
+      return
+    }
+    if (pathname === '/api/netdiag/wol-devices' && req.method === 'GET') {
+      const state = await netdiagService.getState()
+      json(res, 200, { devices: state.wolDevices })
+      return
+    }
+    if (pathname === '/api/netdiag/wol-devices' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.addWolDevice(body))
+      return
+    }
+    const wolDeviceMatch = pathname.match(/^\/api\/netdiag\/wol-devices\/([A-Za-z0-9_-]{1,64})$/)
+    if (wolDeviceMatch && req.method === 'DELETE') {
+      if (!mutationAllowed(req, res)) return
+      json(res, 200, await netdiagService.removeWolDevice(wolDeviceMatch[1]))
+      return
+    }
+    if (pathname === '/api/netdiag/ping' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.ping(body))
+      return
+    }
+    if (pathname === '/api/netdiag/traceroute' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await netdiagService.traceroute(body))
+      return
+    }
+    if (pathname === '/api/monitor/overview' && req.method === 'GET') {
+      json(res, 200, await monitorService.getOverview())
+      return
+    }
+    if (pathname === '/api/monitor/history' && req.method === 'GET') {
+      const query = req.url.includes('?') ? new URLSearchParams(req.url.slice(req.url.indexOf('?') + 1)) : new URLSearchParams()
+      json(res, 200, monitorService.getHistory(query.get('range') || '1h'))
+      return
+    }
+    if (pathname === '/api/monitor/refresh' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      await bodyJson(req)
+      json(res, 200, await monitorService.refresh())
+      return
+    }
+    if (pathname === '/api/storage/overview' && req.method === 'GET') {
+      json(res, 200, await storageService.getOverview())
+      return
+    }
+    if (pathname === '/api/storage/scan' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await storageService.scan(body.path))
+      return
+    }
+    if (pathname === '/api/storage/duplicates' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await storageService.duplicates(body.path, body.minSize))
+      return
+    }
+    if (pathname === '/api/storage/progress' && req.method === 'GET') {
+      json(res, 200, await storageService.getProgress())
+      return
+    }
+    if (pathname === '/api/storage/cancel' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      await bodyJson(req)
+      json(res, 200, await storageService.cancel())
+      return
+    }
+    if (pathname === '/api/storage/delete' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await storageService.remove(body.path, body.confirm))
+      return
+    }
+    if (pathname === '/api/storage/move' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      json(res, 200, await storageService.move(body.path, body.destination))
+      return
+    }
+    if (req.method === 'GET') {
+      const assetName = staticNameForPath(pathname)
+      if (assetName && await staticFile(res, assetName)) return
+    }
+    if (pathname === '/api/ports' && req.method === 'GET') {
+      const context = lanAddressContext({ req })
+      json(res, 200, { items: store.list().map(item => portDto(item, req, context)) })
+      return
+    }
+    if (pathname === '/api/ports' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const item = await store.put(await bodyJson(req))
+      json(res, 201, { item: portDto(item, req) })
+      return
+    }
+    if (pathname === '/api/ports/status' && req.method === 'GET') {
+      const items = await Promise.all(store.list().map(async item => ({
+        port: item.port,
+        enabled: item.enabled,
+        online: item.enabled ? await tcpCheck(item.port) : false,
+      })))
+      json(res, 200, { items })
+      return
+    }
+    if (pathname === '/api/scan' && req.method === 'GET') {
+      const raw = await readRawScan()
+      const scanning = await isScanning()
+      const context = lanAddressContext({ req })
+      const origin = requestOrigin(req, context.lanOrigin)
+      const view = raw
+        ? await buildScanView(raw, req, context, origin)
+        : { items: [], summary: summarize([]), scanTime: null, scanTs: null }
+      json(res, 200, { ...view, scanning, lanIp: context.ip })
+      return
+    }
+    if (pathname === '/api/scan' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      await triggerScan()
+      json(res, 200, { started: true })
+      return
+    }
+    const iconMatch = pathname.match(/^\/api\/app-icon\/([A-Za-z0-9._-]+)$/)
+    if (iconMatch && req.method === 'GET') {
+      const raw = await readRawScan()
+      const appname = iconMatch[1]
+      const app = raw?.fnos_apps?.[appname]
+      if (!app || (app.appname && app.appname !== appname)) {
+        json(res, 404, { error: '应用图标不存在。' })
+        return
+      }
+      let data = null
+      for (const name of ['ICON.PNG', 'ICON_256.PNG']) {
+        data = await readFile(path.join('/var/apps', appname, name)).catch(() => null)
+        if (data) break
+      }
+      if (!data) {
+        json(res, 404, { error: '应用图标不存在。' })
+        return
+      }
+      res.writeHead(200, {
+        'content-type': 'image/png',
+        'content-length': data.length,
+        'cache-control': 'public, max-age=3600',
+        'x-content-type-options': 'nosniff',
+      })
+      res.end(data)
+      return
+    }
+    const match = pathname.match(/^\/api\/ports\/(\d{1,5})$/)
+    if (match && req.method === 'PATCH') {
+      if (!mutationAllowed(req, res)) return
+      const existing = store.get(Number(match[1]))
+      if (!existing) {
+        json(res, 404, { error: '端口映射不存在。' })
+        return
+      }
+      const item = await store.update(existing.port, await bodyJson(req))
+      if (!item) {
+        json(res, 404, { error: '端口映射不存在。' })
+        return
+      }
+      json(res, 200, { item: portDto(item, req) })
+      return
+    }
+    if (match && req.method === 'DELETE') {
+      if (!mutationAllowed(req, res)) return
+      if (!store.get(Number(match[1]))) {
+        json(res, 404, { error: '端口映射不存在。' })
+        return
+      }
+      await store.remove(Number(match[1]))
+      json(res, 200, { deleted: true })
+      return
+    }
+    json(res, 404, { error: '资源不存在。' })
+  } catch (error) {
+    json(res, error.status || 400, {
+      error: error.message || '请求失败',
+      ...(error.code ? { code: error.code } : {}),
+      ...(error.details !== undefined ? { details: error.details } : {}),
+    })
+  }
+})
+server.on('upgrade', (req, socket, head) => {
+  if (req.url.startsWith(`${PREFIX}/`)) req.url = req.url.slice(PREFIX.length)
+  const match = req.url.match(/^\/p\/(\d{1,5})(?=\/|$)/)
+  if (!match) {
+    socket.end('HTTP/1.1 404 Not Found\r\n\r\n')
+    return
+  }
+  if (!appManager.isInstalled(TOOL_APP_IDS.mappings)) {
+    socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n')
+    return
+  }
+  const item = store.get(Number(match[1]))
+  if (!item || !item.enabled) {
+    socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n')
+    return
+  }
+  req.url = req.url.slice(match[0].length) || '/'
+  proxyUpgrade(req, socket, head, Number(match[1]), item)
+})
+// Optional loopback-only listener for local UI verification. Production uses
+// only the fnOS gateway Unix socket and never opens this port implicitly.
+if (process.env.PORT_RELAY_TCP_PORT) {
+  server.listen(Number(process.env.PORT_RELAY_TCP_PORT), '127.0.0.1', () => {
+    if (PID_FILE) void writeFile(PID_FILE, `${process.pid}\n`, { mode: 0o600 }).catch(() => {})
+    console.log(`管理页验证监听 127.0.0.1:${process.env.PORT_RELAY_TCP_PORT}`)
+  })
+} else {
+  server.listen(SOCKET_PATH, async () => {
+    await chmod(SOCKET_PATH, 0o600).catch(() => {})
+    if (PID_FILE) await writeFile(PID_FILE, `${process.pid}\n`, { mode: 0o600 }).catch(() => {})
+    console.log(`端口外网助手已监听 ${SOCKET_PATH}`)
+  })
+}
+
+async function shutdown() {
+  await storageService?.stop?.().catch(() => {})
+  await monitorService.stop()
+  await new Promise(resolve => server.close(resolve))
+  const info = await lstat(SOCKET_PATH).catch(() => null)
+  if (info?.isSocket()) await unlink(SOCKET_PATH).catch(() => {})
+  if (PID_FILE) await unlink(PID_FILE).catch(() => {})
+}
+process.once('SIGTERM', () => { void shutdown().finally(() => process.exit(0)) })
+process.once('SIGINT', () => { void shutdown().finally(() => process.exit(0)) })

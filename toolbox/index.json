@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "fn.toolbox.official",
+  "sequence": 1,
+  "issuedAt": "2026-12-27T07:49:00.000Z",
+  "expiresAt": "2027-12-20T00:00:00.000Z",
+  "entries": [
+    {
+      "id": "fn.toolbox.memory",
+      "publisherId": "fn.toolbox",
+      "publisherKeyId": "toolbox-official-2026-1",
+      "name": "内存仪表",
+      "summary": "打开时读取一次本机内存使用率",
+      "type": "declarative",
+      "version": "1.0.0",
+      "channel": "stable",
+      "release": "releases/fn.toolbox.memory/1.0.0/release.json",
+      "releaseSha256": "db7549243c4cc97072d67f85323c4f08c2a68f4325cee66d6043077335a6d710"
+    }
+  ],
+  "revocations": []
+}

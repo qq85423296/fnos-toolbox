@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "fn.toolbox.official",
+  "name": "飞牛工具箱官方应用源",
+  "signingKeys": [
+    {
+      "keyId": "toolbox-official-2026-1",
+      "algorithm": "ed25519",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA50MP0+oe6RXdZfyVYoT/OHvH7yXSaIxxtw18Rubtz6o=\n-----END PUBLIC KEY-----"
+    }
+  ],
+  "mirrors": []
+}
