@@ -5,7 +5,7 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.0",
-  "releasedAt": "2026-12-27T13:11:25.000Z",
+  "releasedAt": "2026-12-27T13:32:39.000Z",
   "notes": [
     "新增官方声明式示例：CPU 使用率与系统负载",
     "只读聚合指标，不读取进程命令行或用户列表"

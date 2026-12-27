@@ -1,0 +1,22 @@
+{
+  "id": "fn.toolbox.traffic",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "declarative",
+  "channel": "stable",
+  "version": "1.0.1",
+  "releasedAt": "2026-12-27T13:32:39.000Z",
+  "notes": [
+    "新增 CPU 使用率辅助指标（新增 metrics.cpu.read 权限）",
+    "网络吞吐字段与后台行为保持不变"
+  ],
+  "manifestSha256": "2ad59cf56874f8aa654b63acb7077fae2943e47dc5afba5c648f22e27c57b122",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "app.zip",
+      "size": 3788,
+      "sha256": "58f753c04a2ec9ca41073e1c77ae8835b1fef200f48c75a6a5642ee2d38cd715"
+    }
+  ]
+}

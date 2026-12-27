@@ -1,0 +1,22 @@
+{
+  "id": "fn.toolbox.capacity",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "declarative",
+  "channel": "stable",
+  "version": "1.0.1",
+  "releasedAt": "2026-12-27T13:32:39.000Z",
+  "notes": [
+    "增加容量统计范围说明文本",
+    "权限与后台行为保持不变"
+  ],
+  "manifestSha256": "106fea023be416ddc1d4a5d922e819b2dd031b128ea571196a625496a8a73a94",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "app.zip",
+      "size": 3338,
+      "sha256": "df74284ac7534a3d2d1920f9e59cd17e27cc5d02ad7833aa56d38d3b9ef21c26"
+    }
+  ]
+}

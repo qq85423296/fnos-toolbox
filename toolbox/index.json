@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 2,
-  "issuedAt": "2026-12-27T13:11:25.000Z",
+  "sequence": 3,
+  "issuedAt": "2026-12-27T13:32:39.000Z",
   "expiresAt": "2027-12-20T00:00:00.000Z",
   "entries": [
     {
@@ -12,10 +12,10 @@
       "name": "卷容量看板",
       "summary": "汇总本地存储卷容量、已用与可用空间，不枚举用户文件",
       "type": "declarative",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "channel": "stable",
-      "release": "releases/fn.toolbox.capacity/1.0.0/release.json",
-      "releaseSha256": "afd444cc865c3dcfb2476f4cbd12b6f4eae3cfc855a5b688a36b7c08275c824c"
+      "release": "releases/fn.toolbox.capacity/1.0.1/release.json",
+      "releaseSha256": "701422ee9a5f6b9c7aeca974e1fa20dfd558b430311c10f20a1e9f8f37132370"
     },
     {
       "id": "fn.toolbox.cpu",
@@ -27,7 +27,7 @@
       "version": "1.0.0",
       "channel": "stable",
       "release": "releases/fn.toolbox.cpu/1.0.0/release.json",
-      "releaseSha256": "9e152c4d7899d5db3a0a6c3b293f9f212832b8aa756f924baabed22c3ea841e0"
+      "releaseSha256": "8d45d4471450c04dc5a28d140e84995ab6854cb3c1a839663607db63963bf84a"
     },
     {
       "id": "fn.toolbox.memory",
@@ -39,7 +39,7 @@
       "version": "1.0.0",
       "channel": "stable",
       "release": "releases/fn.toolbox.memory/1.0.0/release.json",
-      "releaseSha256": "9eb4eff4d31b5cc242ea57407130cd4a60942844bbeefad6ca85a5e41f94c3a9"
+      "releaseSha256": "67a43421b69fd7a4cd728fcbe96d75b94205afd9016175249c3f51b3ae3ab4f0"
     },
     {
       "id": "fn.toolbox.traffic",
@@ -48,10 +48,10 @@
       "name": "网络吞吐",
       "summary": "聚合非回环网卡的吞吐计数与实时速率，不返回地址或流量内容",
       "type": "declarative",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "channel": "stable",
-      "release": "releases/fn.toolbox.traffic/1.0.0/release.json",
-      "releaseSha256": "23d6e7af5cc84b2f2994ef4efdbf489972fe03666f2f881dd78589132265804d"
+      "release": "releases/fn.toolbox.traffic/1.0.1/release.json",
+      "releaseSha256": "39311baee15a5748a312a986e785d469598499b8c4e2db932045bb1c56a7c251"
     }
   ],
   "revocations": []
