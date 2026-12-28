@@ -107,7 +107,7 @@ test('本地 FPK 暂存接口管理员校验、清理旧包并支持清理', asy
       PORT_RELAY_SCANNER_DIR: dir,
       PORT_RELAY_EXTERNAL_FPK_DIR: path.join(dir, 'external'),
       TOOLBOX_STORE_MODE: 'off',
-      TRIM_APPVER: '5.0.1',
+      TRIM_APPVER: '5.1.1',
       TOOLBOX_UPDATE_URLS: 'https://example.invalid/update/latest.json',
     },
     stdio: ['ignore', 'pipe', 'pipe'],

@@ -1,7 +1,7 @@
-import { initNetdiag } from './tools/netdiag.js?v=5.0.1'
-import { initMonitor } from './tools/monitor.js?v=5.0.1'
-import { initStorage } from './tools/storage.js?v=5.0.1'
-import { createAppsController } from './apps.js?v=5.0.1'
+import { initNetdiag } from './tools/netdiag.js?v=5.1.1'
+import { initMonitor } from './tools/monitor.js?v=5.1.1'
+import { initStorage } from './tools/storage.js?v=5.1.1'
+import { createAppsController } from './apps.js?v=5.1.1'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',
@@ -506,7 +506,7 @@ function renderOverview() {
       badge.className = 'nav-tile-badge ok'
       badge.textContent = entry.kind === 'external' ? (entry.ext?.docker ? 'Docker' : '飞牛应用') : '打开'
       tile.append(badge)
-      if (entry.cardStyle !== 'compact') {
+      if (entry.cardStyle === 'metric' || entry.cardStyle === 'auto') {
         const metrics = (entry.metrics || []).slice(0, 3)
         if (metrics.length) {
           const wrap = document.createElement('span')

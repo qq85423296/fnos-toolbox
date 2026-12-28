@@ -415,9 +415,9 @@ test('仓库 update/latest.json 与发布包一致且通过 schema 2 与 FPK 校
   const root = path.resolve(import.meta.dirname, '..')
   const metadata = validateUpdateMetadata(JSON.parse(await readFile(path.join(root, 'update/latest.json'), 'utf8')))
   assert.equal(metadata.schemaVersion, 2)
-  assert.equal(metadata.version, '5.0.1')
-  assert.equal(metadata.editions.standard.version, '5.0.0')
-  assert.equal(metadata.editions.advanced.version, '5.0.1')
+  assert.equal(metadata.version, '5.1.1')
+  assert.equal(metadata.editions.standard.version, '5.1.0')
+  assert.equal(metadata.editions.advanced.version, '5.1.1')
   for (const [key, edition] of [['x86', 'standard'], ['root-x86', 'advanced']]) {
     const pkg = metadata.packages[key]
     assert.equal(pkg.edition, edition)

@@ -1280,3 +1280,35 @@ body.store-review-mode #app-action-dialog {
 #app-config-metrics { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; }
 #app-config-metrics label { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 760px) { .app-config-grid { grid-template-columns: 1fr; } }
+
+/* 5.1 首页：InfinityTab 风格简约导航（壁纸、超大时钟、搜索、无边框图标网格） */
+#view-home { padding-top: 4px; }
+.nav-page { max-width: 1120px; min-height: calc(100vh - 96px); margin: 0 auto; padding: 52px 34px 40px; border-radius: 28px; background: radial-gradient(900px 420px at 15% 0%, rgba(147, 197, 253, .35), transparent 65%), radial-gradient(800px 400px at 90% 10%, rgba(196, 181, 253, .28), transparent 62%), radial-gradient(900px 480px at 50% 100%, rgba(167, 243, 208, .28), transparent 65%), linear-gradient(145deg, #f4f8ff 0%, #f9fbff 45%, #f4fbf8 100%); border: 1px solid rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 18px 50px rgba(30, 64, 105, .08); }
+.nav-hero { background: transparent; border: 0; border-radius: 0; padding: 0 0 26px; margin-bottom: 8px; }
+.nav-hero-top { flex-direction: column; align-items: center; gap: 2px; }
+.nav-clock { font-size: clamp(48px, 7vw, 76px); font-weight: 300; letter-spacing: -2px; color: #172033; line-height: 1.05; }
+.nav-date { font-size: 13px; color: #64748b; letter-spacing: .4px; }
+.nav-sub { margin: 8px 0 18px; color: #7c8aa0; font-size: 12px; }
+.nav-search { width: min(560px, 100%); min-height: 46px; padding: 11px 20px; border: 1px solid rgba(203, 213, 225, .7); border-radius: 999px; background: rgba(255, 255, 255, .78); font-size: 13px; box-shadow: 0 10px 30px rgba(30, 64, 105, .08); backdrop-filter: blur(12px); }
+.nav-groups { gap: 24px; }
+.nav-group-head { justify-content: center; margin-bottom: 10px; }
+.nav-group-head h3 { font-size: 12px; font-weight: 600; color: #64748b; letter-spacing: .5px; }
+.nav-group-head span { font-size: 10px; color: #94a3b8; }
+.nav-tiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; justify-items: center; }
+.nav-tile { align-items: center; width: 100%; max-width: 120px; padding: 10px 6px 9px; border: 0; border-radius: 16px; background: transparent; box-shadow: none; text-align: center; gap: 7px; }
+.nav-tile:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .62); box-shadow: 0 10px 22px rgba(30, 64, 105, .08); border-color: transparent; }
+.nav-tile-icon { width: 58px; height: 58px; border-radius: 17px; font-size: 26px; box-shadow: 0 8px 20px rgba(30, 64, 105, .12); }
+.nav-tile-main { width: 100%; flex: none; }
+.nav-tile-name { font-size: 12px; font-weight: 600; color: #243247; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-tile-meta { display: none; }
+.nav-tile-badge { display: none; }
+.nav-tile-metrics { width: 100%; margin-top: 0; padding-top: 5px; border-top: 0; gap: 2px; }
+.nav-tile-metric { font-size: 10px; }
+.nav-tile-metric strong { font-size: 11px; }
+.nav-tile.compact { flex-direction: row; text-align: left; }
+@media (max-width: 760px) {
+  .nav-page { padding: 28px 14px 26px; min-height: calc(100vh - 76px); border-radius: 20px; }
+  .nav-tiles { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px 4px; }
+  .nav-tile-icon { width: 50px; height: 50px; border-radius: 15px; }
+  .nav-tile-name { font-size: 11px; }
+}

@@ -442,21 +442,6 @@ export function createAppsController({
         })
       }
     }
-    for (const app of state.apps.filter(item => item.type === 'external')) {
-      const info = externalCatalogState(app)
-      if (!info.installed) continue
-      const pref = state.preferences.apps?.[app.id] || {}
-      if (pref.overview === false) continue
-      const category = categoryFor(app.id, classifyToolboxApp(app))
-      const custom = customIconFor(app.id)
-      installed.push({
-        key: app.id, kind: 'catalog', app, ext: info.installed, name: app.name,
-        iconUrl: custom || info.installed.iconUrl, showIcon: showIconFor(app.id), icon: null, version: info.installedVersion || app.version,
-        category, categoryLabel: CATEGORY_LABELS[category] || '其他',
-        metrics: Array.isArray(pref.metrics) ? pref.metrics : ['status'], cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
-        appName: app.appname, url: externalServiceUrl(info.installed), summary: app.summary,
-      })
-    }
     if (!state.storeReviewMode && state.externalLoaded) {
       const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
       for (const ext of state.externalApps) {
@@ -2490,7 +2475,7 @@ export function createAppsController({
       const label = element('span', '', '快捷指标：')
       metricWrap.append(label)
       const avail = entry.kind === 'toolbox' ? (METRIC_AVAILABILITY[entry.key] || metricOptionsFor({ kind: 'toolbox', app: state.apps.find(a => a.id === entry.key) })) : ['status', 'version']
-      const selected = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[entry.key] || avail.slice(0, 1))
+      const selected = Array.isArray(pref.metrics) ? pref.metrics : []
       for (const metric of avail) {
         const mLabel = element('label', '')
         const input = element('input'); input.type = 'checkbox'; input.dataset.configMetric = metric; input.checked = selected.includes(metric)
@@ -2533,7 +2518,7 @@ export function createAppsController({
       const pref = state.preferences.apps?.[app.id] || {}
       if (pref.overview === false) continue
       const category = categoryFor(app.id, classifyToolboxApp(app))
-      const metrics = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[app.id] || metadataMetricsFor(app))
+      const metrics = Array.isArray(pref.metrics) ? pref.metrics : []
       const custom = customIconFor(app.id)
       installed.push({
         key: app.id, kind: 'toolbox', app, name: app.name, iconUrl: custom || app.iconUrl, showIcon: showIconFor(app.id), icon: app.icon,
@@ -2543,7 +2528,22 @@ export function createAppsController({
         summary: app.summary,
       })
     }
-    if (state.externalLoaded) {
+    for (const app of state.apps.filter(item => item.type === 'external')) {
+      const info = externalCatalogState(app)
+      if (!info.installed) continue
+      const pref = state.preferences.apps?.[app.id] || {}
+      if (pref.overview === false) continue
+      const category = categoryFor(app.id, classifyToolboxApp(app))
+      const custom = customIconFor(app.id)
+      installed.push({
+        key: app.id, kind: 'catalog', app, ext: info.installed, name: app.name,
+        iconUrl: custom || info.installed.iconUrl, showIcon: showIconFor(app.id), icon: null, version: info.installedVersion || app.version,
+        category, categoryLabel: CATEGORY_LABELS[category] || '其他',
+        metrics: Array.isArray(pref.metrics) ? pref.metrics : [], cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
+        appName: app.appname, url: externalServiceUrl(info.installed), summary: app.summary,
+      })
+    }
+    if (!state.storeReviewMode && state.externalLoaded) {
       const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
       for (const ext of state.externalApps) {
         if (catalogNames.has(ext.appName)) continue
@@ -2554,7 +2554,7 @@ export function createAppsController({
         installed.push({
           key, kind: 'external', ext, name: ext.name || ext.appName,
           iconUrl: customIconFor(key) || null, showIcon: showIconFor(key), icon: null, version: ext.version, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
-          metrics: Array.isArray(pref.metrics) ? pref.metrics : ['status'],
+          metrics: Array.isArray(pref.metrics) ? pref.metrics : [],
           cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
           appName: ext.appName, url: externalServiceUrl(ext),
           summary: ext.docker ? 'Docker 应用' : '原生应用',
@@ -2635,7 +2635,7 @@ export function createAppsController({
     if (appConfigShowIcon) appConfigShowIcon.checked = pref.showIcon !== false
     if (appConfigIconFile) appConfigIconFile.value = ''
     if (appConfigMetrics) {
-      const selected = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[key] || entry.metrics.slice(0, 1))
+      const selected = Array.isArray(pref.metrics) ? pref.metrics : []
       appConfigMetrics.replaceChildren()
       for (const metric of entry.metrics) {
         const label = element('label', '')
