@@ -94,13 +94,55 @@ const METRIC_AVAILABILITY = Object.freeze({
   'fn.toolbox.storage': ['storage', 'status'],
   'fn.toolbox.netdiag': ['netdiag', 'status'],
 })
-const DEFAULT_METRICS = Object.freeze({
-  'fn.toolbox.monitor': ['cpu', 'memory'],
-  'fn.toolbox.mappings': ['mappings'],
-  'fn.toolbox.scan': ['scan'],
-  'fn.toolbox.storage': ['storage'],
-  'fn.toolbox.netdiag': ['netdiag'],
-})
+// The built-in tools have no image files. Use the same symbols in the launcher and preview.
+const TOOL_SYMBOLS = {
+  netdiag: 'M2 8.5a16 16 0 0 1 20 0M5.5 12a11 11 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01',
+  monitor: 'M3 12h4l3-8 4 16 3-8h4',
+  mappings: 'M3 7h17l-4-4M21 17H4l4 4',
+  scan: 'M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3m3-4h12',
+  storage: 'M4 7a8 3 0 1 0 16 0 8 3 0 1 0-16 0v10a8 3 0 0 0 16 0V7M4 12a8 3 0 0 0 16 0',
+}
+function defaultIconUrl(app) {
+  const candidates = app.appName ? [app.icon256, app.icon, app.iconUrl] : [app.iconUrl]
+  for (const value of candidates) {
+    if (!value || typeof value !== 'string') continue
+    try {
+      const url = new URL(value, location.href)
+      if (url.origin === location.origin && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href
+    } catch { /* Ignore malformed icons and try the next size. */ }
+  }
+  return ''
+}
+function launcherIcon(entry) {
+  const icon = element('span', 'launcher-icon')
+  icon.setAttribute('aria-hidden', 'true')
+  const tool = entry.app?.builtin ? entry.view : ''
+  const path = entry.showIcon && TOOL_SYMBOLS[tool]
+  const seed = Array.from(entry.key).reduce((sum, char) => sum + char.codePointAt(0), 0)
+  icon.dataset.tone = tool || String(seed % 6)
+  if (path) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    const stroke = document.createElementNS(svg.namespaceURI, 'path')
+    stroke.setAttribute('d', path)
+    svg.append(stroke)
+    icon.append(svg)
+  } else {
+    icon.textContent = Array.from(entry.name.trim())[0]?.toUpperCase() || '?'
+  }
+  if (entry.showIcon && entry.iconUrl) {
+    const image = element('img')
+    image.alt = ''
+    image.addEventListener('error', () => {
+      image.remove()
+      icon.classList.remove('has-image')
+    })
+    image.src = entry.iconUrl
+    icon.classList.add('has-image')
+    icon.append(image)
+  }
+  return icon
+}
 function defaultPreferences() { return { schemaVersion: 1, appsViewMode: 'card', sidebarCollapsed: false, apps: {} } }
 function classifyAppText(text) {
   const value = String(text || '')
@@ -118,6 +160,7 @@ function classifyToolboxApp(app) {
   return classifyAppText([app.id, app.name, app.summary, app.publisherName].join(' '))
 }
 function classifyExternalApp(app) {
+  if (app.category !== 'all' && Object.hasOwn(CATEGORY_LABELS, app.category)) return app.category
   return classifyAppText([app.appName, app.name, app.source, app.docker ? 'docker' : ''].join(' '))
 }
 
@@ -126,6 +169,7 @@ export function createAppsController({
   setView,
   getCurrentView,
   onAppsChanged,
+  onOverviewChanged,
   showToast,
 }) {
   const state = {
@@ -176,16 +220,14 @@ export function createAppsController({
   const sourceDialog = document.querySelector('#apps-config-dialog')
   const appConfigDialog = document.querySelector('#app-config-dialog')
   const appConfigForm = document.querySelector('#app-config-form')
-  const appConfigTitle = document.querySelector('#app-config-title')
+  const appConfigName = document.querySelector('#app-config-name')
+  const appConfigDesktopNote = document.querySelector('#app-config-desktop-note')
+  const appConfigSave = document.querySelector('#app-config-save')
   const appConfigMeta = document.querySelector('#app-config-meta')
-  const appConfigKey = document.querySelector('#app-config-key')
-  const appConfigCategory = document.querySelector('#app-config-category')
-  const appConfigCardStyle = document.querySelector('#app-config-card-style')
   const appConfigOverview = document.querySelector('#app-config-overview')
   const appConfigMenu = document.querySelector('#app-config-menu')
   const appConfigShowIcon = document.querySelector('#app-config-show-icon')
   const appConfigIconPreview = document.querySelector('#app-config-icon-preview')
-  const appConfigIconFallback = document.querySelector('#app-config-icon-fallback')
   const appConfigIconFile = document.querySelector('#app-config-icon-file')
   const appConfigIconUpload = document.querySelector('#app-config-icon-upload')
   const appConfigIconReset = document.querySelector('#app-config-icon-reset')
@@ -230,25 +272,21 @@ export function createAppsController({
     return `api/ui/app-icon?key=${encodeURIComponent(key)}&v=${encodeURIComponent(pref.customIcon)}`
   }
   function showIconFor(key) { return state.preferences?.apps?.[key]?.showIcon !== false }
-  function categoryFor(key, fallback) { return state.preferences?.apps?.[key]?.category || fallback }
   function renderIconFor(key, app, { sidebar = false } = {}) {
-    const label = app?.name || app?.appName || '?'
-    if (!showIconFor(key)) return element(sidebar ? 'span' : 'div', sidebar ? 'side-icon' : 'app-card-icon app-icon-fallback', label.slice(0, 1))
-    const url = customIconFor(key)
-    if (url) {
-      const image = document.createElement('img')
-      image.className = sidebar ? 'side-app-icon' : 'app-card-icon'
-      image.src = url; image.alt = ''; image.loading = 'lazy'
-      return image
+    const name = app.name || app.appName || '?'
+    const show = showIconFor(key)
+    const fallback = () => {
+      const text = show && app.builtin ? app.icon : Array.from(name.trim())[0] || '?'
+      return element(sidebar ? 'span' : 'div', sidebar ? 'side-icon' : 'app-card-icon app-icon-fallback', text)
     }
-    if (sidebar) {
-      if (app?.iconUrl && app?.icon === 'icon.png') {
-        const image = document.createElement('img'); image.className = 'side-app-icon'; image.src = app.iconUrl; image.alt = ''; return image
-      }
-      return element('span', 'side-icon', app?.icon || '◈')
-    }
-    if (app?.type === 'external' || app?.status !== undefined) return externalIcon(app)
-    return appIcon(app)
+    const url = show && (customIconFor(key) || defaultIconUrl(app))
+    if (!url) return fallback()
+    const image = element('img', sidebar ? 'side-app-icon' : 'app-card-icon')
+    image.alt = ''
+    image.loading = 'lazy'
+    image.addEventListener('error', () => image.replaceWith(fallback()))
+    image.src = url
+    return image
   }
 
   function appById(id) {
@@ -268,46 +306,10 @@ export function createAppsController({
     }
   }
 
-  function entryKey(app) {
-    if (app.type === 'external') return app.id
-    return app.id
-  }
-  function toolboxMenuEntries() {
-    const installed = state.apps.filter(app => app.installed)
-    const prefs = state.preferences?.apps || {}
-    return installed
-      .map((app, index) => ({ app, key: entryKey(app), index, pref: prefs[entryKey(app)] || {} }))
-      .filter(item => item.pref.menu !== false)
-      .sort((a, b) => {
-        const ao = Number.isInteger(a.pref.menuOrder) ? a.pref.menuOrder : 1000 + a.index
-        const bo = Number.isInteger(b.pref.menuOrder) ? b.pref.menuOrder : 1000 + b.index
-        return ao - bo || a.index - b.index
-      })
-  }
-  function externalMenuEntries() {
-    if (!state.externalLoaded) return []
-    const prefs = state.preferences?.apps || {}
-    const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
-    return state.externalApps
-      .filter(app => !catalogNames.has(app.appName))
-      .map((app, index) => ({ app, key: `external:${app.appName}`, index, pref: prefs[`external:${app.appName}`] || {} }))
-      .filter(item => item.pref.menu === true)
-      .sort((a, b) => {
-        const ao = Number.isInteger(a.pref.menuOrder) ? a.pref.menuOrder : 9000 + a.index
-        const bo = Number.isInteger(b.pref.menuOrder) ? b.pref.menuOrder : 9000 + b.index
-        return ao - bo || a.index - b.index
-      })
-  }
   function renderNavigation() {
     if (!nav) return
-    const items = []
-    for (const { app } of toolboxMenuEntries()) items.push({ kind: 'toolbox', app, view: app.builtin ? app.entry.view : `app/${app.id}` })
-    for (const app of state.apps.filter(item => item.type === 'external')) {
-      const info = externalCatalogState(app)
-      const pref = state.preferences?.apps?.[app.id] || {}
-      if (info.installed && pref.menu === true) items.push({ kind: 'external', app: info.installed })
-    }
-    for (const { app } of externalMenuEntries()) items.push({ kind: 'external', app })
+    const installed = installedEntries()
+    const items = installed.filter(entry => entry.menu).sort((a, b) => a.menuOrder - b.menuOrder)
     const current = getCurrentView()
     nav.replaceChildren()
     if (!items.length) {
@@ -317,13 +319,12 @@ export function createAppsController({
       for (const item of items) {
         const button = element('button', 'side-item')
         button.type = 'button'
-        if (item.kind === 'external') {
-          const key = `external:${item.app.appName}`
-          button.dataset.externalMenuApp = item.app.appName
-          button.title = item.app.name || item.app.appName
-          if (item.app.control?.isOpen && externalServiceUrl(item.app)) button.dataset.externalMenuUrl = externalServiceUrl(item.app)
-          button.append(renderIconFor(key, item.app, { sidebar: true }))
-          button.append(element('span', 'side-app-name', item.app.name || item.app.appName))
+        if (item.ext) {
+          button.dataset.externalMenuApp = item.ext.appName
+          button.title = item.name
+          if (item.ext.control?.isOpen && item.url) button.dataset.externalMenuUrl = item.url
+          button.append(renderIconFor(item.key, item.ext, { sidebar: true }))
+          button.append(element('span', 'side-app-name', item.name))
         } else {
           const app = item.app
           button.dataset.view = item.view
@@ -336,8 +337,7 @@ export function createAppsController({
         nav.append(button)
       }
     }
-    const installedCount = state.apps.filter(app => app.installed).length
-    if (appsCount) appsCount.textContent = String(installedCount)
+    if (appsCount) appsCount.textContent = String(installed.length)
   }
 
   function renderSources() {
@@ -420,15 +420,15 @@ export function createAppsController({
     if (state.filter === 'docker' && !entry.docker) return false
     return true
   }
-  function unifiedEntries() {
+  function allEntries() {
     const entries = []
     for (const app of state.apps) {
       if (app.type === 'external') {
         const info = externalCatalogState(app)
         entries.push({
-          kind: 'catalog', key: app.id, app,
+          kind: 'catalog', key: app.id, app, ext: info.installed,
           installed: Boolean(info.installed), updateAvailable: Boolean(info.updateAvailable),
-          category: categoryFor(app.id, classifyToolboxApp(app)), official: app.source?.sourceId === 'fn.toolbox.official', thirdparty: app.source?.sourceId !== 'fn.toolbox.official',
+          category: classifyToolboxApp(app), official: app.source?.sourceId === 'fn.toolbox.official', thirdparty: app.source?.sourceId !== 'fn.toolbox.official',
           docker: app.kind === 'docker' || Boolean(info.installed?.docker),
           sortVersion: app.version,
         })
@@ -436,7 +436,7 @@ export function createAppsController({
         entries.push({
           kind: 'toolbox', key: app.id, app,
           installed: Boolean(app.installed), updateAvailable: Boolean(app.updateAvailable),
-          category: categoryFor(app.id, classifyToolboxApp(app)), official: Boolean(app.builtin) || app.source?.sourceId === 'fn.toolbox.official',
+          category: classifyToolboxApp(app), official: Boolean(app.builtin) || app.source?.sourceId === 'fn.toolbox.official',
           thirdparty: !app.builtin && app.source?.sourceId !== 'fn.toolbox.official',
           docker: false, sortVersion: app.latestVersion || app.installedVersion,
         })
@@ -449,39 +449,18 @@ export function createAppsController({
         entries.push({
           kind: 'external', key: `external:${ext.appName}`, app: ext, ext,
           installed: true, updateAvailable: false,
-          category: categoryFor(`external:${ext.appName}`, classifyExternalApp(ext)), official: false, thirdparty: false,
+          category: classifyExternalApp(ext), official: false, thirdparty: false,
           docker: Boolean(ext.docker), sortVersion: ext.version,
         })
       }
     }
-    const filtered = entries.filter(filterEntry)
+    return entries
+  }
+  function unifiedEntries() {
+    const filtered = allEntries().filter(filterEntry)
     if (state.filter === 'latest') filtered.sort((a, b) => compareVersionStrings(b.sortVersion || '', a.sortVersion || '') || String(a.app?.name || a.ext?.name || '').localeCompare(String(b.app?.name || b.ext?.name || ''), 'zh-CN'))
     return filtered
   }
-  function entryIcon(entry) {
-    if (entry.kind === 'toolbox') return appIcon(entry.app)
-    if (entry.kind === 'catalog') {
-      const info = externalCatalogState(entry.app)
-      if (info?.installed) return externalIcon(info.installed)
-      return element('div', 'app-card-icon app-icon-fallback', entry.app.kind === 'docker' ? 'D' : '▣')
-    }
-    return externalIcon(entry.ext)
-  }
-  function appIcon(app) {
-    if (app.iconUrl && app.icon === 'icon.png') {
-      const image = document.createElement('img')
-      image.className = 'app-card-icon'
-      image.src = app.iconUrl
-      image.alt = ''
-      image.addEventListener('error', () => {
-        const fallback = element('div', 'app-card-icon app-icon-fallback', '◈')
-        image.replaceWith(fallback)
-      })
-      return image
-    }
-    return element('div', 'app-card-icon app-icon-fallback', app.icon || '◈')
-  }
-
   function externalCatalogState(app) {
     if (!app || app.type !== 'external') return null
     const installed = state.externalApps.find(item => item.appName === app.appname) || null
@@ -602,7 +581,7 @@ export function createAppsController({
       : `v${app.installed ? app.installedVersion : app.latestVersion}`))
     titleWrap.append(titleRow)
     const meta = element('p', 'app-card-meta')
-    meta.textContent = `${SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '内置'} · ${app.publisherName || app.publisherId || '未知发布者'} · ${CATEGORY_LABELS[categoryFor(app.id, classifyToolboxApp(app))] || '其他'}`
+    meta.textContent = `${SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '内置'} · ${app.publisherName || app.publisherId || '未知发布者'} · ${CATEGORY_LABELS[classifyToolboxApp(app)] || '其他'}`
     titleWrap.append(meta)
     head.append(titleWrap)
     card.append(head, element('p', 'app-card-summary', app.summary))
@@ -644,7 +623,7 @@ export function createAppsController({
     titleRow.append(element('span', 'app-version', `v${app.version || '—'}`))
     titleWrap.append(titleRow)
     const meta = element('p', 'app-card-meta')
-    meta.textContent = `${app.source === 'official' ? '官方' : '第三方'} · ${externalTypeLabel(app)} · ${app.appName} · ${CATEGORY_LABELS[categoryFor(extKey, classifyExternalApp(app))] || '其他'}`
+    meta.textContent = `${app.source === 'official' ? '官方' : '第三方'} · ${externalTypeLabel(app)} · ${app.appName} · ${CATEGORY_LABELS[classifyExternalApp(app)] || '其他'}`
     titleWrap.append(meta)
     head.append(titleWrap)
     card.append(head)
@@ -722,7 +701,7 @@ export function createAppsController({
     for (const button of viewSwitch) {
       button.classList.toggle('active', button.dataset.appsView === (state.preferences?.appsViewMode || 'card'))
     }
-    const installedCount = state.apps.filter(app => app.installed).length + (state.externalLoaded ? state.externalApps.filter(ext => !state.apps.some(app => app.type === 'external' && app.appname === ext.appName)).length : 0)
+    const installedCount = allEntries().filter(entry => entry.installed).length
     const updateCount = state.apps.filter(app => app.updateAvailable || (app.type === 'external' && externalCatalogState(app)?.updateAvailable)).length
     const shown = unifiedEntries().length
     const catLabel = CATEGORY_LABELS[state.category] || '全部'
@@ -943,29 +922,6 @@ export function createAppsController({
     return `${protocol}://${urls.host || location.hostname}${urls.port ? `:${urls.port}` : ''}${urls.path}`
   }
 
-  function externalIcon(app) {
-    const candidate = app.icon256 || app.icon || ''
-    let usable = false
-    if (candidate) {
-      try {
-        usable = new URL(candidate, location.href).origin === location.origin
-      } catch {
-        usable = false
-      }
-    }
-    if (usable) {
-      const image = document.createElement('img')
-      image.className = 'app-card-icon'
-      image.src = candidate
-      image.alt = ''
-      image.addEventListener('error', () => {
-        image.replaceWith(element('div', 'app-card-icon app-icon-fallback', '▣'))
-      })
-      return image
-    }
-    return element('div', 'app-card-icon app-icon-fallback', app.docker ? 'D' : '▣')
-  }
-
   function filteredExternalApps() {
     const query = state.query.trim().toLowerCase()
     return state.externalApps.filter(app => {
@@ -1012,6 +968,8 @@ export function createAppsController({
     } finally {
       state.externalLoading = false
       renderAppsView()
+      renderNavigation()
+      onOverviewChanged?.()
     }
   }
 
@@ -1056,7 +1014,7 @@ export function createAppsController({
       const card = element('article', `app-card external-card${app.status === 'running' ? ' installed' : ''}`)
       card.dataset.externalApp = app.appName
       const head = element('div', 'app-card-head')
-      head.append(externalIcon(app))
+      head.append(renderIconFor(`external:${app.appName}`, app))
       const titleWrap = element('div', 'app-card-title')
       const titleRow = element('div', 'app-card-title-row')
       titleRow.append(element('h3', '', app.name || app.appName))
@@ -2391,20 +2349,30 @@ export function createAppsController({
     renderNavigation()
     renderAppsView()
   }
-  async function savePreferences(next, { notify = true } = {}) {
-    state.preferences = { ...defaultPreferences(), ...next }
+  function applyPreferences(preferences) {
+    state.preferences = { ...defaultPreferences(), ...preferences }
     renderNavigation()
     renderAppsView()
+    onOverviewChanged?.()
+  }
+
+  async function savePreferences(next, { notify = true, errorTarget } = {}) {
     try {
       const data = await api('api/ui/preferences', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(state.preferences),
+        body: JSON.stringify(next),
       })
-      if (data?.preferences) state.preferences = { ...defaultPreferences(), ...data.preferences }
+      applyPreferences(data.preferences)
       if (notify) showToast('界面设置已保存')
+      return true
     } catch (error) {
-      showAppsError(error.message || '保存界面设置失败')
+      const message = error.message || '保存界面设置失败'
+      if (errorTarget) {
+        errorTarget.textContent = message
+        errorTarget.hidden = false
+      } else showAppsError(message)
+      return false
     }
   }
   function metricOptionsFor(entry) {
@@ -2418,279 +2386,199 @@ export function createAppsController({
       if (caps.metrics?.storage || entry.app.id.includes('capacity')) list.push('storage')
       if (caps.metrics?.network || entry.app.id.includes('traffic')) list.push('status')
       if (!list.length) list.push('version')
-      return [...new Set(list), 'status']
+      return [...new Set([...list, 'status'])]
     }
     return ['status', 'version']
   }
-  function renderOverviewConfig() {
-    if (!overviewConfigApps) return
-    const entries = []
-    for (const app of state.apps.filter(item => item.installed)) entries.push({ key: app.id, kind: 'toolbox', name: app.name, version: app.installedVersion || app.latestVersion, category: classifyToolboxApp(app) })
-    for (const app of state.apps.filter(item => item.type === 'external')) {
-      const info = externalCatalogState(app)
-      if (!info.installed) continue
-      entries.push({ key: app.id, kind: 'catalog', name: app.name, version: info.installedVersion || app.version, category: classifyToolboxApp(app), appName: app.appname })
-    }
-    if (!state.storeReviewMode && state.externalLoaded) {
-      const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
-      for (const ext of state.externalApps) {
-        if (catalogNames.has(ext.appName)) continue
-        entries.push({ key: `external:${ext.appName}`, kind: 'external', name: ext.name || ext.appName, version: ext.version, category: classifyExternalApp(ext), appName: ext.appName })
+  // Derive both launch surfaces from the same unfiltered, deduplicated catalog.
+  function installedEntries() {
+    return allEntries().filter(entry => entry.installed).map(entry => {
+      const { key, kind, app, ext, category } = entry
+      const pref = state.preferences.apps?.[key] || {}
+      const toolbox = kind === 'toolbox'
+      return {
+        key, kind, app, ext,
+        name: app.name || ext?.name || ext?.appName || key,
+        version: ext?.version || app.installedVersion || app.latestVersion || app.version,
+        typeLabel: ext ? externalTypeLabel(ext) : (app.appTypeLabel || TYPE_LABELS[app.type] || '应用'),
+        category, categoryLabel: CATEGORY_LABELS[category] || '其他',
+        showIcon: showIconFor(key), iconUrl: customIconFor(key) || defaultIconUrl(ext || app),
+        overview: pref.overview !== false,
+        menu: toolbox ? pref.menu !== false : pref.menu === true,
+        overviewOrder: pref.overviewOrder ?? Infinity,
+        menuOrder: pref.menuOrder ?? Infinity,
+        metrics: pref.metrics || [],
+        view: toolbox ? (app.builtin ? app.entry.view : `app/${key}`) : null,
+        appName: ext?.appName, url: ext ? externalServiceUrl(ext) : '',
+        summary: app.summary || (ext ? externalTypeLabel(ext) : ''),
       }
+    })
+  }
+
+  function overviewModel() {
+    return installedEntries().filter(entry => entry.overview).sort((a, b) => a.overviewOrder - b.overviewOrder)
+  }
+
+  function updateMoveButtons(list) {
+    for (const row of list.children) {
+      row.querySelector('[data-config-move="up"]').disabled = !row.previousElementSibling
+      row.querySelector('[data-config-move="down"]').disabled = !row.nextElementSibling
     }
+  }
+  function showConfigLocation(location) {
+    for (const button of overviewConfigForm.querySelectorAll('[data-config-location]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.configLocation === location))
+    }
+    for (const list of overviewConfigApps.querySelectorAll('[data-config-list]')) {
+      list.hidden = list.dataset.configList !== location
+    }
+  }
+  function renderOverviewConfig() {
+    const entries = installedEntries()
     overviewConfigApps.replaceChildren()
     if (!entries.length) {
       overviewConfigApps.append(element('p', 'empty-hint', '暂无已安装应用可配置。'))
       return
     }
-    const rows = []
-    entries.forEach((entry, index) => {
-      const pref = state.preferences.apps?.[entry.key] || {}
-      const row = element('div', 'overview-config-row')
-      row.dataset.configKey = entry.key
-      row.dataset.menuOrder = String(Number.isInteger(pref.menuOrder) ? pref.menuOrder : 1000 + index)
-      const title = element('div', 'overview-config-title')
-      title.append(element('strong', '', entry.name), element('small', '', `v${entry.version || '—'} · ${CATEGORY_LABELS[entry.category] || '其他'}`))
-      const toggles = element('div', 'overview-config-toggles')
-      const overviewLabel = element('label', '')
-      const overview = element('input'); overview.type = 'checkbox'; overview.dataset.configOverview = '1'; overview.checked = pref.overview !== false
-      overviewLabel.append(overview, document.createTextNode('导航显示'))
-      const menuLabel = element('label', '')
-      const menu = element('input'); menu.type = 'checkbox'; menu.dataset.configMenu = '1'; menu.checked = entry.kind === 'toolbox' ? pref.menu !== false : pref.menu === true
-      menuLabel.append(menu, document.createTextNode('菜单显示'))
-      toggles.append(overviewLabel, menuLabel)
-      const orderWrap = element('div', 'overview-config-order-wrap')
-      const orderLabel = element('span', 'form-note', '导航顺序')
-      const order = element('div', 'overview-config-order')
-      const up = element('button', 'button secondary', '↑'); up.type = 'button'; up.dataset.configMove = 'up'; up.title = '导航上移'; up.disabled = index === 0
-      const down = element('button', 'button secondary', '↓'); down.type = 'button'; down.dataset.configMove = 'down'; down.title = '导航下移'; down.disabled = index === entries.length - 1
-      order.append(up, down)
-      orderWrap.append(orderLabel, order)
-      const menuOrder = element('div', 'overview-config-order')
-      const menuUp = element('button', 'button secondary', '↑'); menuUp.type = 'button'; menuUp.dataset.configMenuMove = 'up'; menuUp.title = '菜单上移'
-      const menuDown = element('button', 'button secondary', '↓'); menuDown.type = 'button'; menuDown.dataset.configMenuMove = 'down'; menuDown.title = '菜单下移'
-      menuOrder.append(element('span', 'form-note', '菜单顺序'), menuUp, menuDown)
-      row.append(title, toggles, orderWrap, menuOrder)
-      const metricWrap = element('div', 'overview-config-metrics')
-      const label = element('span', '', '快捷指标：')
-      metricWrap.append(label)
-      const avail = entry.kind === 'toolbox' ? (METRIC_AVAILABILITY[entry.key] || metricOptionsFor({ kind: 'toolbox', app: state.apps.find(a => a.id === entry.key) })) : ['status', 'version']
-      const selected = Array.isArray(pref.metrics) ? pref.metrics : []
-      for (const metric of avail) {
-        const mLabel = element('label', '')
-        const input = element('input'); input.type = 'checkbox'; input.dataset.configMetric = metric; input.checked = selected.includes(metric)
-        mLabel.append(input, document.createTextNode(METRIC_LABELS[metric] || metric))
-        metricWrap.append(mLabel)
+    for (const location of ['overview', 'menu']) {
+      const list = element('div', 'overview-config-list')
+      list.dataset.configList = location
+      const order = `${location}Order`
+      for (const entry of [...entries].sort((a, b) => a[order] - b[order])) {
+        const row = element('div', 'overview-config-row')
+        row.dataset.configKey = entry.key
+        const label = element('label')
+        const input = element('input')
+        input.type = 'checkbox'
+        input.checked = entry[location]
+        label.append(input, launcherIcon(entry), element('span', '', entry.name))
+        row.append(label)
+        for (const [move, text, title] of [['up', '↑', '上移'], ['down', '↓', '下移']]) {
+          const button = element('button', 'button secondary', text)
+          button.type = 'button'
+          button.dataset.configMove = move
+          button.setAttribute('aria-label', title + entry.name)
+          row.append(button)
+        }
+        list.append(row)
       }
-      row.append(metricWrap)
-      overviewConfigApps.append(row)
-      rows.push({ entry, row })
-    })
+      updateMoveButtons(list)
+      overviewConfigApps.append(list)
+    }
+    showConfigLocation('overview')
   }
   function readOverviewConfigForm() {
-    const apps = { ...(state.preferences.apps || {}) }
-    // preserve relative order from DOM
-    const orderKeys = [...overviewConfigApps.querySelectorAll('.overview-config-row')].map(row => row.dataset.configKey)
-    orderKeys.forEach((key, index) => {
-      const row = overviewConfigApps.querySelector(`.overview-config-row[data-config-key="${CSS.escape(key)}"]`)
-      if (!row) return
-      const prev = apps[key] || {}
-      const metrics = [...row.querySelectorAll('input[data-config-metric]:checked')].map(input => input.dataset.configMetric)
-      apps[key] = {
-        ...prev,
-        overview: row.querySelector('input[data-config-overview]')?.checked !== false,
-        menu: row.querySelector('input[data-config-menu]')?.checked === true,
-        overviewOrder: index,
-        menuOrder: Number.isFinite(Number(row.dataset.menuOrder)) ? Number(row.dataset.menuOrder) : index,
-        metrics,
-      }
-    })
+    const apps = { ...state.preferences.apps }
+    for (const list of overviewConfigApps.querySelectorAll('[data-config-list]')) {
+      const location = list.dataset.configList
+      Array.from(list.children).forEach((row, index) => {
+        const key = row.dataset.configKey
+        apps[key] = { ...apps[key], [location]: row.querySelector('input').checked, [`${location}Order`]: index }
+      })
+    }
     return { ...state.preferences, apps }
   }
   function openOverviewConfigDialog() {
     if (!overviewConfigDialog) return
+    document.querySelector('#overview-config-error').hidden = true
     renderOverviewConfig()
     openDialog(overviewConfigDialog)
-  }
-  function overviewModel() {
-    const installed = []
-    for (const app of state.apps.filter(item => item.installed)) {
-      const pref = state.preferences.apps?.[app.id] || {}
-      if (pref.overview === false) continue
-      const category = categoryFor(app.id, classifyToolboxApp(app))
-      const metrics = Array.isArray(pref.metrics) ? pref.metrics : []
-      const custom = customIconFor(app.id)
-      installed.push({
-        key: app.id, kind: 'toolbox', app, name: app.name, iconUrl: custom || app.iconUrl, showIcon: showIconFor(app.id), icon: app.icon,
-        version: app.installedVersion || app.latestVersion, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
-        metrics, cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
-        view: app.builtin ? app.entry.view : `app/${app.id}`,
-        summary: app.summary,
-      })
-    }
-    for (const app of state.apps.filter(item => item.type === 'external')) {
-      const info = externalCatalogState(app)
-      if (!info.installed) continue
-      const pref = state.preferences.apps?.[app.id] || {}
-      if (pref.overview === false) continue
-      const category = categoryFor(app.id, classifyToolboxApp(app))
-      const custom = customIconFor(app.id)
-      installed.push({
-        key: app.id, kind: 'catalog', app, ext: info.installed, name: app.name,
-        iconUrl: custom || info.installed.iconUrl, showIcon: showIconFor(app.id), icon: null, version: info.installedVersion || app.version,
-        category, categoryLabel: CATEGORY_LABELS[category] || '其他',
-        metrics: Array.isArray(pref.metrics) ? pref.metrics : [], cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
-        appName: app.appname, url: externalServiceUrl(info.installed), summary: app.summary,
-      })
-    }
-    if (!state.storeReviewMode && state.externalLoaded) {
-      const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
-      for (const ext of state.externalApps) {
-        if (catalogNames.has(ext.appName)) continue
-        const key = `external:${ext.appName}`
-        const pref = state.preferences.apps?.[key] || {}
-        if (pref.overview === false) continue
-        const category = categoryFor(key, classifyExternalApp(ext))
-        installed.push({
-          key, kind: 'external', ext, name: ext.name || ext.appName,
-          iconUrl: customIconFor(key) || null, showIcon: showIconFor(key), icon: null, version: ext.version, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
-          metrics: Array.isArray(pref.metrics) ? pref.metrics : [],
-          cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
-          appName: ext.appName, url: externalServiceUrl(ext),
-          summary: ext.docker ? 'Docker 应用' : '原生应用',
-        })
-      }
-    }
-    installed.sort((a, b) => {
-      const ao = Number.isInteger(a.order) ? a.order : 1000
-      const bo = Number.isInteger(b.order) ? b.order : 1000
-      return ao - bo
-    })
-    return installed
-  }
-  function metadataMetricsFor(app) {
-    const caps = app.capabilities || {}
-    const list = []
-    if (caps.metrics?.cpu) list.push('cpu')
-    if (caps.metrics?.memory) list.push('memory')
-    if (caps.metrics?.storage) list.push('storage')
-    if (caps.metrics?.network) list.push('status')
-    return list.length ? list : ['version']
+    overviewConfigApps.scrollTop = 0
   }
   async function openOverviewEntry(entry) {
     if (entry.kind === 'external' || entry.kind === 'catalog') {
       if (entry.url) await openExternalApp(entry.ext)
-      else if (entry.ext) showAppsError('该应用中心应用暂未提供打开入口')
-      else if (entry.kind === 'catalog') showAppsError('该应用尚未安装或暂未提供打开入口')
+      else showToast('此应用暂未提供打开入口')
       return
     }
     setView(entry.view)
   }
 
-  let pendingIconData = null
-  let pendingIconMime = ''
-  function findConfigEntry(key) {
-    if (key.startsWith('external:')) {
-      const appName = key.slice('external:'.length)
-      const ext = state.externalApps.find(item => item.appName === appName)
-      if (!ext) return null
-      return { key, name: ext.name || ext.appName, version: ext.version, typeLabel: externalTypeLabel(ext), baseCategory: classifyExternalApp(ext), metrics: ['status', 'version'], fallbackIcon: ext.name || ext.appName, menuDefault: false, app: ext }
-    }
-    const app = state.apps.find(item => item.id === key)
-    if (!app) return null
-    if (app.type === 'external') {
-      const info = externalCatalogState(app)
-      if (!info?.installed) return null
-      return { key, name: app.name, version: info.installedVersion || app.version, typeLabel: '飞牛安装包', baseCategory: classifyToolboxApp(app), metrics: ['status', 'version'], fallbackIcon: app.name, menuDefault: false, app }
-    }
-    return { key, name: app.name, version: app.installedVersion || app.latestVersion, typeLabel: app.appTypeLabel || TYPE_LABELS[app.type] || '应用', baseCategory: classifyToolboxApp(app), metrics: METRIC_AVAILABILITY[app.id] || metricOptionsFor({ kind: 'toolbox', app }), fallbackIcon: app.name, menuDefault: true, app }
-  }
-  function renderAppConfigPreview(url, fallbackText) {
-    if (!appConfigIconPreview || !appConfigIconFallback) return
-    if (url) {
-      appConfigIconPreview.src = url
-      appConfigIconPreview.hidden = false
-      appConfigIconFallback.hidden = true
-    } else {
-      appConfigIconPreview.hidden = true
-      appConfigIconPreview.removeAttribute('src')
-      appConfigIconFallback.hidden = false
-      appConfigIconFallback.textContent = String(fallbackText || '?').slice(0, 1)
-    }
+  let configEntry = null
+  let pendingIcon = null
+  function renderAppConfigPreview() {
+    const entry = configEntry
+    if (!entry) return
+    const iconUrl = pendingIcon?.reset ? defaultIconUrl(entry.ext || entry.app)
+      : pendingIcon ? `data:${pendingIcon.mime};base64,${pendingIcon.data}` : entry.iconUrl
+    appConfigIconPreview.replaceChildren(launcherIcon({ ...entry, iconUrl, showIcon: appConfigShowIcon.checked }))
+    appConfigIconReset.disabled = appConfigShowIcon.checked && (pendingIcon?.reset || (!pendingIcon && !customIconFor(entry.key)))
   }
   function openAppConfigDialog(key) {
-    const entry = findConfigEntry(key)
+    const entry = installedEntries().find(item => item.key === key)
     if (!entry || !appConfigDialog) return
-    const pref = state.preferences.apps?.[key] || {}
-    pendingIconData = null
-    pendingIconMime = ''
-    if (appConfigError) { appConfigError.hidden = true; appConfigError.textContent = '' }
-    if (appConfigTitle) appConfigTitle.textContent = `应用配置 · ${entry.name}`
-    if (appConfigMeta) appConfigMeta.textContent = `${entry.typeLabel} · v${entry.version || '—'} · ${entry.key}`
-    if (appConfigKey) appConfigKey.value = key
-    if (appConfigCategory) appConfigCategory.value = pref.category || entry.baseCategory || 'other'
-    if (appConfigCardStyle) appConfigCardStyle.value = pref.cardStyle || 'auto'
-    if (appConfigOverview) appConfigOverview.checked = pref.overview !== false
-    if (appConfigMenu) appConfigMenu.checked = entry.menuDefault ? pref.menu !== false : pref.menu === true
-    if (appConfigShowIcon) appConfigShowIcon.checked = pref.showIcon !== false
-    if (appConfigIconFile) appConfigIconFile.value = ''
-    if (appConfigMetrics) {
-      const selected = Array.isArray(pref.metrics) ? pref.metrics : []
-      appConfigMetrics.replaceChildren()
-      for (const metric of entry.metrics) {
-        const label = element('label', '')
-        const input = element('input'); input.type = 'checkbox'; input.dataset.configMetric = metric; input.checked = selected.includes(metric)
-        label.append(input, document.createTextNode(METRIC_LABELS[metric] || metric))
-        appConfigMetrics.append(label)
-      }
+    configEntry = entry
+    pendingIcon = null
+    appConfigError.hidden = true
+    appConfigError.textContent = ''
+    appConfigName.textContent = entry.name
+    appConfigMeta.textContent = [entry.typeLabel, entry.version && `v${entry.version}`].filter(Boolean).join(' · ')
+    appConfigDesktopNote.textContent = entry.ext
+      ? '桌面图标由飞牛管理，不受以上设置影响。'
+      : '此应用在工具箱内打开，没有独立的系统桌面图标。'
+    appConfigOverview.checked = entry.overview
+    appConfigMenu.checked = entry.menu
+    appConfigShowIcon.checked = entry.showIcon
+    appConfigIconFile.value = ''
+    appConfigSave.disabled = false
+    appConfigMetrics.replaceChildren()
+    for (const metric of metricOptionsFor(entry)) {
+      const label = element('label')
+      const input = element('input')
+      input.type = 'checkbox'
+      input.dataset.configMetric = metric
+      input.checked = entry.metrics.includes(metric)
+      label.append(input, document.createTextNode(METRIC_LABELS[metric] || metric))
+      appConfigMetrics.append(label)
     }
-    renderAppConfigPreview(customIconFor(key), entry.fallbackIcon)
+    appConfigMetrics.closest('fieldset').hidden = !entry.overview
+    renderAppConfigPreview()
     openDialog(appConfigDialog)
+    appConfigForm.querySelector('.app-config-body').scrollTop = 0
   }
-  async function resetAppConfigIcon() {
-    const key = appConfigKey?.value
-    if (!key) return
-    try {
-      const data = await api('api/ui/app-icon/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key }) })
-      if (data?.preferences) state.preferences = { ...defaultPreferences(), ...data.preferences }
-      pendingIconData = null; pendingIconMime = ''
-      renderAppConfigPreview('', findConfigEntry(key)?.fallbackIcon)
-      renderNavigation(); renderAppsView()
-      showToast('已恢复默认图标')
-    } catch (error) {
-      if (appConfigError) { appConfigError.textContent = error.message || '恢复默认图标失败'; appConfigError.hidden = false }
-    }
+  function resetAppConfigIcon() {
+    pendingIcon = customIconFor(configEntry.key) ? { reset: true } : null
+    appConfigIconFile.value = ''
+    appConfigShowIcon.checked = true
+    appConfigError.hidden = true
+    renderAppConfigPreview()
   }
   async function saveAppConfig(event) {
     event.preventDefault()
-    const key = appConfigKey?.value
-    const entry = key ? findConfigEntry(key) : null
-    if (!key || !entry) return
+    const entry = configEntry
+    if (!entry || appConfigSave.disabled) return
+    const key = entry.key
+    const display = {
+      overview: appConfigOverview.checked,
+      menu: appConfigMenu.checked,
+      showIcon: appConfigShowIcon.checked,
+      metrics: [...appConfigMetrics.querySelectorAll('input:checked')].map(input => input.dataset.configMetric),
+    }
+    appConfigError.hidden = true
+    appConfigSave.disabled = true
+    appConfigForm.inert = true
     try {
-      if (pendingIconData && pendingIconMime) {
-        const data = await api('api/ui/app-icon', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, mime: pendingIconMime, data: pendingIconData }) })
-        if (data?.preferences) state.preferences = { ...defaultPreferences(), ...data.preferences }
-        pendingIconData = null; pendingIconMime = ''
+      if (pendingIcon) {
+        const path = pendingIcon.reset ? 'api/ui/app-icon/reset' : 'api/ui/app-icon'
+        const data = await api(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ key, ...pendingIcon, display }),
+        })
+        applyPreferences(data.preferences)
+      } else {
+        const apps = { ...state.preferences.apps }
+        apps[key] = { ...apps[key], ...display }
+        if (!await savePreferences({ ...state.preferences, apps }, { notify: false, errorTarget: appConfigError })) return
       }
-      const prev = state.preferences.apps?.[key] || {}
-      const metrics = appConfigMetrics ? [...appConfigMetrics.querySelectorAll('input[data-config-metric]:checked')].map(input => input.dataset.configMetric) : []
-      const nextApps = {
-        ...state.preferences.apps,
-        [key]: {
-          ...prev,
-          category: appConfigCategory?.value || entry.baseCategory,
-          cardStyle: appConfigCardStyle?.value || 'auto',
-          overview: appConfigOverview?.checked !== false,
-          menu: appConfigMenu?.checked === true,
-          showIcon: appConfigShowIcon?.checked !== false,
-          metrics,
-        },
-      }
-      await savePreferences({ ...state.preferences, apps: nextApps })
       closeDialog(appConfigDialog)
       showToast(`已保存「${entry.name}」配置`)
     } catch (error) {
-      if (appConfigError) { appConfigError.textContent = error.message || '保存配置失败'; appConfigError.hidden = false }
+      appConfigError.textContent = error.message || '保存配置失败'
+      appConfigError.hidden = false
+    } finally {
+      appConfigSave.disabled = false
+      appConfigForm.inert = false
     }
   }
   function readIconFile(file) {
@@ -2761,18 +2649,35 @@ export function createAppsController({
   for (const button of document.querySelectorAll('[data-close-app-config]')) button.addEventListener('click', () => closeDialog(appConfigDialog))
   appConfigForm?.addEventListener('submit', event => { void saveAppConfig(event) })
   appConfigIconUpload?.addEventListener('click', () => appConfigIconFile?.click())
+  appConfigDialog?.addEventListener('cancel', event => {
+    if (appConfigForm.inert) event.preventDefault()
+  })
+  appConfigOverview?.addEventListener('change', () => {
+    appConfigMetrics.closest('fieldset').hidden = !appConfigOverview.checked
+  })
+  appConfigShowIcon?.addEventListener('change', renderAppConfigPreview)
   appConfigIconFile?.addEventListener('change', async () => {
     const file = appConfigIconFile.files?.[0]
     if (!file) return
+    const entry = configEntry
+    appConfigSave.disabled = true
     try {
       const data = await readIconFile(file)
-      pendingIconData = data; pendingIconMime = file.type
-      renderAppConfigPreview(`data:${file.type};base64,${data}`, '')
+      if (entry !== configEntry || appConfigIconFile.files?.[0] !== file) return
+      pendingIcon = { mime: file.type, data }
+      appConfigShowIcon.checked = true
+      appConfigError.hidden = true
+      renderAppConfigPreview()
     } catch (error) {
-      if (appConfigError) { appConfigError.textContent = error.message; appConfigError.hidden = false }
+      if (entry === configEntry) {
+        appConfigError.textContent = error.message
+        appConfigError.hidden = false
+      }
+    } finally {
+      if (entry === configEntry) appConfigSave.disabled = false
     }
   })
-  appConfigIconReset?.addEventListener('click', () => { void resetAppConfigIcon() })
+  appConfigIconReset?.addEventListener('click', resetAppConfigIcon)
   appsOverviewConfigButton?.addEventListener('click', openOverviewConfigDialog)
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value
@@ -2813,32 +2718,27 @@ export function createAppsController({
   for (const button of document.querySelectorAll('[data-close-overview-config]')) {
     button.addEventListener('click', () => closeDialog(overviewConfigDialog))
   }
+  for (const button of document.querySelectorAll('[data-config-location]')) {
+    button.addEventListener('click', () => {
+      showConfigLocation(button.dataset.configLocation)
+      overviewConfigApps.scrollTop = 0
+    })
+  }
   overviewConfigApps?.addEventListener('click', event => {
-    const menuMove = event.target.closest('button[data-config-menu-move]')
-    if (menuMove) {
-      const row = menuMove.closest('.overview-config-row')
-      const sibling = menuMove.dataset.configMenuMove === 'up' ? row?.previousElementSibling : row?.nextElementSibling
-      if (row && sibling) {
-        const a = row.dataset.menuOrder
-        row.dataset.menuOrder = sibling.dataset.menuOrder
-        sibling.dataset.menuOrder = a
-        showToast('菜单顺序已调整，保存后生效')
-      }
-      return
-    }
     const move = event.target.closest('button[data-config-move]')
     if (!move) return
     const row = move.closest('.overview-config-row')
-    if (!row) return
-    if (move.dataset.configMove === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling)
-    else if (move.dataset.configMove === 'down' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row)
-    renderOverviewConfig()
+    const list = row.parentNode
+    if (move.dataset.configMove === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling)
+    else if (move.dataset.configMove === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row)
+    updateMoveButtons(list)
+    if (move.disabled) row.querySelector('input').focus()
+    else move.focus()
   })
-  overviewConfigForm?.addEventListener('submit', event => {
+  overviewConfigForm?.addEventListener('submit', async event => {
     event.preventDefault()
-    const next = readOverviewConfigForm()
-    closeDialog(overviewConfigDialog)
-    void savePreferences(next)
+    const errorTarget = document.querySelector('#overview-config-error')
+    if (await savePreferences(readOverviewConfigForm(), { errorTarget })) closeDialog(overviewConfigDialog)
   })
   actionConfirm?.addEventListener('click', async () => {
     const action = state.confirmAction
@@ -2943,6 +2843,7 @@ export function createAppsController({
       void checkUpdate({ force: false, silent: true })
     },
     overviewModel,
+    launcherIcon,
     openOverviewEntry,
     loadPreferences,
     savePreferences,

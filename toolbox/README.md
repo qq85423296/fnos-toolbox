@@ -32,7 +32,7 @@
 - **Git 仓库地址**：公开 `https://github.com/<owner>/<repo>` 或 `https://gitee.com/<owner>/<repo>`（可用 `tree/<branch>/<dir>`）；默认 `toolbox/` 目录，禁止 HTTP、内网地址、凭据 URL 与未知主机。
 - **必填二级分类**：`app.json`、外部 FPK `release.json`、`index.json` 条目必须包含 `category`，取值 `ai / tools / media / music / system / download / life / games / other`；缺失或非法会被拒绝。
 - **签名与结构**：`source.json`（Ed25519 公钥、sourceId、mirrors）、`index.json + .sig`（sequence 只增）、`releases/<appId>/<version>/release.json + .sig`，制品仅允许白名单文件/外部 FPK；索引、release 与制品摘要全部校验。
-- **通用界面能力由工具箱提供**：安装后应用列表提供单应用“配置”按钮，可设置飞牛桌面/导航显示、左侧菜单显示、图标展示、自定义图标（PNG/JPEG/WebP ≤256KB）、快捷指标、卡片样式与二级分类覆盖；应用只需提供 `category`、名称/图标与合法包，不需要自行实现桌面/菜单逻辑。
+- **界面设置**由工具箱提供。开发者声明分类、名称和图标。用户可设置工具箱首页和左侧菜单的显示与排序、首页快捷指标或自定义图标（PNG/JPEG/WebP，最大 256 KB）。应用列表独立切换卡片、列表和紧凑视图。飞牛系统桌面图标由飞牛管理。
 - **声明式限制**：仅 `app.json / view.json / LICENSE / icon.png`；后台固定关闭；只读能力白名单 `metrics.memory.read / metrics.cpu.read / metrics.storage.read / metrics.network.read`。
 - **外部 FPK**：必须声明 `appname/displayName/kind/privilege/artifacts`，与包内 manifest 一致；禁止发布 `fn-port-relay`；由飞牛应用中心安装。
 - **安全/合规**：首次来源指纹 TOFU 确认；指纹变化必须重新预览确认；不得提权、绕过管理员确认、冒用发布者或携带脚本/远程资源；违反规则来源会被移除或暂停。

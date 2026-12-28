@@ -1,7 +1,7 @@
-import { initNetdiag } from './tools/netdiag.js?v=5.2.1'
-import { initMonitor } from './tools/monitor.js?v=5.2.1'
-import { initStorage } from './tools/storage.js?v=5.2.1'
-import { createAppsController } from './apps.js?v=5.2.1'
+import { initNetdiag } from './tools/netdiag.js?v=5.3.1'
+import { initMonitor } from './tools/monitor.js?v=5.3.1'
+import { initStorage } from './tools/storage.js?v=5.3.1'
+import { createAppsController } from './apps.js?v=5.3.1'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',
@@ -89,7 +89,7 @@ const TOOL_IDS = Object.freeze(['mappings', 'scan', 'netdiag', 'monitor', 'stora
 const NETWORK_TOOL_IDS = Object.freeze(['mappings', 'scan', 'netdiag'])
 const SYSTEM_TOOL_IDS = Object.freeze(['monitor', 'storage'])
 const VIEW_TITLES = {
-  home: '概览',
+  home: '首页',
   apps: '应用列表',
   mappings: '端口映射',
   scan: '端口扫描',
@@ -165,7 +165,6 @@ function updateToolVisibility() {
   for (const element of document.querySelectorAll('[data-tool-group="network"]')) element.hidden = !visibleNetwork
   const visibleSystem = SYSTEM_TOOL_IDS.some(id => enabled.has(id))
   for (const element of document.querySelectorAll('[data-tool-group="monitor"]')) element.hidden = !visibleSystem
-  if (homeToolsEmpty) homeToolsEmpty.hidden = settings.enabledTools.length !== 0
 }
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -392,9 +391,12 @@ async function loadPorts() {
   }
 }
 const NAV_GROUPS = [['ai', 'AI'], ['tools', '工具'], ['media', '影视'], ['music', '音乐'], ['system', '系统'], ['download', '下载'], ['life', '生活'], ['games', '游戏'], ['other', '其他']]
-let navQuery = ''
+const navSearch = document.querySelector('#nav-search')
+const navTiles = document.querySelector('#nav-groups')
+const navFilters = document.querySelector('#nav-filters')
+let navCategory = 'all'
+let navEntries = new Map()
 let overviewMetricCache = { monitor: null, storage: null, netdiag: null, updatedAt: 0, loading: false }
-let navClockTimer = null
 
 function metricValue(entry, metric) {
   if (metric === 'cpu') {
@@ -417,7 +419,7 @@ function metricValue(entry, metric) {
   if (metric === 'netdiag') return netdiagTool?.summary?.().text || overviewMetricCache.netdiag || '尚未体检'
   if (metric === 'version') return entry.version ? `v${entry.version}` : '—'
   if (metric === 'status') {
-    if (entry.kind === 'external') return entry.ext?.status === 'running' ? '运行中' : (entry.ext?.status ? '已安装' : '—')
+    if (entry.ext) return entry.ext.status === 'running' ? '运行中' : (entry.ext?.status ? '已安装' : '—')
     return entry.app?.installed ? '已安装' : '—'
   }
   return '—'
@@ -432,103 +434,91 @@ function updateNavClock() {
   if (clock) clock.textContent = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now)
   if (date) date.textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(now)
 }
+function updateNavFilters(model) {
+  const categories = new Set(model.map(entry => entry.category))
+  const visible = model.length > 8 && categories.size > 1
+  if (!visible || !categories.has(navCategory)) navCategory = 'all'
+  navFilters.hidden = !visible
+  if (!visible) return
+  const options = [['all', '全部'], ...NAV_GROUPS.filter(([key]) => categories.has(key))]
+  const keys = options.map(([key]) => key).join(',')
+  if (navFilters.dataset.keys !== keys) {
+    navFilters.dataset.keys = keys
+    navFilters.replaceChildren(...options.map(([key, label]) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.category = key
+      button.textContent = label
+      return button
+    }))
+  }
+  for (const button of navFilters.children) button.setAttribute('aria-pressed', String(button.dataset.category === navCategory))
+}
+
+function createNavTile(entry) {
+  const tile = document.createElement('button')
+  tile.type = 'button'
+  tile.className = 'nav-tile'
+  tile.dataset.navKey = entry.key
+  tile.title = entry.name
+  const name = document.createElement('span')
+  name.className = 'nav-tile-name'
+  name.textContent = entry.name
+  tile.append(appsController.launcherIcon(entry), name)
+  for (const metric of entry.metrics) {
+    const row = document.createElement('span')
+    row.className = 'nav-tile-metric'
+    row.dataset.metric = metric
+    tile.append(row)
+  }
+  return tile
+}
+function updateTileMetrics() {
+  for (const row of navTiles.querySelectorAll('[data-metric]')) {
+    const entry = navEntries.get(row.parentElement.dataset.navKey)
+    const metric = row.dataset.metric
+    const value = metricValue(entry, metric)
+    row.textContent = ['version', 'status'].includes(metric) ? value : `${metricLabel(metric)} ${value}`
+    row.title = row.textContent
+  }
+}
+
 function renderOverview() {
-  updateNavClock()
-  const container = document.querySelector('#nav-groups')
-  const empty = document.querySelector('#home-tools-empty')
-  if (!container) return
-  const model = appsController?.overviewModel?.() || []
-  const query = navQuery.trim().toLowerCase()
-  const entries = query
-    ? model.filter(entry => [entry.name, entry.summary, entry.categoryLabel, entry.version, entry.app?.id, entry.appName].filter(Boolean).join(' ').toLowerCase().includes(query))
-    : model
-  container.replaceChildren()
-  if (!entries.length) {
-    if (empty) {
-      empty.hidden = false
-      const title = empty.querySelector('h3')
-      if (title) title.textContent = query ? '没有匹配的应用' : '还没有可展示的应用'
-    }
-    return
-  }
-  if (empty) empty.hidden = true
-  const groups = new Map()
+  const model = appsController?.overviewModel() || []
+  const query = navSearch.value.trim().toLowerCase()
+  updateNavFilters(model)
+  document.querySelector('#nav-clear').hidden = !navSearch.value
+  const entries = model.filter(entry => {
+    if (navCategory !== 'all' && entry.category !== navCategory) return false
+    return !query || [entry.name, entry.summary, entry.categoryLabel, entry.version, entry.app?.id, entry.appName]
+      .filter(Boolean).join(' ').toLowerCase().includes(query)
+  })
+  // Keep focused buttons and loaded icons in place during periodic metric updates.
+  const previous = navEntries
+  navEntries = new Map(entries.map(entry => [entry.key, entry]))
+  let index = 0
   for (const entry of entries) {
-    const key = entry.category || 'other'
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(entry)
-  }
-  for (const [key, label] of NAV_GROUPS) {
-    const list = groups.get(key)
-    if (!list?.length) continue
-    const section = document.createElement('section')
-    section.className = 'nav-group'
-    section.dataset.category = key
-    const head = document.createElement('div')
-    head.className = 'nav-group-head'
-    const title = document.createElement('h3')
-    title.textContent = label
-    const count = document.createElement('span')
-    count.textContent = `${list.length} 个`
-    head.append(title, count)
-    const tiles = document.createElement('div')
-    tiles.className = 'nav-tiles'
-    for (const entry of list) {
-      const tile = document.createElement('button')
-      tile.type = 'button'
-      tile.className = `nav-tile${entry.cardStyle === 'compact' ? ' compact' : ''}`
-      tile.dataset.navKey = entry.key
-      tile.title = entry.summary || entry.name
-      if (entry.showIcon !== false && entry.iconUrl) {
-        const image = document.createElement('img')
-        image.className = 'nav-tile-icon'
-        image.src = entry.iconUrl
-        image.alt = ''
-        image.loading = 'lazy'
-        tile.append(image)
-      } else {
-        const icon = document.createElement('span')
-        icon.className = 'nav-tile-icon'
-        icon.textContent = entry.showIcon === false ? (entry.name || '?').slice(0, 1) : (entry.icon || (entry.name || '?').slice(0, 1))
-        tile.append(icon)
-      }
-      const main = document.createElement('span')
-      main.className = 'nav-tile-main'
-      const name = document.createElement('span')
-      name.className = 'nav-tile-name'
-      name.textContent = entry.name
-      const meta = document.createElement('span')
-      meta.className = 'nav-tile-meta'
-      meta.textContent = `${entry.categoryLabel}${entry.version ? ` · v${entry.version}` : ''}`
-      main.append(name, meta)
-      tile.append(main)
-      const badge = document.createElement('span')
-      badge.className = 'nav-tile-badge ok'
-      badge.textContent = entry.kind === 'external' ? (entry.ext?.docker ? 'Docker' : '飞牛应用') : '打开'
-      tile.append(badge)
-      if (entry.cardStyle === 'metric' || entry.cardStyle === 'auto') {
-        const metrics = (entry.metrics || []).slice(0, 3)
-        if (metrics.length) {
-          const wrap = document.createElement('span')
-          wrap.className = 'nav-tile-metrics'
-          for (const metric of metrics) {
-            const row = document.createElement('span')
-            row.className = 'nav-tile-metric'
-            const labelSpan = document.createElement('span')
-            labelSpan.textContent = metricLabel(metric)
-            const strong = document.createElement('strong')
-            strong.textContent = metricValue(entry, metric)
-            row.append(labelSpan, strong)
-            wrap.append(row)
-          }
-          tile.append(wrap)
-        }
-      }
-      tile.addEventListener('click', () => { void appsController?.openOverviewEntry?.(entry) })
-      tiles.append(tile)
+    const old = previous.get(entry.key)
+    const tile = navTiles.children[index]
+    if (tile?.dataset.navKey !== entry.key || !old || old.name !== entry.name || old.iconUrl !== entry.iconUrl ||
+        old.showIcon !== entry.showIcon || old.metrics.join() !== entry.metrics.join()) {
+      const next = createNavTile(entry)
+      if (tile) tile.replaceWith(next)
+      else navTiles.append(next)
     }
-    section.append(head, tiles)
-    container.append(section)
+    index++
+  }
+  while (navTiles.children.length > entries.length) navTiles.lastElementChild.remove()
+  updateTileMetrics()
+  homeToolsEmpty.hidden = entries.length > 0
+  if (!entries.length) {
+    const searching = Boolean(query)
+    homeToolsEmpty.querySelector('h3').textContent = searching ? '没有找到匹配的应用' : '首页还没有应用'
+    document.querySelector('#home-tools-empty-text').textContent = searching
+      ? '试试应用名称或分类。'
+      : storeReviewMode ? '当前没有可显示的工具。' : '在应用列表中安装应用，或开启已安装应用的首页入口。'
+    document.querySelector('#home-clear-search').hidden = !searching
+    document.querySelector('#home-tool-manage-button').hidden = searching || storeReviewMode
   }
 }
 async function refreshOverviewMetrics() {
@@ -536,15 +526,16 @@ async function refreshOverviewMetrics() {
   overviewMetricCache.loading = true
   try {
     const tasks = []
-    if (appsController?.isInstalled?.('fn.toolbox.monitor') && isToolEnabled('monitor')) {
+    const selected = new Set([...navEntries.values()].flatMap(entry => entry.metrics))
+    if (['cpu', 'memory', 'temp'].some(key => selected.has(key)) && appsController?.isInstalled?.('fn.toolbox.monitor') && isToolEnabled('monitor')) {
       tasks.push(api('api/monitor/overview').then(data => { overviewMetricCache.monitor = data }).catch(() => {}))
     }
-    if (appsController?.isInstalled?.('fn.toolbox.storage') && isToolEnabled('storage')) {
+    if (selected.has('storage') && appsController?.isInstalled?.('fn.toolbox.storage') && isToolEnabled('storage')) {
       tasks.push(api('api/storage/overview').then(data => { overviewMetricCache.storage = data }).catch(() => {}))
     }
     await Promise.all(tasks)
     overviewMetricCache.updatedAt = Date.now()
-    if (currentView === 'home') renderOverview()
+    if (currentView === 'home') updateTileMetrics()
   } finally {
     overviewMetricCache.loading = false
   }
@@ -1213,12 +1204,6 @@ function applyStoreReviewMode(enabled, { reloadOnChange = true } = {}) {
       ? '飞牛工具箱：面向飞牛 NAS 的常用工具集合，数据与配置保存在本机应用数据目录。'
       : '飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。'
   }
-  const emptyText = document.querySelector('#home-tools-empty-text')
-  if (emptyText) {
-    emptyText.textContent = next
-      ? '当前没有可显示的工具。'
-      : '前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。'
-  }
   if (next) {
     for (const id of ['source-dialog', 'update-dialog', 'app-action-dialog']) {
       const dialog = document.getElementById(id)
@@ -1233,6 +1218,7 @@ appsController = createAppsController({
   setView,
   getCurrentView: () => currentView,
   onAppsChanged: refreshAfterAppsChange,
+  onOverviewChanged: renderOverview,
   showToast,
 })
 async function loadVersion() {
@@ -1305,10 +1291,38 @@ function setupFeedback() {
 setupSidebarCollapse()
 const feedbackController = setupFeedback()
 updateNavClock()
-navClockTimer = setInterval(updateNavClock, 30000)
-document.querySelector('#nav-search')?.addEventListener('input', event => {
-  navQuery = event.target.value || ''
+setInterval(updateNavClock, 30000)
+navTiles.addEventListener('click', event => {
+  const entry = navEntries.get(event.target.closest('.nav-tile')?.dataset.navKey)
+  if (entry) void appsController.openOverviewEntry(entry)
+})
+navFilters.addEventListener('click', event => {
+  const button = event.target.closest('button[data-category]')
+  if (!button) return
+  navCategory = button.dataset.category
+  navSearch.value = ''
   renderOverview()
+  void refreshOverviewMetrics()
+})
+function clearNavSearch() {
+  navSearch.value = ''
+  renderOverview()
+  navSearch.focus()
+}
+document.querySelector('#nav-clear').addEventListener('click', clearNavSearch)
+document.querySelector('#home-clear-search').addEventListener('click', clearNavSearch)
+navSearch.addEventListener('input', () => {
+  navCategory = 'all'
+  renderOverview()
+})
+navSearch.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing && navSearch.value.trim()) navTiles.firstElementChild?.click()
+})
+document.addEventListener('keydown', event => {
+  if (currentView !== 'home' || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+  if (document.querySelector('dialog[open]') || event.target.closest('input, textarea, select, [contenteditable]')) return
+  event.preventDefault()
+  navSearch.focus()
 })
 
 void (async () => {

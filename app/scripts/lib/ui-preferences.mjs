@@ -2,9 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 export const APPS_VIEW_MODES = Object.freeze(['card', 'list', 'compact'])
-export const CARD_STYLES = Object.freeze(['auto', 'compact', 'metric'])
 export const METRIC_KEYS = Object.freeze(['cpu', 'memory', 'temp', 'mappings', 'scan', 'storage', 'netdiag', 'status', 'version'])
-export const UI_CATEGORIES = Object.freeze(['ai', 'tools', 'media', 'music', 'system', 'download', 'life', 'games', 'other'])
 const ICON_FILE_PATTERN = /^[a-f0-9]{32}\.(png|jpg|webp)$/
 const KEY_PATTERN = /^[A-Za-z0-9_.:-]{1,120}$/
 
@@ -44,17 +42,9 @@ export function validatePreferences(value) {
           next[field] = item[field]
         }
       }
-      if (item.category !== undefined) {
-        if (!UI_CATEGORIES.includes(item.category)) throw Object.assign(new Error('应用二级分类无效'), { status: 400, code: 'INVALID_PREFERENCES' })
-        next.category = item.category
-      }
       if (item.customIcon !== undefined) {
         if (typeof item.customIcon !== 'string' || !ICON_FILE_PATTERN.test(item.customIcon)) throw Object.assign(new Error('自定义图标文件名无效'), { status: 400, code: 'INVALID_PREFERENCES' })
         next.customIcon = item.customIcon
-      }
-      if (item.cardStyle !== undefined) {
-        if (!CARD_STYLES.includes(item.cardStyle)) throw Object.assign(new Error('卡片样式无效'), { status: 400, code: 'INVALID_PREFERENCES' })
-        next.cardStyle = item.cardStyle
       }
       if (item.metrics !== undefined) {
         if (!Array.isArray(item.metrics) || item.metrics.length > METRIC_KEYS.length) throw Object.assign(new Error('快捷指标配置无效'), { status: 400, code: 'INVALID_PREFERENCES' })

@@ -7,8 +7,8 @@
 | 项目主页 | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 远程应用源（目录） | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 更新元数据 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/latest.json |
-| 标准版 5.2.0 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.2.0-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.2.0-standard-x86.fpk |
-| 高级版 5.2.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.2.1-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.2.1-advanced-x86.fpk |
+| 标准版 5.3.0 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.3.0-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.3.0-standard-x86.fpk |
+| 高级版 5.3.1 包 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.3.1-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.3.1-advanced-x86.fpk |
 | 商城审核远程开关 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/store-mode.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/store-mode.json |
 
 ## 远程应用列表
@@ -39,13 +39,13 @@ GitHub raw/API 失败时，官方源可回退同源 Gitee 镜像；第三方源�
 
 `update/latest.json` 使用 `schemaVersion: 2`，包含：
 
-- `version`（当前发布最高版本，5.2.1）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
-- `editions.standard` / `editions.advanced`：各自的目标版本（5.2.0 / 5.2.1）、可用性与说明；
+- `version`（当前发布最高版本，5.3.1）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
+- `editions.standard` / `editions.advanced`：各自的目标版本（5.3.0 / 5.3.1）、可用性与说明；
 - `packages.x86`（标准版，`run-as=package`）与 `packages.root-x86`（高级版，`run-as=root`），每项含 `edition`、`version`、`platform`、`appname`、`privilege`、`url`、`gitee`、`size`、`sha256`。
 
 工具箱“在线检测更新”和 `/api/update/check` 按 GitHub → Gitee 顺序读取并校验该配置；`/api/update/prepare` 下载目标包后校验大小、SHA-256、FPK 内 manifest（应用标识/版本/架构）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记及标准版不含/高级版包含 `scanner-worker.mjs`，再暂存到应用数据目录 `updates/`。管理员确认后，前端调用同源飞牛应用中心接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。
 
-**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 5.2.0 → 高级 5.2.1）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。
+**同版本限制**：飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`；因此标准版切换高级版必须选择更高版本的目标包（当前标准 5.3.0 → 高级 5.3.1）。普通更新保持当前版本类型。当前构建为未签名本地调试包，应用中心按未验证提示处理，不能作为商店正式发布件。修改 `update/latest.json` 时使用 `scripts/build-update-metadata.mjs` 同步更新 `update/packages/` 并核对 SHA-256。
 
 ## 商城审核模式远程开关
 
@@ -58,7 +58,8 @@ GitHub raw/API 失败时，官方源可回退同源 Gitee 镜像；第三方源�
 - 上架审核模式最小权限：仅展示并允许网络诊断、系统监控两项内置应用；端口映射/端口扫描/存储空间默认不安装且在审核模式隐藏、接口返回 `403 STORE_REVIEW_MODE`；其他在线应用维持第三方/飞牛应用目录机制。
 
 
-## 5.0.1 二级分类与单应用配置
+## 二级分类与单应用配置
 
 - 远程索引条目、外部 FPK `release.json` 和声明式 `app.json` 均强制要求 `category`（`ai/tools/media/music/system/download/life/games/other`）。
-- 单应用配置通过 `/api/ui/preferences` 与 `/api/ui/app-icon` 管理，支持桌面/导航显示、菜单显示、图标显示、自定义图标、快捷指标、卡片样式与分类覆盖；用户自装飞牛应用中心应用同样支持。
+- 用户可在工具箱中分别设置首页和左侧菜单的入口、顺序、快捷指标和自定义图标。飞牛系统桌面图标由系统管理。
+- 分类来自开发者声明。卡片、列表和紧凑三种视图只在应用列表中切换。接口及字段详见 [应用规范](APP_SPEC_V1.md#92-通用界面能力由工具箱统一提供)。

@@ -42,7 +42,7 @@ const UI_PREFERENCES_FILE = process.env.PORT_RELAY_UI_PREFERENCES || path.join(S
 const UI_ICONS_DIR = process.env.PORT_RELAY_UI_ICONS || path.join(SCAN_DIR, 'ui_icons')
 const UI_ICON_MAX_BYTES = 256 * 1024
 const UI_ICON_MIME = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })
-const APP_VERSION = process.env.TRIM_APPVER || '5.2.1'
+const APP_VERSION = process.env.TRIM_APPVER || '5.3.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -192,7 +192,14 @@ function portDto(item, req, context = lanAddressContext({ req })) {
   }
 }
 
-async function bodyJson(req) {
+function validateIconDisplay(key, display) {
+  if (display === undefined) return {}
+  const item = validatePreferences({ apps: { [key]: display } }).apps[key] || {}
+  return Object.fromEntries(['overview', 'menu', 'showIcon', 'metrics']
+    .filter(field => Object.hasOwn(item, field)).map(field => [field, item[field]]))
+}
+
+async function bodyJson(req, maxBytes = 32 * 1024) {
   if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
     const error = new Error('请求必须使用 JSON')
     error.status = 415
@@ -201,7 +208,7 @@ async function bodyJson(req) {
   let text = ''
   for await (const chunk of req) {
     text += chunk
-    if (Buffer.byteLength(text) > 32 * 1024) {
+    if (Buffer.byteLength(text) > maxBytes) {
       const error = new Error('请求体过大')
       error.status = 413
       throw error
@@ -767,7 +774,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/ui/app-icon' && req.method === 'POST') {
       if (!mutationAllowed(req, res)) return
-      const body = await bodyJson(req)
+      // Allow a base64-encoded icon plus the single app's display preferences.
+      const body = await bodyJson(req, 4 * Math.ceil(UI_ICON_MAX_BYTES / 3) + 4096)
       const key = String(body.key || '')
       if (!/^[A-Za-z0-9_.:-]{1,120}$/.test(key)) {
         json(res, 400, { error: '应用配置键无效。', code: 'INVALID_ICON_KEY' })
@@ -800,6 +808,7 @@ const server = http.createServer(async (req, res) => {
         json(res, 415, { error: '图标文件内容与类型不一致。', code: 'INVALID_ICON_TYPE' })
         return
       }
+      const display = validateIconDisplay(key, body.display)
       await mkdir(UI_ICONS_DIR, { recursive: true, mode: 0o700 })
       const filename = `${createHash('sha256').update(data).digest('hex').slice(0, 32)}.${ext}`
       await writeFile(path.join(UI_ICONS_DIR, filename), data, { mode: 0o600 })
@@ -809,7 +818,7 @@ const server = http.createServer(async (req, res) => {
         ...uiPreferences,
         apps: {
           ...uiPreferences.apps,
-          [key]: { ...prev, customIcon: filename, showIcon: true },
+          [key]: { ...prev, showIcon: true, ...display, customIcon: filename },
         },
       }
       uiPreferences = await saveUiPreferences(UI_PREFERENCES_FILE, next)
@@ -828,16 +837,16 @@ const server = http.createServer(async (req, res) => {
         json(res, 400, { error: '应用配置键无效。', code: 'INVALID_ICON_KEY' })
         return
       }
+      const display = validateIconDisplay(key, body.display)
       const prev = uiPreferences.apps[key]
-      if (prev?.customIcon) {
-        const filename = prev.customIcon
-        const { customIcon: _drop, ...rest } = prev
+      if (prev?.customIcon || body.display) {
+        const { customIcon: filename, ...rest } = { ...prev, ...display }
         const apps = { ...uiPreferences.apps }
         if (Object.keys(rest).length) apps[key] = rest
         else delete apps[key]
         uiPreferences = await saveUiPreferences(UI_PREFERENCES_FILE, { ...uiPreferences, apps })
         const stillUsed = Object.values(uiPreferences.apps).some(item => item.customIcon === filename)
-        if (!stillUsed) await unlink(path.join(UI_ICONS_DIR, filename)).catch(() => {})
+        if (filename && !stillUsed) await unlink(path.join(UI_ICONS_DIR, filename)).catch(() => {})
       }
       json(res, 200, { ok: true, preferences: uiPreferences })
       return

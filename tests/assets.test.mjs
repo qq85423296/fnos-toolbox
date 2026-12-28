@@ -57,6 +57,7 @@ test('静态资源 MIME、缓存和 CSP 符合预期', () => {
   assert.equal(staticMime('unknown.bin'), 'application/octet-stream')
   assert.equal(staticCacheControl('index.html'), 'no-cache')
   assert.equal(staticCacheControl('app.js'), 'no-cache')
+  assert.equal(staticCacheControl('apps.js'), 'no-cache')
   assert.equal(staticCacheControl('style.css'), 'no-cache')
   assert.equal(staticCacheControl('vendor/trimapp.js'), 'public, max-age=3600')
   assert.match(STATIC_CSP, /default-src 'self'/)

@@ -181,6 +181,8 @@ test('来源预览、添加、安装声明应用、动作执行与卸载清理',
   assert.ok(remote)
   assert.equal(remote.installed, false)
   assert.equal(remote.source.kind, 'github')
+  assert.equal(remote.category, 'system')
+  assert.equal(remote.menu.category, remote.category)
   await assert.rejects(
     manager.install('org.example.memory', {}),
     error => error.code === 'PERMISSIONS_REVIEW_REQUIRED' && error.details?.permissions?.[0]?.capability === 'metrics.memory.read',

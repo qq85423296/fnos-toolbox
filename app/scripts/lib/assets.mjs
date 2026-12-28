@@ -52,7 +52,7 @@ export function staticMime(name) {
 }
 
 export function staticCacheControl(name) {
-  if (['index.html', 'app.js', 'style.css'].includes(name)) return 'no-cache'
+  if (['index.html', 'app.js', 'apps.js', 'style.css'].includes(name)) return 'no-cache'
   if (typeof name === 'string' && name.startsWith('tools/')) return 'no-cache'
   return 'public, max-age=3600'
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>飞牛工具箱</title>
-  <link rel="stylesheet" href="style.css?v=5.2.1">
+  <link rel="stylesheet" href="style.css?v=5.3.1">
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <nav class="side-nav" aria-label="主导航">
         <button class="side-item active" data-view="home" type="button">
           <span class="side-icon">◉</span>
-          <span>概览</span>
+          <span>首页</span>
         </button>
         <span class="side-nav-label">我的应用</span>
         <div id="my-apps-nav" class="side-apps" role="group" aria-label="我的应用"></div>
@@ -33,7 +33,7 @@
         <button class="side-item" data-view="settings" type="button"><span class="side-icon">⚙</span><span>全局设置</span></button>
         <div class="sidebar-update-box">
           <div class="sidebar-version-row">
-            <span class="side-version" id="sidebar-version">v5.2.1</span>
+            <span class="side-version" id="sidebar-version">v5.3.1</span>
             <button id="footer-update-check" class="sidebar-update-button" type="button">在线检测更新</button>
           </div>
           <button id="footer-update-status" class="sidebar-update-status" type="button">尚未检查更新</button>
@@ -55,17 +55,42 @@
       <main class="content">
         <section id="view-home" class="view active" aria-label="应用导航">
           <div class="nav-page">
+            <svg class="nav-landscape" viewBox="0 0 1440 390" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="nav-water" x2="0" y2="1">
+                  <stop stop-color="#e1eff8"/><stop offset="1" stop-color="#9fc7e2"/>
+                </linearGradient>
+                <linearGradient id="nav-hills" x2="0" y2="1">
+                  <stop stop-color="#91b9de"/><stop offset="1" stop-color="#cee4f1"/>
+                </linearGradient>
+              </defs>
+              <path fill="#fff" opacity=".45" d="M0 98Q132 80 240 103T620 130Q329 145 0 118M1440 43Q1240 27 1098 68L1440 52"/>
+              <path fill="#dae7f3" d="M0 130 170 165 278 151 403 175 535 152 610 171 720 177 835 168 931 149 1024 158 1150 125 1247 136 1440 80V230H0Z"/>
+              <path fill="#c6ddee" d="m0 91 65 28 65 8 110 31 116 6 79 23 157-5 93 18 87-9 65 4 98-23 96 1 108-23 60 2 119-36 61-1 61-9V233H0Z"/>
+              <path fill="url(#nav-hills)" d="M0 114Q91 139 154 166L325 190 480 196 588 221H0M1440 108 1329 139 1259 146 1103 187 990 195 811 223H1440"/>
+              <path fill="url(#nav-water)" d="M0 217H1440V390H0Z"/>
+              <path fill="#fff" opacity=".63" d="m342 230 890-7-304 8zm269 11 479-2-262 5zm124 15 269-2-162 6zm-586 26 570-7-186 6zm547 14 282-5-160 6z"/>
+              <path fill="#89b4d5" d="M0 172 90 191 223 207 264 220 470 231 0 239M1440 174 1330 185 1211 214 1084 234 1440 230"/>
+              <path fill="#669ac4" d="M0 211Q137 231 210 257T520 324L0 342M1440 193 1374 221 1290 233 1238 258 1049 275 1440 281"/>
+              <path fill="#487caa" d="M0 259Q80 259 176 302T513 359L780 390H0M1440 249Q1310 265 1228 313T883 390H1440"/>
+              <path fill="#2f5c85" d="M0 307 218 363 387 390H0M1440 291 1361 328 1214 363 1130 390H1440"/>
+            </svg>
             <div class="nav-hero">
               <div class="nav-hero-top"><span id="nav-clock" class="nav-clock"></span><span id="nav-date" class="nav-date"></span></div>
-              <p class="nav-sub">快速打开已安装应用与常用工具</p>
-              <div class="nav-search-wrap"><input id="nav-search" class="nav-search" type="search" placeholder="搜索应用、工具…" aria-label="搜索应用导航" autocomplete="off"></div>
+              <div class="nav-search-wrap" role="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+                <input id="nav-search" class="nav-search" type="search" placeholder="搜索首页应用" aria-label="搜索首页应用" aria-keyshortcuts="/" autocomplete="off">
+                <kbd aria-hidden="true">/</kbd>
+                <button id="nav-clear" type="button" aria-label="清空搜索" hidden>×</button>
+              </div>
             </div>
-            <div id="nav-groups" class="nav-groups"></div>
-            <div id="home-tools-empty" class="empty home-tools-empty" hidden>
-              <div class="empty-icon">⚙</div>
-              <h3>还没有可展示的应用</h3>
-              <p id="home-tools-empty-text">前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。</p>
+            <div id="nav-filters" class="nav-filters" role="group" aria-label="按分类筛选" hidden></div>
+            <div id="nav-groups" class="nav-tiles"></div>
+            <div id="home-tools-empty" class="home-tools-empty" hidden>
+              <h3 role="status">首页还没有应用</h3>
+              <p id="home-tools-empty-text">在应用列表中安装应用，或开启已安装应用的首页入口。</p>
               <button id="home-tool-manage-button" class="button primary" data-view="apps" type="button">前往应用列表</button>
+              <button id="home-clear-search" class="button secondary" type="button" hidden>清空搜索</button>
             </div>
           </div>
         </section>
@@ -398,7 +423,7 @@
             <div class="heading-actions">
               <button id="apps-install-fpk" class="button secondary" type="button">＋ 安装本地 FPK</button>
               <input id="apps-fpk-file" type="file" accept=".fpk" hidden>
-              <button id="apps-overview-config" class="button secondary" type="button">导航设置</button>
+              <button id="apps-overview-config" class="button secondary" type="button">首页与菜单</button>
               <button id="apps-refresh" class="button secondary" type="button">刷新目录</button>
               <button id="apps-config" class="button primary" type="button">配置</button>
             </div>
@@ -480,7 +505,7 @@
             <h3>关于与版本</h3>
             <p id="about-description">飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。</p>
             <dl class="about-list">
-              <div><dt>应用版本</dt><dd id="about-version">v5.2.1</dd></div>
+              <div><dt>应用版本</dt><dd id="about-version">v5.3.1</dd></div>
               <div id="about-channel-row"><dt>分发渠道</dt><dd id="about-channel">开发版</dd></div>
               <div id="about-update-row"><dt>在线更新</dt><dd id="about-update-status">尚未检查更新</dd></div>
               <div><dt>版本类型</dt><dd id="about-edition">高级版 / 本地开发构建</dd></div>
@@ -593,7 +618,7 @@
           <p><strong>目录结构：</strong><code>toolbox/source.json</code>（来源 ID、名称、Ed25519 公钥、可选 mirrors）；<code>toolbox/index.json</code> + <code>toolbox/index.json.sig</code>（分离签名目录，sequence 只增不回退）；<code>toolbox/releases/&lt;appId&gt;/&lt;version&gt;/release.json</code> + <code>.sig</code> + 声明式 <code>app.zip</code> 或外部 FPK <code>*.fpk</code>。</p>
           <p><strong>签名与命名：</strong>应用 ID 必须位于 publisherId 命名空间（<code>publisherId.*</code>），版本使用 SemVer，发布渠道为 stable/beta；索引、release.json、制品摘要与来源指纹全部校验；首次添加需管理员确认指纹，之后指纹变化必须重新预览确认。</p>
           <p><strong>二级分类（必填）：</strong>声明式应用 <code>app.json</code>、外部 FPK <code>release.json</code> 与目录 <code>index.json</code> 条目都必须声明 <code>category</code>，取值仅限 <code>ai / tools / media / music / system / download / life / games / other</code>；缺失或非法分类将被拒绝导入/签名。</p>
-          <p><strong>通用界面能力：</strong>第三方应用（声明式与外部 FPK）安装后可被工具箱统一收录管理：应用列表单独配置按钮支持设置桌面/导航图标是否展示、左侧菜单是否展示、自定义图标（PNG/JPEG/WebP，最大 256KB）、快捷指标卡片与排序、用户自定义二级分类；应用包本身声明 <code>category</code>、图标（<code>menu.icon=icon.png</code> 或外部应用中心图标）与展示名称即可，无需自行实现桌面/菜单逻辑。</p>
+          <p><strong>通用界面能力</strong>　开发者声明分类、名称与图标。用户可以在工具箱中独立设置首页和左侧菜单的入口、顺序、快捷指标及自定义图标（PNG/JPEG/WebP，最大 256 KB）。卡片、列表和紧凑视图只用于应用列表。飞牛系统桌面的入口由飞牛管理。</p>
           <p><strong>声明式应用：</strong>仅允许 <code>app.json / view.json / LICENSE / icon.png</code>，后台固定关闭，视图仅使用壳提供的只读能力（内存/CPU/容量/网络聚合等），禁止 HTML、脚本、表达式、远程资源与任意 URL。</p>
           <p><strong>外部 FPK：</strong>必须声明 appname/displayName/kind(native|docker)/privilege(root|package) 与制品大小/SHA-256，包内 manifest/类型/权限必须一致；禁止发布 <code>fn-port-relay</code> 自身；实际安装由飞牛应用中心完成，工具箱不绕过平台签名/权限确认。</p>
           <p><strong>禁止事项：</strong>不得冒用其他来源身份或接管同名应用、不得包含恶意脚本/提权逻辑、不得绕过管理员确认；违规来源会被移除，已安装声明式应用保留但冻结更新。详细规范见仓库 <code>docs/APP_SPEC_V1.md</code> 与 <code>toolbox/README.md</code>。</p>
@@ -604,40 +629,46 @@
   <dialog id="app-config-dialog" class="app-config-dialog" aria-labelledby="app-config-title">
     <form id="app-config-form">
       <div class="dialog-heading"><h2 id="app-config-title">应用配置</h2><button class="icon-button" data-close-app-config aria-label="关闭" type="button">×</button></div>
-      <p id="app-config-meta" class="form-note"></p>
-      <input id="app-config-key" type="hidden">
-      <div class="app-config-grid">
-        <label>二级分类
-          <select id="app-config-category">
-            <option value="ai">AI</option><option value="tools">工具</option><option value="media">影视</option><option value="music">音乐</option>
-            <option value="system">系统</option><option value="download">下载</option><option value="life">生活</option>
-            <option value="games">游戏</option><option value="other">其他</option>
-          </select>
-        </label>
-        <label>卡片样式
-          <select id="app-config-card-style">
-            <option value="auto">自动</option><option value="metric">指标卡</option><option value="compact">紧凑</option>
-          </select>
-        </label>
-      </div>
-      <div class="app-config-toggles">
-        <label><input id="app-config-overview" type="checkbox"> 飞牛桌面/导航显示图标</label>
-        <label><input id="app-config-menu" type="checkbox"> 左侧菜单显示</label>
-        <label><input id="app-config-show-icon" type="checkbox"> 图标展示（关闭后显示文字占位）</label>
-      </div>
-      <section class="app-config-icon-section">
-        <div class="app-config-icon-preview"><img id="app-config-icon-preview" alt="" hidden><span id="app-config-icon-fallback">◈</span></div>
-        <div class="app-config-icon-actions">
-          <strong>自定义图标</strong>
-          <p class="form-note">支持 PNG / JPEG / WebP，最大 256KB；仅保存在本机应用数据目录，不影响应用原始包。</p>
-          <div class="heading-actions">
-            <input id="app-config-icon-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-            <button id="app-config-icon-upload" class="button secondary" type="button">选择图片</button>
-            <button id="app-config-icon-reset" class="button secondary" type="button">恢复默认图标</button>
+      <div class="app-config-body">
+        <section class="app-config-identity" aria-label="工具箱图标">
+          <div id="app-config-icon-preview" aria-hidden="true"></div>
+          <div class="app-config-details">
+            <h3 id="app-config-name"></h3>
+            <p id="app-config-meta"></p>
           </div>
+          <div class="app-config-icon-actions">
+            <input id="app-config-icon-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button id="app-config-icon-upload" class="button secondary" type="button" aria-describedby="app-icon-hint">更换图标</button>
+            <button id="app-config-icon-reset" type="button">恢复默认</button>
+          </div>
+          <p id="app-icon-hint">仅用于工具箱。PNG、JPEG 或 WebP，最大 256 KB。</p>
+        </section>
+        <section class="app-config-locations" aria-label="显示位置">
+          <label class="app-config-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+            <span>工具箱首页<small>在首页显示快捷入口</small></span>
+            <input id="app-config-overview" type="checkbox" role="switch">
+          </label>
+          <label class="app-config-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6.5 9h.1m-.1 4h.1"/></svg>
+            <span>左侧菜单<small>在“我的应用”中显示</small></span>
+            <input id="app-config-menu" type="checkbox" role="switch">
+          </label>
+          <label class="app-config-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/></svg>
+            <span>使用应用图标<small>关闭后用应用名称的首字代替</small></span>
+            <input id="app-config-show-icon" type="checkbox" role="switch">
+          </label>
+        </section>
+        <fieldset class="app-config-metrics">
+          <legend>首页快捷指标 <span>可多选</span></legend>
+          <div id="app-config-metrics"></div>
+        </fieldset>
+        <div class="app-config-desktop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8m-4-4v4"/></svg>
+          <div><strong>飞牛系统桌面</strong><p id="app-config-desktop-note"></p></div>
         </div>
-      </section>
-      <fieldset class="app-config-metrics"><legend>快捷指标卡片</legend><div id="app-config-metrics"></div></fieldset>
+      </div>
       <div id="app-config-error" class="alert error" role="alert" hidden></div>
       <div class="dialog-actions">
         <button class="button secondary" data-close-app-config type="button">取消</button>
@@ -647,9 +678,14 @@
   </dialog>
   <dialog id="overview-config-dialog" class="overview-config-dialog" aria-labelledby="overview-config-title">
     <form id="overview-config-form">
-      <div class="dialog-heading"><h2 id="overview-config-title">导航与卡片设置</h2><button class="icon-button" data-close-overview-config aria-label="关闭" type="button">×</button></div>
-      <p class="form-note">自定义概览导航与左侧菜单的显示、顺序和快捷指标卡片；设置保存在本机并立即生效。</p>
-      <div id="overview-config-apps" class="overview-config-list"></div>
+      <div class="dialog-heading"><h2 id="overview-config-title">首页与菜单设置</h2><button class="icon-button" data-close-overview-config aria-label="关闭" type="button">×</button></div>
+      <p class="form-note">分别设置工具箱首页和左侧菜单的显示顺序，保存后生效。</p>
+      <div class="overview-config-switch" role="group" aria-label="选择排序位置">
+        <button type="button" data-config-location="overview" aria-pressed="true">工具箱首页</button>
+        <button type="button" data-config-location="menu" aria-pressed="false">左侧菜单</button>
+      </div>
+      <div id="overview-config-apps"></div>
+      <div id="overview-config-error" class="alert error" role="alert" hidden></div>
       <div class="dialog-actions">
         <button class="button secondary" data-close-overview-config type="button">取消</button>
         <button class="button primary" type="submit">保存设置</button>
@@ -679,7 +715,7 @@
   </div>
   <div id="feedback-widget" class="feedback-widget">
     <button id="feedback-dismiss" class="feedback-dismiss" type="button" aria-label="关闭问题反馈按钮" title="关闭">×</button>
-    <button id="feedback-open" class="feedback-fab" type="button" title="问题反馈"><span class="feedback-icon">?</span><span>问题反馈</span></button>
+    <button id="feedback-open" aria-label="问题反馈" class="feedback-fab" type="button" title="问题反馈"><span class="feedback-icon">?</span><span>问题反馈</span></button>
   </div>
   <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-dialog-title">
     <div class="dialog-heading"><h2 id="feedback-dialog-title">问题反馈</h2><button class="icon-button" data-close-feedback aria-label="关闭" type="button">×</button></div>
@@ -690,6 +726,6 @@
     </div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=5.2.1" type="module"></script>
+  <script src="app.js?v=5.3.1" type="module"></script>
 </body>
 </html>
