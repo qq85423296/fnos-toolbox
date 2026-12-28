@@ -1,5 +1,15 @@
 # 更新日志
 
+## 3.3.1 — 2026-12-28
+
+- 新增 Gitee 远程控制的商城审核模式：`update/store-mode.json` 的 `storeReviewMode` 为 true 时隐藏应用列表菜单/页面、声明式应用入口、在线更新按钮与状态、仓库链接、关于页更新/仓库/渠道行及设置中的应用管理卡片；服务端同步隐藏应用源/外部应用/更新接口并返回 `403 STORE_REVIEW_MODE`，`/api/about` 不返回更新地址/仓库信息；变更经本地缓存与约 15 秒轮询生效，开关关闭后自动恢复显示。
+- 新增 `scripts/build-store-review-fpk.sh` 生成 `dist/store-review/x86/` 商城提交审核包（标准版 run-as=package、无 scanner-worker、manifest 描述/更新日志商城友好化、审核模式默认隐藏），新增 `docs/store/description.md`、`docs/store/privacy.md` 提交材料。
+- 应用中心 manifest 描述改为商城友好文本；保留 3.2.x 外部 FPK 目录与编辑器/影视桥条目。
+
+## 3.3.0 — 2026-12-28
+
+- 标准版对应更新包（与 3.3.1 同源，Gitee 远程商城审核模式与商城提交包支持）。
+
 ## 3.2.2 — 2026-12-28
 
 - 高级版对应更新包（标准版 3.2.1）：修复多实例/并发环境下生命周期脚本按 `PORT_RELAY_SOCKET` 精确识别本实例进程；保留 3.2.x 官方源外部 FPK 目录与编辑器/影视桥条目、飞牛应用中心外部应用管理与标准/高级版。
