@@ -1,7 +1,7 @@
-import { initNetdiag } from './tools/netdiag.js?v=5.1.1'
-import { initMonitor } from './tools/monitor.js?v=5.1.1'
-import { initStorage } from './tools/storage.js?v=5.1.1'
-import { createAppsController } from './apps.js?v=5.1.1'
+import { initNetdiag } from './tools/netdiag.js?v=5.2.1'
+import { initMonitor } from './tools/monitor.js?v=5.2.1'
+import { initStorage } from './tools/storage.js?v=5.2.1'
+import { createAppsController } from './apps.js?v=5.2.1'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',

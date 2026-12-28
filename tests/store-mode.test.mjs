@@ -41,7 +41,7 @@ async function withServer(envExtra, fn) {
       PORT_RELAY_SETTINGS: path.join(dir, 'settings.json'),
       PORT_RELAY_SCANNER_DIR: dir,
       PORT_RELAY_STORE_MODE_FILE: path.join(dir, 'store_mode.json'),
-      TRIM_APPVER: '5.1.1',
+      TRIM_APPVER: '5.2.1',
       ...envExtra,
     },
     stdio: ['ignore', 'pipe', 'pipe'],

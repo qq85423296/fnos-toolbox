@@ -42,7 +42,7 @@ const UI_PREFERENCES_FILE = process.env.PORT_RELAY_UI_PREFERENCES || path.join(S
 const UI_ICONS_DIR = process.env.PORT_RELAY_UI_ICONS || path.join(SCAN_DIR, 'ui_icons')
 const UI_ICON_MAX_BYTES = 256 * 1024
 const UI_ICON_MIME = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })
-const APP_VERSION = process.env.TRIM_APPVER || '5.1.1'
+const APP_VERSION = process.env.TRIM_APPVER || '5.2.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
