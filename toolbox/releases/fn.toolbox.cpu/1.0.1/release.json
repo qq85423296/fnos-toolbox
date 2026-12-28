@@ -5,18 +5,18 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.1",
-  "releasedAt": "2026-12-27T23:31:26.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "增加负载指标说明文本，便于理解 1/5 分钟平均负载",
     "权限与后台行为保持不变"
   ],
-  "manifestSha256": "01f00d7e5f0223d946633c0b6540d7aa6672274f38a9df8075dc047269abf3ac",
+  "manifestSha256": "10c060b9809a5d1bf648c5fed3875f8e7287432ea817dfb2b3f63cef57861e3c",
   "artifacts": [
     {
       "platform": "any",
       "path": "app.zip",
-      "size": 3157,
-      "sha256": "9baf815188ca33ab85434e24a9ed2b9d663a8aec2d3e09f81b5ebbd2ffa9121c"
+      "size": 3181,
+      "sha256": "bca99c0414319614a2d60735d6f2cbaf3503c809bc2d997defe861607ae13d18"
     }
   ]
 }

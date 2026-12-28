@@ -5,18 +5,18 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.1",
-  "releasedAt": "2026-12-27T23:31:26.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "新增 CPU 使用率辅助指标（新增 metrics.cpu.read 权限）",
     "网络吞吐字段与后台行为保持不变"
   ],
-  "manifestSha256": "2ad59cf56874f8aa654b63acb7077fae2943e47dc5afba5c648f22e27c57b122",
+  "manifestSha256": "5fb140100f97e93aa6a4ec97a352afac8a2554aed77cdd74802711a10c18361f",
   "artifacts": [
     {
       "platform": "any",
       "path": "app.zip",
-      "size": 3788,
-      "sha256": "58f753c04a2ec9ca41073e1c77ae8835b1fef200f48c75a6a5642ee2d38cd715"
+      "size": 3812,
+      "sha256": "ea5e9306d64e04a616369e048727c7511cc0aa89f40bdb110576ff86f93c78ba"
     }
   ]
 }

@@ -16,5 +16,6 @@
       "platform": "x86",
       "path": "fnos-editor-root-x86.fpk"
     }
-  ]
+  ],
+  "category": "tools"
 }

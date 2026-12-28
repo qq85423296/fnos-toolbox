@@ -174,6 +174,23 @@ export function createAppsController({
   const viewSwitch = [...document.querySelectorAll('#apps-view-switch [data-apps-view]')]
   const searchInput = document.querySelector('#apps-search')
   const sourceDialog = document.querySelector('#apps-config-dialog')
+  const appConfigDialog = document.querySelector('#app-config-dialog')
+  const appConfigForm = document.querySelector('#app-config-form')
+  const appConfigTitle = document.querySelector('#app-config-title')
+  const appConfigMeta = document.querySelector('#app-config-meta')
+  const appConfigKey = document.querySelector('#app-config-key')
+  const appConfigCategory = document.querySelector('#app-config-category')
+  const appConfigCardStyle = document.querySelector('#app-config-card-style')
+  const appConfigOverview = document.querySelector('#app-config-overview')
+  const appConfigMenu = document.querySelector('#app-config-menu')
+  const appConfigShowIcon = document.querySelector('#app-config-show-icon')
+  const appConfigIconPreview = document.querySelector('#app-config-icon-preview')
+  const appConfigIconFallback = document.querySelector('#app-config-icon-fallback')
+  const appConfigIconFile = document.querySelector('#app-config-icon-file')
+  const appConfigIconUpload = document.querySelector('#app-config-icon-upload')
+  const appConfigIconReset = document.querySelector('#app-config-icon-reset')
+  const appConfigMetrics = document.querySelector('#app-config-metrics')
+  const appConfigError = document.querySelector('#app-config-error')
   const overviewConfigDialog = document.querySelector('#overview-config-dialog')
   const overviewConfigForm = document.querySelector('#overview-config-form')
   const overviewConfigApps = document.querySelector('#overview-config-apps')
@@ -205,6 +222,33 @@ export function createAppsController({
 
   function setStatus(message) {
     if (appsStatus) appsStatus.textContent = message || ''
+  }
+
+  function customIconFor(key) {
+    const pref = state.preferences?.apps?.[key]
+    if (!pref?.customIcon) return ''
+    return `api/ui/app-icon?key=${encodeURIComponent(key)}&v=${encodeURIComponent(pref.customIcon)}`
+  }
+  function showIconFor(key) { return state.preferences?.apps?.[key]?.showIcon !== false }
+  function categoryFor(key, fallback) { return state.preferences?.apps?.[key]?.category || fallback }
+  function renderIconFor(key, app, { sidebar = false } = {}) {
+    const label = app?.name || app?.appName || '?'
+    if (!showIconFor(key)) return element(sidebar ? 'span' : 'div', sidebar ? 'side-icon' : 'app-card-icon app-icon-fallback', label.slice(0, 1))
+    const url = customIconFor(key)
+    if (url) {
+      const image = document.createElement('img')
+      image.className = sidebar ? 'side-app-icon' : 'app-card-icon'
+      image.src = url; image.alt = ''; image.loading = 'lazy'
+      return image
+    }
+    if (sidebar) {
+      if (app?.iconUrl && app?.icon === 'icon.png') {
+        const image = document.createElement('img'); image.className = 'side-app-icon'; image.src = app.iconUrl; image.alt = ''; return image
+      }
+      return element('span', 'side-icon', app?.icon || '◈')
+    }
+    if (app?.type === 'external' || app?.status !== undefined) return externalIcon(app)
+    return appIcon(app)
   }
 
   function appById(id) {
@@ -274,10 +318,11 @@ export function createAppsController({
         const button = element('button', 'side-item')
         button.type = 'button'
         if (item.kind === 'external') {
+          const key = `external:${item.app.appName}`
           button.dataset.externalMenuApp = item.app.appName
           button.title = item.app.name || item.app.appName
           if (item.app.control?.isOpen && externalServiceUrl(item.app)) button.dataset.externalMenuUrl = externalServiceUrl(item.app)
-          button.append(externalIcon(item.app))
+          button.append(renderIconFor(key, item.app, { sidebar: true }))
           button.append(element('span', 'side-app-name', item.app.name || item.app.appName))
         } else {
           const app = item.app
@@ -285,15 +330,7 @@ export function createAppsController({
           button.dataset.appId = app.id
           button.title = app.name
           if (current === item.view) button.classList.add('active')
-          if (app.iconUrl && app.icon === 'icon.png') {
-            const image = document.createElement('img')
-            image.className = 'side-app-icon'
-            image.src = app.iconUrl
-            image.alt = ''
-            button.append(image)
-          } else {
-            button.append(element('span', 'side-icon', app.icon || '◈'))
-          }
+          button.append(renderIconFor(app.id, app, { sidebar: true }))
           button.append(element('span', 'side-app-name', app.name))
         }
         nav.append(button)
@@ -391,7 +428,7 @@ export function createAppsController({
         entries.push({
           kind: 'catalog', key: app.id, app,
           installed: Boolean(info.installed), updateAvailable: Boolean(info.updateAvailable),
-          category: classifyToolboxApp(app), official: app.source?.sourceId === 'fn.toolbox.official', thirdparty: app.source?.sourceId !== 'fn.toolbox.official',
+          category: categoryFor(app.id, classifyToolboxApp(app)), official: app.source?.sourceId === 'fn.toolbox.official', thirdparty: app.source?.sourceId !== 'fn.toolbox.official',
           docker: app.kind === 'docker' || Boolean(info.installed?.docker),
           sortVersion: app.version,
         })
@@ -399,7 +436,7 @@ export function createAppsController({
         entries.push({
           kind: 'toolbox', key: app.id, app,
           installed: Boolean(app.installed), updateAvailable: Boolean(app.updateAvailable),
-          category: classifyToolboxApp(app), official: Boolean(app.builtin) || app.source?.sourceId === 'fn.toolbox.official',
+          category: categoryFor(app.id, classifyToolboxApp(app)), official: Boolean(app.builtin) || app.source?.sourceId === 'fn.toolbox.official',
           thirdparty: !app.builtin && app.source?.sourceId !== 'fn.toolbox.official',
           docker: false, sortVersion: app.latestVersion || app.installedVersion,
         })
@@ -410,10 +447,11 @@ export function createAppsController({
       if (!info.installed) continue
       const pref = state.preferences.apps?.[app.id] || {}
       if (pref.overview === false) continue
-      const category = classifyToolboxApp(app)
+      const category = categoryFor(app.id, classifyToolboxApp(app))
+      const custom = customIconFor(app.id)
       installed.push({
         key: app.id, kind: 'catalog', app, ext: info.installed, name: app.name,
-        iconUrl: info.installed.iconUrl, icon: null, version: info.installedVersion || app.version,
+        iconUrl: custom || info.installed.iconUrl, showIcon: showIconFor(app.id), icon: null, version: info.installedVersion || app.version,
         category, categoryLabel: CATEGORY_LABELS[category] || '其他',
         metrics: Array.isArray(pref.metrics) ? pref.metrics : ['status'], cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
         appName: app.appname, url: externalServiceUrl(info.installed), summary: app.summary,
@@ -426,7 +464,7 @@ export function createAppsController({
         entries.push({
           kind: 'external', key: `external:${ext.appName}`, app: ext, ext,
           installed: true, updateAvailable: false,
-          category: classifyExternalApp(ext), official: false, thirdparty: false,
+          category: categoryFor(`external:${ext.appName}`, classifyExternalApp(ext)), official: false, thirdparty: false,
           docker: Boolean(ext.docker), sortVersion: ext.version,
         })
       }
@@ -459,11 +497,118 @@ export function createAppsController({
     return element('div', 'app-card-icon app-icon-fallback', app.icon || '◈')
   }
 
+  function externalCatalogState(app) {
+    if (!app || app.type !== 'external') return null
+    const installed = state.externalApps.find(item => item.appName === app.appname) || null
+    const installedVersion = installed?.version || null
+    const updateAvailable = Boolean(installed && installedVersion && compareVersionStrings(app.version, installedVersion) > 0)
+    return { installed, installedVersion, updateAvailable }
+  }
+
+  function renderExternalCatalogCard(app) {
+    const info = externalCatalogState(app) || { installed: null, installedVersion: null, updateAvailable: false }
+    const installed = info.installed
+    const installedVersion = info.installedVersion
+    const updateAvailable = info.updateAvailable
+    const statusReady = state.externalLoaded && !state.externalLoading
+    const card = element('article', `app-card external-card external-catalog-card${installed ? ' installed' : ''}`)
+    card.dataset.appId = app.id
+    card.dataset.externalApp = app.appname || ''
+    const head = element('div', 'app-card-head')
+    if (installed) head.append(renderIconFor(app.id, installed))
+    else if (showIconFor(app.id) && customIconFor(app.id)) {
+      const image = document.createElement('img'); image.className = 'app-card-icon'; image.src = customIconFor(app.id); image.alt = ''; head.append(image)
+    } else head.append(element('div', 'app-card-icon app-icon-fallback', app.kind === 'docker' ? 'D' : '▣'))
+    const titleWrap = element('div', 'app-card-title')
+    const titleRow = element('div', 'app-card-title-row')
+    titleRow.append(element('h3', '', app.name))
+    const versionText = installed && updateAvailable
+      ? `v${installedVersion} → v${app.version}`
+      : `v${installedVersion || app.version}`
+    titleRow.append(element('span', 'app-version', versionText))
+    titleWrap.append(titleRow)
+    const sourceLabel = SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '应用源'
+    const meta = element('p', 'app-card-meta')
+    meta.textContent = `${sourceLabel} · 飞牛应用中心安装包 · ${app.appname || app.id}`
+    titleWrap.append(meta)
+    head.append(titleWrap)
+    card.append(head, element('p', 'app-card-summary', app.summary))
+    const hint = app.kind === 'docker'
+      ? '类型：Docker 应用（Compose FPK）；由飞牛应用中心安装并管理容器生命周期。'
+      : '类型：原生应用（飞牛安装包）；由飞牛应用中心安装并管理启停与卸载。'
+    card.append(element('p', 'external-kind-hint', `${hint} 运行权限：${app.privilege === 'root' ? 'root' : 'package'}。`))
+    const badges = element('div', 'app-card-badges')
+    badges.append(element('span', 'app-badge', '飞牛安装包'))
+    badges.append(element('span', 'app-badge', app.kind === 'docker' ? 'Docker 应用' : '原生应用'))
+    badges.append(element('span', 'app-badge', app.privilege === 'root' ? 'root 权限' : 'package 权限'))
+    if (installed) badges.append(element('span', 'app-badge ok', '已安装'))
+    if (updateAvailable) badges.append(element('span', 'app-badge warn', '可更新'))
+    if (app.sourcePaused) badges.append(element('span', 'app-badge warn', '来源暂停'))
+    if (state.externalStageBusy) badges.append(element('span', 'app-badge warn', '下载中'))
+    card.append(badges)
+    const actions = element('div', 'app-card-actions')
+    const busy = installed ? state.externalBusy.has(installed.appName) : false
+    const transitional = installed ? EXTERNAL_TRANSITIONAL_STATUSES.has(installed.status) : false
+    if (installed) {
+      if (installed.control?.isOpen) {
+        const url = externalServiceUrl(installed)
+        if (url) {
+          const open = element('button', 'button primary', '打开')
+          open.type = 'button'
+          open.dataset.externalAction = 'open'
+          open.dataset.externalAppId = installed.appName
+          open.disabled = busy
+          actions.append(open)
+        }
+      }
+      if (installed.control?.isStartStop && !transitional) {
+        const enable = installed.status !== 'running'
+        const toggle = element('button', `button ${enable ? 'secondary' : 'secondary'}`, enable ? '启动' : '停止')
+        toggle.type = 'button'
+        toggle.dataset.externalAction = enable ? 'start' : 'stop'
+        toggle.dataset.externalAppId = installed.appName
+        toggle.disabled = busy
+        actions.append(toggle)
+      }
+      if (installed.control?.isUninstall && !transitional) {
+        const uninstall = element('button', 'button secondary danger-text', '卸载')
+        uninstall.type = 'button'
+        uninstall.dataset.externalAction = 'uninstall'
+        uninstall.dataset.externalAppId = installed.appName
+        uninstall.disabled = busy
+        actions.append(uninstall)
+      }
+      if (updateAvailable) {
+        const update = element('button', 'button primary', '更新到最新版')
+        update.type = 'button'
+        update.dataset.externalCatalogAction = 'install'
+        update.dataset.catalogAppId = app.id
+        update.disabled = !statusReady || Boolean(app.sourcePaused) || state.externalStageBusy || busy
+        actions.append(update)
+      }
+    } else {
+      const install = element('button', 'button primary', statusReady ? '安装' : '读取状态中…')
+      install.type = 'button'
+      install.dataset.externalCatalogAction = 'install'
+      install.dataset.catalogAppId = app.id
+      install.disabled = !statusReady || Boolean(app.sourcePaused) || app.available === false || state.externalStageBusy
+      if (!statusReady) install.title = '正在读取飞牛应用中心已安装状态'
+      else if (app.sourcePaused) install.title = '应用源已暂停'
+      else if (app.available === false) install.title = '当前平台暂无可用安装包'
+      actions.append(install)
+    }
+    if (installed) {
+      const config = element('button', 'button secondary', '配置'); config.type = 'button'; config.dataset.appConfigKey = app.id; config.title = '配置该应用'; actions.append(config)
+    }
+    card.append(actions)
+    return card
+  }
+
   function renderToolboxCard(app) {
     const card = element('article', `app-card${app.installed ? ' installed' : ''}`)
     card.dataset.appId = app.id
     const head = element('div', 'app-card-head')
-    head.append(appIcon(app))
+    head.append(renderIconFor(app.id, app))
     const titleWrap = element('div', 'app-card-title')
     const titleRow = element('div', 'app-card-title-row')
     titleRow.append(element('h3', '', app.name))
@@ -472,7 +617,7 @@ export function createAppsController({
       : `v${app.installed ? app.installedVersion : app.latestVersion}`))
     titleWrap.append(titleRow)
     const meta = element('p', 'app-card-meta')
-    meta.textContent = `${SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '内置'} · ${app.publisherName || app.publisherId || '未知发布者'} · ${CATEGORY_LABELS[classifyToolboxApp(app)] || '其他'}`
+    meta.textContent = `${SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '内置'} · ${app.publisherName || app.publisherId || '未知发布者'} · ${CATEGORY_LABELS[categoryFor(app.id, classifyToolboxApp(app))] || '其他'}`
     titleWrap.append(meta)
     head.append(titleWrap)
     card.append(head, element('p', 'app-card-summary', app.summary))
@@ -496,21 +641,25 @@ export function createAppsController({
     } else {
       const install = element('button', 'button primary', '安装'); install.type = 'button'; install.dataset.appAction = 'install'; install.dataset.appId = app.id; install.disabled = Boolean(app.sourcePaused) || state.repairRequired; if (app.sourcePaused) install.title = '应用源已暂停，请先恢复来源'; actions.append(install)
     }
+    if (app.installed) {
+      const config = element('button', 'button secondary', '配置'); config.type = 'button'; config.dataset.appConfigKey = app.id; config.title = '配置该应用'; actions.append(config)
+    }
     card.append(actions)
     return card
   }
   function renderExternalCard(app) {
     const card = element('article', `app-card external-card${app.status === 'running' ? ' installed' : ''}`)
     card.dataset.externalApp = app.appName
+    const extKey = `external:${app.appName}`
     const head = element('div', 'app-card-head')
-    head.append(externalIcon(app))
+    head.append(renderIconFor(extKey, app))
     const titleWrap = element('div', 'app-card-title')
     const titleRow = element('div', 'app-card-title-row')
     titleRow.append(element('h3', '', app.name || app.appName))
     titleRow.append(element('span', 'app-version', `v${app.version || '—'}`))
     titleWrap.append(titleRow)
     const meta = element('p', 'app-card-meta')
-    meta.textContent = `${app.source === 'official' ? '官方' : '第三方'} · ${externalTypeLabel(app)} · ${app.appName} · ${CATEGORY_LABELS[classifyExternalApp(app)] || '其他'}`
+    meta.textContent = `${app.source === 'official' ? '官方' : '第三方'} · ${externalTypeLabel(app)} · ${app.appName} · ${CATEGORY_LABELS[categoryFor(extKey, classifyExternalApp(app))] || '其他'}`
     titleWrap.append(meta)
     head.append(titleWrap)
     card.append(head)
@@ -538,6 +687,7 @@ export function createAppsController({
       const uninstall = element('button', 'button secondary danger-text', '卸载'); uninstall.type = 'button'; uninstall.dataset.externalAction = 'uninstall'; uninstall.dataset.externalAppId = app.appName; uninstall.disabled = busy; actions.append(uninstall)
     }
     if (!actions.childNodes.length) actions.append(element('span', 'form-note', transitional ? `${externalStatusLabel(app)}，请稍候…` : '应用中心暂未提供可操作入口'))
+    const config = element('button', 'button secondary', '配置'); config.type = 'button'; config.dataset.appConfigKey = extKey; config.title = '配置该应用'; actions.append(config)
     card.append(actions)
     return card
   }
@@ -2382,10 +2532,11 @@ export function createAppsController({
     for (const app of state.apps.filter(item => item.installed)) {
       const pref = state.preferences.apps?.[app.id] || {}
       if (pref.overview === false) continue
-      const category = classifyToolboxApp(app)
+      const category = categoryFor(app.id, classifyToolboxApp(app))
       const metrics = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[app.id] || metadataMetricsFor(app))
+      const custom = customIconFor(app.id)
       installed.push({
-        key: app.id, kind: 'toolbox', app, name: app.name, iconUrl: app.iconUrl, icon: app.icon,
+        key: app.id, kind: 'toolbox', app, name: app.name, iconUrl: custom || app.iconUrl, showIcon: showIconFor(app.id), icon: app.icon,
         version: app.installedVersion || app.latestVersion, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
         metrics, cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
         view: app.builtin ? app.entry.view : `app/${app.id}`,
@@ -2399,10 +2550,10 @@ export function createAppsController({
         const key = `external:${ext.appName}`
         const pref = state.preferences.apps?.[key] || {}
         if (pref.overview === false) continue
-        const category = classifyExternalApp(ext)
+        const category = categoryFor(key, classifyExternalApp(ext))
         installed.push({
           key, kind: 'external', ext, name: ext.name || ext.appName,
-          iconUrl: null, icon: null, version: ext.version, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
+          iconUrl: customIconFor(key) || null, showIcon: showIconFor(key), icon: null, version: ext.version, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
           metrics: Array.isArray(pref.metrics) ? pref.metrics : ['status'],
           cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
           appName: ext.appName, url: externalServiceUrl(ext),
@@ -2434,6 +2585,127 @@ export function createAppsController({
       return
     }
     setView(entry.view)
+  }
+
+  let pendingIconData = null
+  let pendingIconMime = ''
+  function findConfigEntry(key) {
+    if (key.startsWith('external:')) {
+      const appName = key.slice('external:'.length)
+      const ext = state.externalApps.find(item => item.appName === appName)
+      if (!ext) return null
+      return { key, name: ext.name || ext.appName, version: ext.version, typeLabel: externalTypeLabel(ext), baseCategory: classifyExternalApp(ext), metrics: ['status', 'version'], fallbackIcon: ext.name || ext.appName, menuDefault: false, app: ext }
+    }
+    const app = state.apps.find(item => item.id === key)
+    if (!app) return null
+    if (app.type === 'external') {
+      const info = externalCatalogState(app)
+      if (!info?.installed) return null
+      return { key, name: app.name, version: info.installedVersion || app.version, typeLabel: '飞牛安装包', baseCategory: classifyToolboxApp(app), metrics: ['status', 'version'], fallbackIcon: app.name, menuDefault: false, app }
+    }
+    return { key, name: app.name, version: app.installedVersion || app.latestVersion, typeLabel: app.appTypeLabel || TYPE_LABELS[app.type] || '应用', baseCategory: classifyToolboxApp(app), metrics: METRIC_AVAILABILITY[app.id] || metricOptionsFor({ kind: 'toolbox', app }), fallbackIcon: app.name, menuDefault: true, app }
+  }
+  function renderAppConfigPreview(url, fallbackText) {
+    if (!appConfigIconPreview || !appConfigIconFallback) return
+    if (url) {
+      appConfigIconPreview.src = url
+      appConfigIconPreview.hidden = false
+      appConfigIconFallback.hidden = true
+    } else {
+      appConfigIconPreview.hidden = true
+      appConfigIconPreview.removeAttribute('src')
+      appConfigIconFallback.hidden = false
+      appConfigIconFallback.textContent = String(fallbackText || '?').slice(0, 1)
+    }
+  }
+  function openAppConfigDialog(key) {
+    const entry = findConfigEntry(key)
+    if (!entry || !appConfigDialog) return
+    const pref = state.preferences.apps?.[key] || {}
+    pendingIconData = null
+    pendingIconMime = ''
+    if (appConfigError) { appConfigError.hidden = true; appConfigError.textContent = '' }
+    if (appConfigTitle) appConfigTitle.textContent = `应用配置 · ${entry.name}`
+    if (appConfigMeta) appConfigMeta.textContent = `${entry.typeLabel} · v${entry.version || '—'} · ${entry.key}`
+    if (appConfigKey) appConfigKey.value = key
+    if (appConfigCategory) appConfigCategory.value = pref.category || entry.baseCategory || 'other'
+    if (appConfigCardStyle) appConfigCardStyle.value = pref.cardStyle || 'auto'
+    if (appConfigOverview) appConfigOverview.checked = pref.overview !== false
+    if (appConfigMenu) appConfigMenu.checked = entry.menuDefault ? pref.menu !== false : pref.menu === true
+    if (appConfigShowIcon) appConfigShowIcon.checked = pref.showIcon !== false
+    if (appConfigIconFile) appConfigIconFile.value = ''
+    if (appConfigMetrics) {
+      const selected = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[key] || entry.metrics.slice(0, 1))
+      appConfigMetrics.replaceChildren()
+      for (const metric of entry.metrics) {
+        const label = element('label', '')
+        const input = element('input'); input.type = 'checkbox'; input.dataset.configMetric = metric; input.checked = selected.includes(metric)
+        label.append(input, document.createTextNode(METRIC_LABELS[metric] || metric))
+        appConfigMetrics.append(label)
+      }
+    }
+    renderAppConfigPreview(customIconFor(key), entry.fallbackIcon)
+    openDialog(appConfigDialog)
+  }
+  async function resetAppConfigIcon() {
+    const key = appConfigKey?.value
+    if (!key) return
+    try {
+      const data = await api('api/ui/app-icon/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key }) })
+      if (data?.preferences) state.preferences = { ...defaultPreferences(), ...data.preferences }
+      pendingIconData = null; pendingIconMime = ''
+      renderAppConfigPreview('', findConfigEntry(key)?.fallbackIcon)
+      renderNavigation(); renderAppsView()
+      showToast('已恢复默认图标')
+    } catch (error) {
+      if (appConfigError) { appConfigError.textContent = error.message || '恢复默认图标失败'; appConfigError.hidden = false }
+    }
+  }
+  async function saveAppConfig(event) {
+    event.preventDefault()
+    const key = appConfigKey?.value
+    const entry = key ? findConfigEntry(key) : null
+    if (!key || !entry) return
+    try {
+      if (pendingIconData && pendingIconMime) {
+        const data = await api('api/ui/app-icon', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, mime: pendingIconMime, data: pendingIconData }) })
+        if (data?.preferences) state.preferences = { ...defaultPreferences(), ...data.preferences }
+        pendingIconData = null; pendingIconMime = ''
+      }
+      const prev = state.preferences.apps?.[key] || {}
+      const metrics = appConfigMetrics ? [...appConfigMetrics.querySelectorAll('input[data-config-metric]:checked')].map(input => input.dataset.configMetric) : []
+      const nextApps = {
+        ...state.preferences.apps,
+        [key]: {
+          ...prev,
+          category: appConfigCategory?.value || entry.baseCategory,
+          cardStyle: appConfigCardStyle?.value || 'auto',
+          overview: appConfigOverview?.checked !== false,
+          menu: appConfigMenu?.checked === true,
+          showIcon: appConfigShowIcon?.checked !== false,
+          metrics,
+        },
+      }
+      await savePreferences({ ...state.preferences, apps: nextApps })
+      closeDialog(appConfigDialog)
+      showToast(`已保存「${entry.name}」配置`)
+    } catch (error) {
+      if (appConfigError) { appConfigError.textContent = error.message || '保存配置失败'; appConfigError.hidden = false }
+    }
+  }
+  function readIconFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { reject(new Error('仅支持 PNG / JPEG / WebP 图标')); return }
+      if (file.size > 256 * 1024) { reject(new Error('图标文件不能超过 256KB')); return }
+      const reader = new FileReader()
+      reader.onload = () => {
+        const value = String(reader.result || '')
+        const comma = value.indexOf(',')
+        resolve(comma >= 0 ? value.slice(comma + 1) : '')
+      }
+      reader.onerror = () => reject(new Error('读取图标文件失败'))
+      reader.readAsDataURL(file)
+    })
   }
 
   // Static event bindings.
@@ -2479,6 +2751,28 @@ export function createAppsController({
     })
   })
   appsConfigButton?.addEventListener('click', () => openConfigDialog())
+  appsGrid?.addEventListener('click', event => {
+    const configButton = event.target.closest('button[data-app-config-key]')
+    if (configButton) {
+      event.preventDefault(); event.stopPropagation()
+      openAppConfigDialog(configButton.dataset.appConfigKey)
+    }
+  }, true)
+  for (const button of document.querySelectorAll('[data-close-app-config]')) button.addEventListener('click', () => closeDialog(appConfigDialog))
+  appConfigForm?.addEventListener('submit', event => { void saveAppConfig(event) })
+  appConfigIconUpload?.addEventListener('click', () => appConfigIconFile?.click())
+  appConfigIconFile?.addEventListener('change', async () => {
+    const file = appConfigIconFile.files?.[0]
+    if (!file) return
+    try {
+      const data = await readIconFile(file)
+      pendingIconData = data; pendingIconMime = file.type
+      renderAppConfigPreview(`data:${file.type};base64,${data}`, '')
+    } catch (error) {
+      if (appConfigError) { appConfigError.textContent = error.message; appConfigError.hidden = false }
+    }
+  })
+  appConfigIconReset?.addEventListener('click', () => { void resetAppConfigIcon() })
   appsOverviewConfigButton?.addEventListener('click', openOverviewConfigDialog)
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value

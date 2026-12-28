@@ -1254,3 +1254,29 @@ body.store-review-mode #app-action-dialog {
   .overview-config-order { justify-content: flex-start; }
   .feedback-widget { right: 12px; bottom: 78px; }
 }
+
+/* 5.0：隐藏侧栏顶部品牌（飞牛应用自身已显示图标与标题），保留收起按钮 */
+.sidebar-brand > img, .sidebar-brand > div { display: none !important; }
+@media (min-width: 761px) {
+  .sidebar-brand { justify-content: flex-end; padding: 0 0 8px; border-bottom: 0; gap: 4px; }
+  body.sidebar-collapsed .sidebar-brand { justify-content: center; }
+}
+/* 单个应用配置弹窗 */
+.app-config-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0; border-radius: 16px; background: #fff; color: var(--text); box-shadow: 0 24px 80px rgba(15, 23, 42, .28); }
+.app-config-dialog::backdrop { background: rgba(15, 23, 42, .48); }
+.app-config-dialog form { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.app-config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app-config-grid label { display: grid; gap: 5px; font-size: 12px; color: #52627a; }
+.app-config-grid select { min-height: 34px; padding: 5px 8px; border: 1px solid #d5deeb; border-radius: 8px; font-size: 12px; }
+.app-config-toggles { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 12px; color: #334155; }
+.app-config-toggles label { display: inline-flex; align-items: center; gap: 5px; }
+.app-config-icon-section { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; }
+.app-config-icon-preview { width: 58px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 14px; background: linear-gradient(135deg, #e8f0ff, #eef8ff); color: var(--primary); font-size: 24px; overflow: hidden; }
+.app-config-icon-preview img { width: 100%; height: 100%; object-fit: cover; }
+.app-config-icon-actions { min-width: 0; display: grid; gap: 4px; }
+.app-config-icon-actions .heading-actions { margin-top: 4px; }
+.app-config-metrics { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; }
+.app-config-metrics legend { padding: 0 4px; font-size: 12px; color: #52627a; }
+#app-config-metrics { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; }
+#app-config-metrics label { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 760px) { .app-config-grid { grid-template-columns: 1fr; } }

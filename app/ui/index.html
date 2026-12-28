@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>飞牛工具箱</title>
-  <link rel="stylesheet" href="style.css?v=4.0.1">
+  <link rel="stylesheet" href="style.css?v=5.0.1">
 </head>
 <body>
   <div class="app-shell">
@@ -33,7 +33,7 @@
         <button class="side-item" data-view="settings" type="button"><span class="side-icon">⚙</span><span>全局设置</span></button>
         <div class="sidebar-update-box">
           <div class="sidebar-version-row">
-            <span class="side-version" id="sidebar-version">v4.0.1</span>
+            <span class="side-version" id="sidebar-version">v5.0.1</span>
             <button id="footer-update-check" class="sidebar-update-button" type="button">在线检测更新</button>
           </div>
           <button id="footer-update-status" class="sidebar-update-status" type="button">尚未检查更新</button>
@@ -467,11 +467,6 @@
         <section id="view-settings" class="view" aria-label="设置与关于">
           <section class="settings-card">
             <form id="settings-form">
-              <section id="tool-manage" class="tool-manage" aria-labelledby="tool-manage-title">
-                <h3 id="tool-manage-title">应用管理</h3>
-                <p class="form-note">应用的安装、更新与卸载已统一收口到“应用列表”；卸载会停止该应用相关后台任务与入口。</p>
-                <button class="button secondary" data-view="apps" type="button">前往应用列表</button>
-              </section>
               <section class="settings-port-mode" aria-labelledby="port-mode-label">
                 <p id="port-mode-label" class="settings-label">点击端口号时的默认打开方式</p>
                 <label class="radio-option"><input type="radio" name="portOpenMode" value="domain"> 飞牛域名中转（使用当前访问域名的中转地址）</label>
@@ -486,7 +481,7 @@
             <h3>关于与版本</h3>
             <p id="about-description">飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。</p>
             <dl class="about-list">
-              <div><dt>应用版本</dt><dd id="about-version">v4.0.1</dd></div>
+              <div><dt>应用版本</dt><dd id="about-version">v5.0.1</dd></div>
               <div id="about-channel-row"><dt>分发渠道</dt><dd id="about-channel">开发版</dd></div>
               <div id="about-update-row"><dt>在线更新</dt><dd id="about-update-status">尚未检查更新</dd></div>
               <div><dt>版本类型</dt><dd id="about-edition">高级版 / 本地开发构建</dd></div>
@@ -598,12 +593,58 @@
           <p><strong>仓库地址要求：</strong>必须是公开可达的 Git 仓库，支持 <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code>、<code>https://gitee.com/&lt;owner&gt;/&lt;repo&gt;</code>，可用 <code>tree/&lt;分支&gt;/&lt;目录&gt;</code> 指定分支与目录；默认读取默认分支的 <code>toolbox/</code> 目录，禁止 HTTP、内网/本机地址、凭据 URL 与未知主机。</p>
           <p><strong>目录结构：</strong><code>toolbox/source.json</code>（来源 ID、名称、Ed25519 公钥、可选 mirrors）；<code>toolbox/index.json</code> + <code>toolbox/index.json.sig</code>（分离签名目录，sequence 只增不回退）；<code>toolbox/releases/&lt;appId&gt;/&lt;version&gt;/release.json</code> + <code>.sig</code> + 声明式 <code>app.zip</code> 或外部 FPK <code>*.fpk</code>。</p>
           <p><strong>签名与命名：</strong>应用 ID 必须位于 publisherId 命名空间（<code>publisherId.*</code>），版本使用 SemVer，发布渠道为 stable/beta；索引、release.json、制品摘要与来源指纹全部校验；首次添加需管理员确认指纹，之后指纹变化必须重新预览确认。</p>
+          <p><strong>二级分类（必填）：</strong>声明式应用 <code>app.json</code>、外部 FPK <code>release.json</code> 与目录 <code>index.json</code> 条目都必须声明 <code>category</code>，取值仅限 <code>ai / tools / media / music / system / download / life / games / other</code>；缺失或非法分类将被拒绝导入/签名。</p>
+          <p><strong>通用界面能力：</strong>第三方应用（声明式与外部 FPK）安装后可被工具箱统一收录管理：应用列表单独配置按钮支持设置桌面/导航图标是否展示、左侧菜单是否展示、自定义图标（PNG/JPEG/WebP，最大 256KB）、快捷指标卡片与排序、用户自定义二级分类；应用包本身声明 <code>category</code>、图标（<code>menu.icon=icon.png</code> 或外部应用中心图标）与展示名称即可，无需自行实现桌面/菜单逻辑。</p>
           <p><strong>声明式应用：</strong>仅允许 <code>app.json / view.json / LICENSE / icon.png</code>，后台固定关闭，视图仅使用壳提供的只读能力（内存/CPU/容量/网络聚合等），禁止 HTML、脚本、表达式、远程资源与任意 URL。</p>
           <p><strong>外部 FPK：</strong>必须声明 appname/displayName/kind(native|docker)/privilege(root|package) 与制品大小/SHA-256，包内 manifest/类型/权限必须一致；禁止发布 <code>fn-port-relay</code> 自身；实际安装由飞牛应用中心完成，工具箱不绕过平台签名/权限确认。</p>
           <p><strong>禁止事项：</strong>不得冒用其他来源身份或接管同名应用、不得包含恶意脚本/提权逻辑、不得绕过管理员确认；违规来源会被移除，已安装声明式应用保留但冻结更新。详细规范见仓库 <code>docs/APP_SPEC_V1.md</code> 与 <code>toolbox/README.md</code>。</p>
         </div>
       </details>
     </div>
+  </dialog>
+  <dialog id="app-config-dialog" class="app-config-dialog" aria-labelledby="app-config-title">
+    <form id="app-config-form">
+      <div class="dialog-heading"><h2 id="app-config-title">应用配置</h2><button class="icon-button" data-close-app-config aria-label="关闭" type="button">×</button></div>
+      <p id="app-config-meta" class="form-note"></p>
+      <input id="app-config-key" type="hidden">
+      <div class="app-config-grid">
+        <label>二级分类
+          <select id="app-config-category">
+            <option value="ai">AI</option><option value="tools">工具</option><option value="media">影视</option><option value="music">音乐</option>
+            <option value="system">系统</option><option value="download">下载</option><option value="life">生活</option>
+            <option value="games">游戏</option><option value="other">其他</option>
+          </select>
+        </label>
+        <label>卡片样式
+          <select id="app-config-card-style">
+            <option value="auto">自动</option><option value="metric">指标卡</option><option value="compact">紧凑</option>
+          </select>
+        </label>
+      </div>
+      <div class="app-config-toggles">
+        <label><input id="app-config-overview" type="checkbox"> 飞牛桌面/导航显示图标</label>
+        <label><input id="app-config-menu" type="checkbox"> 左侧菜单显示</label>
+        <label><input id="app-config-show-icon" type="checkbox"> 图标展示（关闭后显示文字占位）</label>
+      </div>
+      <section class="app-config-icon-section">
+        <div class="app-config-icon-preview"><img id="app-config-icon-preview" alt="" hidden><span id="app-config-icon-fallback">◈</span></div>
+        <div class="app-config-icon-actions">
+          <strong>自定义图标</strong>
+          <p class="form-note">支持 PNG / JPEG / WebP，最大 256KB；仅保存在本机应用数据目录，不影响应用原始包。</p>
+          <div class="heading-actions">
+            <input id="app-config-icon-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button id="app-config-icon-upload" class="button secondary" type="button">选择图片</button>
+            <button id="app-config-icon-reset" class="button secondary" type="button">恢复默认图标</button>
+          </div>
+        </div>
+      </section>
+      <fieldset class="app-config-metrics"><legend>快捷指标卡片</legend><div id="app-config-metrics"></div></fieldset>
+      <div id="app-config-error" class="alert error" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button class="button secondary" data-close-app-config type="button">取消</button>
+        <button id="app-config-save" class="button primary" type="submit">保存配置</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="overview-config-dialog" class="overview-config-dialog" aria-labelledby="overview-config-title">
     <form id="overview-config-form">
@@ -650,6 +691,6 @@
     </div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=4.0.1" type="module"></script>
+  <script src="app.js?v=5.0.1" type="module"></script>
 </body>
 </html>

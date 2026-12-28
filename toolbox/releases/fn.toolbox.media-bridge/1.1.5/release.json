@@ -5,12 +5,13 @@
   "type": "external",
   "channel": "stable",
   "version": "1.1.5",
-  "releasedAt": "2026-12-27T23:31:26.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
     "T3 影视桥 1.1.5：配套 T3 3.1.12 的播放连续性、会话复用、缓存与恢复修订",
     "需要 nodejs_v24 依赖；安装后会写入 systemd 服务并接管飞牛影视 socket，卸载时还原官方 socket"
   ],
+  "category": "media",
   "appname": "t3-media-bridge",
   "displayName": "T3 影视桥",
   "kind": "native",

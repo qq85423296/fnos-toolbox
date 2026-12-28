@@ -174,7 +174,8 @@ test('页面开关、前端登记与服务端工具清单保持一致', async ()
     assert.ok(index.includes(`view-${id}`), `缺少 view-${id}`)
   }
   for (const marker of [
-    'id="tool-manage"',
+    'id="app-config-dialog"',
+    'id="app-config-category"',
     'id="save-settings"',
     'id="home-tools-empty"',
     'name="portOpenMode"',
@@ -234,5 +235,5 @@ test('页面开关、前端登记与服务端工具清单保持一致', async ()
   assert.ok(index.includes('data-tool="storage"'))
   assert.ok(app.includes('monitor'))
   assert.ok(app.includes('storage'))
-  assert.ok(manifest.includes('version               = 4.0.1'))
+  assert.ok(manifest.includes('version               = 5.0.1'))
 })

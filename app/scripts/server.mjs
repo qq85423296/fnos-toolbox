@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { createHash } from 'node:crypto'
 import https from 'node:https'
 import net from 'node:net'
 import { chmod, lstat, mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
@@ -38,7 +39,10 @@ const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
 const EXTERNAL_FPK_DIR = process.env.PORT_RELAY_EXTERNAL_FPK_DIR || path.join(SCAN_DIR, 'external')
 const EXTERNAL_FPK_MAX = Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) > 0 ? Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) : EXTERNAL_FPK_MAX_BYTES
 const UI_PREFERENCES_FILE = process.env.PORT_RELAY_UI_PREFERENCES || path.join(SCAN_DIR, 'ui_preferences.json')
-const APP_VERSION = process.env.TRIM_APPVER || '4.0.1'
+const UI_ICONS_DIR = process.env.PORT_RELAY_UI_ICONS || path.join(SCAN_DIR, 'ui_icons')
+const UI_ICON_MAX_BYTES = 256 * 1024
+const UI_ICON_MIME = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })
+const APP_VERSION = process.env.TRIM_APPVER || '5.0.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -740,6 +744,102 @@ const server = http.createServer(async (req, res) => {
         return
       }
       json(res, 200, snapshot)
+      return
+    }
+    if (pathname === '/api/ui/app-icon' && req.method === 'GET') {
+      const key = new URL(req.url, 'http://localhost').searchParams.get('key') || ''
+      const pref = /^[A-Za-z0-9_.:-]{1,120}$/.test(key) ? uiPreferences.apps[key] : null
+      const filename = pref?.customIcon
+      if (!filename || !/^[a-f0-9]{32}\.(png|jpg|webp)$/.test(filename)) {
+        json(res, 404, { error: '未找到自定义图标。', code: 'ICON_NOT_FOUND' })
+        return
+      }
+      try {
+        const data = await readFile(path.join(UI_ICONS_DIR, filename))
+        const ext = filename.split('.').pop()
+        const mime = ext === 'png' ? 'image/png' : (ext === 'jpg' ? 'image/jpeg' : 'image/webp')
+        res.writeHead(200, { 'content-type': mime, 'content-length': data.length, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' })
+        res.end(data)
+      } catch {
+        json(res, 404, { error: '未找到自定义图标文件。', code: 'ICON_NOT_FOUND' })
+      }
+      return
+    }
+    if (pathname === '/api/ui/app-icon' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      const key = String(body.key || '')
+      if (!/^[A-Za-z0-9_.:-]{1,120}$/.test(key)) {
+        json(res, 400, { error: '应用配置键无效。', code: 'INVALID_ICON_KEY' })
+        return
+      }
+      const mime = String(body.mime || '').toLowerCase()
+      const ext = UI_ICON_MIME[mime]
+      if (!ext) {
+        json(res, 415, { error: '自定义图标仅支持 PNG、JPEG 或 WebP。', code: 'INVALID_ICON_TYPE' })
+        return
+      }
+      if (typeof body.data !== 'string' || !body.data || body.data.length > 360000) {
+        json(res, 413, { error: '图标内容为空或超过 256KB 限制。', code: 'ICON_TOO_LARGE' })
+        return
+      }
+      let data
+      try {
+        data = Buffer.from(body.data, 'base64')
+      } catch {
+        data = null
+      }
+      if (!data || data.length < 8 || data.length > UI_ICON_MAX_BYTES) {
+        json(res, 413, { error: '图标大小无效（最大 256KB）。', code: 'ICON_TOO_LARGE' })
+        return
+      }
+      const isPng = data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      const isJpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
+      const isWebp = data.subarray(0, 4).toString('ascii') === 'RIFF' && data.subarray(8, 12).toString('ascii') === 'WEBP'
+      if ((ext === 'png' && !isPng) || (ext === 'jpg' && !isJpeg) || (ext === 'webp' && !isWebp)) {
+        json(res, 415, { error: '图标文件内容与类型不一致。', code: 'INVALID_ICON_TYPE' })
+        return
+      }
+      await mkdir(UI_ICONS_DIR, { recursive: true, mode: 0o700 })
+      const filename = `${createHash('sha256').update(data).digest('hex').slice(0, 32)}.${ext}`
+      await writeFile(path.join(UI_ICONS_DIR, filename), data, { mode: 0o600 })
+      const prev = uiPreferences.apps[key] || {}
+      const oldIcon = prev.customIcon
+      const next = {
+        ...uiPreferences,
+        apps: {
+          ...uiPreferences.apps,
+          [key]: { ...prev, customIcon: filename, showIcon: true },
+        },
+      }
+      uiPreferences = await saveUiPreferences(UI_PREFERENCES_FILE, next)
+      if (oldIcon && oldIcon !== filename) {
+        const stillUsed = Object.values(uiPreferences.apps).some(item => item.customIcon === oldIcon)
+        if (!stillUsed) await unlink(path.join(UI_ICONS_DIR, oldIcon)).catch(() => {})
+      }
+      json(res, 200, { ok: true, preferences: uiPreferences, iconUrl: `api/ui/app-icon?key=${encodeURIComponent(key)}&v=${filename}` })
+      return
+    }
+    if (pathname === '/api/ui/app-icon/reset' && req.method === 'POST') {
+      if (!mutationAllowed(req, res)) return
+      const body = await bodyJson(req)
+      const key = String(body.key || '')
+      if (!/^[A-Za-z0-9_.:-]{1,120}$/.test(key)) {
+        json(res, 400, { error: '应用配置键无效。', code: 'INVALID_ICON_KEY' })
+        return
+      }
+      const prev = uiPreferences.apps[key]
+      if (prev?.customIcon) {
+        const filename = prev.customIcon
+        const { customIcon: _drop, ...rest } = prev
+        const apps = { ...uiPreferences.apps }
+        if (Object.keys(rest).length) apps[key] = rest
+        else delete apps[key]
+        uiPreferences = await saveUiPreferences(UI_PREFERENCES_FILE, { ...uiPreferences, apps })
+        const stillUsed = Object.values(uiPreferences.apps).some(item => item.customIcon === filename)
+        if (!stillUsed) await unlink(path.join(UI_ICONS_DIR, filename)).catch(() => {})
+      }
+      json(res, 200, { ok: true, preferences: uiPreferences })
       return
     }
     if (pathname === '/api/ui/preferences' && req.method === 'GET') {

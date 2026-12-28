@@ -242,7 +242,7 @@ toolbox/
 | 卸载时仍有监控、扫描、长连接或文件操作 | 安全中止或等当前提交完成，后台归零后才显示成功。重启、时间推进和重新联网均不复活 |
 | 用户只解除独立软件的关联 | 工具箱侧停止调用，明确提示独立软件需要在其管理界面卸载 |
 
-## 8. 4.0.1 已实现约定
+## 8. 5.0.1 已实现约定
 
 ### 8.1 内置应用与默认安装
 
@@ -308,3 +308,31 @@ toolbox/
 - 3.3.1 已完成：新增 Gitee 远程 `update/store-mode.json` 商城审核模式开关（服务端缓存+15s 轮询，前端 15s 轮询自动刷新），开启时隐藏应用列表/更新/仓库相关 UI 与接口、`/api/about` 不返回更新地址/仓库信息、`/api/apps` 仅返回内置应用、`/api/navigation` 仅 bundled，内置工具接口保持；新增 `scripts/build-store-review-fpk.sh` 与 `docs/store/` 提交材料；环境 `TOOLBOX_STORE_MODE`/`TOOLBOX_STORE_MODE_DEFAULT`/`TOOLBOX_STORE_MODE_URLS` 支持测试/默认回退。
 - 3.2.2 已完成：应用源索引/发布描述新增 `type: "external"` 外部 FPK 条目（`appname/displayName/kind/privilege/artifacts`），应用列表混合展示声明式应用与外部 FPK 目录（按应用中心已安装列表叠加已安装/可更新状态），支持从应用源下载校验后交应用中心安装；官方源序号 5 收录文档编辑器 1.0.2 与 T3 影视桥 1.1.5 独立 FPK（不合并单包，不迁移）。
 - 后续仍待完成：无托管页面的任意 Docker 容器管理（当前仅应用中心 Compose FPK；直接 Docker API/Socket 需单独安全评审）、跨重启持久化操作日志/计划号、声明式应用数据迁移与开发者打包签名工具、平台签名包/商店合规审核。当前本地构建为未签名调试包（标准版 `run-as=package`，高级版 `run-as=root` + 降权 Web），不能宣称为已通过商店签名发布件。
+
+
+## 9. 第三方应用开发与界面配置规则（5.0.1）
+
+### 9.1 必填二级分类
+
+- 声明式应用 `app.json`、外部 FPK `release.json` 与远程目录 `index.json` 条目均**必须**声明 `category`，取值仅限：`ai`、`tools`、`media`、`music`、`system`、`download`、`life`、`games`、`other`。缺失或非法值会被导入、发布签名与来源刷新直接拒绝。
+- 旧字段 `menu.category`（`system/network/storage/utilities/other`）仅保留为应用壳内部兼容菜单路由字段，不再作为对外二级分类；第三方开发请使用新的 `category`。
+- 官方源 `toolbox/index.json` 已升级至序号 6，全部声明式与外部 FPK 条目均带 `category`（编辑器 `tools`、影视桥 `media`、容量/CPU/内存/吞吐 `system`）。
+
+### 9.2 通用界面能力（由工具箱统一提供）
+
+所有第三方应用（声明式与外部 FPK）安装后自动被应用列表与导航页收录管理，无需自行实现桌面/菜单逻辑：
+
+- 应用列表每个已安装应用提供独立“配置”按钮（不再提供全局应用管理设置），弹窗可配置：飞牛桌面/导航显示、左侧菜单显示、图标是否展示、自定义图标、快捷指标卡片、卡片样式与二级分类覆盖。
+- 自定义图标仅支持 PNG / JPEG / WebP（最大 256KB），按文件魔数校验，保存于本机应用私有目录 `ui_icons/`，以同源受鉴权接口 `/api/ui/app-icon` 提供；不会写回应用包或上传外部。
+- 界面偏好保存在本机 `ui_preferences.json`（0600），通过 `GET/PATCH /api/ui/preferences` 读写；自定义图标通过 `POST /api/ui/app-icon` 上传、`POST /api/ui/app-icon/reset` 恢复默认、`GET /api/ui/app-icon?key=...` 读取。
+- 菜单/导航顺序、显示开关与快捷指标卡片同时支持批量“导航设置”和单应用配置；用户自装飞牛应用中心应用同样支持配置图标与分类。
+- 应用图标来源优先级：用户自定义图标 > 应用包 `icon.png`/应用中心图标 > 首字母占位；关闭“图标展示”后仅显示文字占位。
+
+### 9.3 其他规则整理
+
+1. 应用 ID 必须位于 `publisherId` 命名空间，版本 SemVer；索引、release、制品摘要、签名与来源指纹必须全部通过校验。
+2. 声明式包仅允许 `app.json / view.json / LICENSE / icon.png`，后台固定关闭；禁止 HTML、远程资源、脚本、任意表达式与未开放能力。
+3. 外部 FPK 必须声明 `category`、`appname/displayName/kind(native|docker)/privilege(root|package)` 与制品平台/大小/SHA-256；禁止发布 `fn-port-relay` 自身，安装交由飞牛应用中心。
+4. 来源地址仅允许 GitHub/Gitee HTTPS（含 raw/内容 CDN 主机）；首次添加确认指纹，之后指纹变化必须重新确认；不得冒用来源或接管同名应用。
+5. 界面配置属于壳能力，第三方应用不得要求额外 shell/root/文件权限来绘制桌面图标或菜单；未声明能力的应用默认仅获得只读聚合能力。
+6. 违规来源可被暂停/移除；已安装声明式应用保留但冻结更新。商城审核模式下应用列表/反馈等界面能力按远程开关受到限制，第三方应用规则不得绕过审核模式门禁。

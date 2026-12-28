@@ -35,5 +35,6 @@
     "retention": "ask"
   },
   "requires": [],
-  "optional": []
+  "optional": [],
+  "category": "system"
 }

@@ -13,6 +13,7 @@ export const DECLARATIVE_CAPABILITIES = Object.freeze({
   'metrics.network.read': Object.freeze(['interfaceCount', 'rxBytes', 'txBytes', 'rxBytesPerSec', 'txBytesPerSec', 'sampledAt']),
 })
 export const CATEGORIES = Object.freeze(['system', 'network', 'storage', 'utilities', 'other'])
+export const APP_CATEGORIES = Object.freeze(['ai', 'tools', 'media', 'music', 'system', 'download', 'life', 'games', 'other'])
 export const RELEASE_CHANNELS = Object.freeze(['stable', 'beta'])
 export const PLATFORMS = Object.freeze(['any', 'x86', 'arm'])
 
@@ -164,7 +165,7 @@ export function validateIndex(value, { keys = null, sourceId = null } = {}) {
   if (!Array.isArray(value.entries) || value.entries.length > 500) throw specError('index.json entries 数量无效')
   const keyMap = keys ? new Map(keys.map(key => [key.keyId, key])) : null
   const seen = new Set()
-  const baseEntryKeys = ['id', 'publisherId', 'publisherKeyId', 'name', 'summary', 'type', 'version', 'channel', 'release', 'releaseSha256']
+  const baseEntryKeys = ['id', 'publisherId', 'publisherKeyId', 'name', 'summary', 'category', 'type', 'version', 'channel', 'release', 'releaseSha256']
   const entries = value.entries.map((entry, index) => {
     assertPlainObject(entry, `entries[${index}]`)
     if (!['declarative', 'external'].includes(entry.type)) throw specError('远程目录仅允许 declarative 或 external 应用')
@@ -172,6 +173,9 @@ export function validateIndex(value, { keys = null, sourceId = null } = {}) {
     assertOnlyKeys(entry, allowed, `entries[${index}]`)
     if (!isSafeId(entry.id)) throw specError(`entries[${index}] 应用 ID 无效`)
     if (!isSafeId(entry.publisherId)) throw specError(`entries[${index}] 发布者 ID 无效`)
+    if (typeof entry.category !== 'string' || !APP_CATEGORIES.includes(entry.category)) {
+      throw specError(`entries[${index}] 必须提供有效的二级分类 category（${APP_CATEGORIES.join('/')}）`)
+    }
     if (!entry.id.startsWith(`${entry.publisherId}.`)) throw specError('应用 ID 必须位于发布者命名空间下')
     if (typeof entry.publisherKeyId !== 'string' || !KEY_ID_PATTERN.test(entry.publisherKeyId)) throw specError('发布者密钥 ID 无效')
     if (keyMap && !keyMap.has(entry.publisherKeyId)) throw specError('目录引用了来源中不存在的发布者密钥')
@@ -194,6 +198,7 @@ export function validateIndex(value, { keys = null, sourceId = null } = {}) {
         publisherKeyId: entry.publisherKeyId,
         name: validateText(entry.name, '应用名称', { max: 64 }),
         summary: validateText(entry.summary, '应用简介', { max: 200 }),
+        category: entry.category,
         type: 'external',
         appname: entry.appname,
         kind: entry.kind,
@@ -210,6 +215,7 @@ export function validateIndex(value, { keys = null, sourceId = null } = {}) {
       publisherKeyId: entry.publisherKeyId,
       name: validateText(entry.name, '应用名称', { max: 64 }),
       summary: validateText(entry.summary, '应用简介', { max: 200 }),
+      category: entry.category,
       type: 'declarative',
       version: validateSemverField(entry.version, '应用版本'),
       channel: entry.channel,
@@ -273,13 +279,16 @@ export function validateExternalRelease(value, expected = {}) {
   assertPlainObject(value, 'release.json')
   assertOnlyKeys(value, [
     'id', 'publisherId', 'publisherKeyId', 'type', 'channel', 'version', 'releasedAt', 'notes',
-    'appname', 'displayName', 'kind', 'privilege', 'artifacts',
+    'category', 'appname', 'displayName', 'kind', 'privilege', 'artifacts',
   ], 'release.json')
   if (!isSafeId(value.id)) throw specError('release.json id 无效')
   if (!isSafeId(value.publisherId)) throw specError('release.json publisherId 无效')
   if (!value.id.startsWith(`${value.publisherId}.`)) throw specError('release.json 应用 ID 不属于发布者')
   if (typeof value.publisherKeyId !== 'string' || !KEY_ID_PATTERN.test(value.publisherKeyId)) throw specError('release.json publisherKeyId 无效')
   if (value.type !== 'external') throw specError('release.json type 必须为 external')
+  if (typeof value.category !== 'string' || !APP_CATEGORIES.includes(value.category)) {
+    throw specError(`release.json 必须提供有效的二级分类 category（${APP_CATEGORIES.join('/')}）`)
+  }
   if (!RELEASE_CHANNELS.includes(value.channel)) throw specError('release.json channel 无效')
   validateSemverField(value.version, 'release.json version')
   validateIsoTime(value.releasedAt, 'release.json releasedAt')
@@ -313,6 +322,7 @@ export function validateExternalRelease(value, expected = {}) {
     version: value.version,
     releasedAt: value.releasedAt,
     notes,
+    category: value.category,
     appname: value.appname,
     displayName,
     kind: value.kind,
@@ -330,7 +340,7 @@ export function validateExternalRelease(value, expected = {}) {
 export function validateAppManifest(value, expected = {}) {
   assertPlainObject(value, 'app.json')
   assertOnlyKeys(value, [
-    'schemaVersion', 'id', 'publisherId', 'name', 'summary', 'version', 'type',
+    'schemaVersion', 'id', 'publisherId', 'name', 'summary', 'category', 'version', 'type',
     'license', 'compatibility', 'menu', 'entry', 'permissions', 'runtime',
     'data', 'requires', 'optional',
   ], 'app.json')
@@ -339,6 +349,9 @@ export function validateAppManifest(value, expected = {}) {
   if (!isSafeId(value.publisherId)) throw specError('app.json publisherId 无效')
   if (!value.id.startsWith(`${value.publisherId}.`)) throw specError('app.json 应用 ID 不属于发布者')
   if (value.type !== 'declarative') throw specError('声明式应用类型必须为 declarative')
+  if (typeof value.category !== 'string' || !APP_CATEGORIES.includes(value.category)) {
+    throw specError(`app.json 必须提供有效的二级分类 category（${APP_CATEGORIES.join('/')}）`)
+  }
   const version = validateSemverField(value.version, 'app.json version')
   assertPlainObject(value.compatibility, 'app.json compatibility')
   assertOnlyKeys(value.compatibility, ['shell', 'api', 'platforms'], 'app.json compatibility')
@@ -388,6 +401,7 @@ export function validateAppManifest(value, expected = {}) {
     publisherId: value.publisherId,
     name: validateText(value.name, '应用名称', { max: 64 }),
     summary: validateText(value.summary, '应用简介', { max: 200 }),
+    category: value.category,
     version,
     type: 'declarative',
     license: value.license,

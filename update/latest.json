@@ -1,19 +1,18 @@
 {
   "schemaVersion": 2,
-  "version": "4.0.1",
-  "releasedAt": "2026-12-28T05:13:40.000Z",
+  "version": "5.0.1",
+  "releasedAt": "2026-12-28T05:34:31.000Z",
   "notes": [
-    "概览改为简约应用导航页，支持导航/菜单显示与排序、快捷指标卡片自定义",
-    "应用列表新增卡片/列表/紧凑视图、一级分类与二级分类、应用源配置弹窗及第三方源开发规则",
-    "新增 Gitee 可配置问题反馈悬浮入口；PC 侧栏缩小并支持收起/展开",
-    "上架审核模式仅保留网络诊断与系统监控两项最小权限内置应用，其他默认不安装"
+    "修复 externalCatalogState 缺失与外部 FPK 卡片渲染",
+    "应用源序号 6：二级分类 category 必填；单应用配置弹窗与自定义图标、桌面/菜单/图标显示；移除全局应用管理设置",
+    "默认隐藏侧栏重复品牌；第三方源开发规则同步更新"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "4.0.0",
+      "version": "5.0.0",
       "available": true,
       "notes": [
         "标准版以专用包用户 fn-port-relay 运行，不启动 root 采集进程",
@@ -22,7 +21,7 @@
       ]
     },
     "advanced": {
-      "version": "4.0.1",
+      "version": "5.0.1",
       "available": true,
       "notes": [
         "启用 root 受控采集进程：端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描",
@@ -35,25 +34,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "4.0.0",
+      "version": "5.0.0",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-4.0.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-4.0.0-standard-x86.fpk",
-      "size": 331571,
-      "sha256": "5ed7e56e289db4b6c80820ff65cdbcee9d2e4d15520dcb523f6981fb6ae3306f"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.0.0-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.0.0-standard-x86.fpk",
+      "size": 335645,
+      "sha256": "aaf073cacac7e45af083f11b6a3c14b398ce07dd01730061134fcd0cc82d0d79"
     },
     "root-x86": {
       "edition": "advanced",
-      "version": "4.0.1",
+      "version": "5.0.1",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-4.0.1-advanced-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-4.0.1-advanced-x86.fpk",
-      "size": 333259,
-      "sha256": "59decc78bc5c6df3e3f35e9946b13a9d151410b2ee1bf74197ecb32006252886"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.0.1-advanced-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.0.1-advanced-x86.fpk",
+      "size": 337583,
+      "sha256": "7eb5caffadffe577fac1abcb01fbf4850c5d0859c45003130b4ed63ba05bbfd1"
     }
   }
 }

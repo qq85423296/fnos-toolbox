@@ -5,17 +5,17 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.0",
-  "releasedAt": "2026-12-27T23:31:26.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "内存仪表 1.0.0"
   ],
-  "manifestSha256": "31603dea99ac3fb5c052eef2d978136867109c6bc103ca2ce5665cc2f8489a31",
+  "manifestSha256": "fe32f7980956c604ed8e8dd20fcb6852789bad1015744df8f72457bdcd131ecf",
   "artifacts": [
     {
       "platform": "any",
       "path": "app.zip",
-      "size": 9093,
-      "sha256": "96b53ca84d9153c04eb2fa6fb0f8d72dbaa6b53c3363a87ee72cdccdedddb0fa"
+      "size": 9117,
+      "sha256": "cb69b59feadc59ac6a6001f8d68dadea689fdc0a107956e20b302742bac1c1a5"
     }
   ]
 }

@@ -5,18 +5,18 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.1",
-  "releasedAt": "2026-12-27T23:31:26.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "增加容量统计范围说明文本",
     "权限与后台行为保持不变"
   ],
-  "manifestSha256": "106fea023be416ddc1d4a5d922e819b2dd031b128ea571196a625496a8a73a94",
+  "manifestSha256": "79de496edfe46e2e35ae35710dc99efb072723967423c931cf3d71771511c743",
   "artifacts": [
     {
       "platform": "any",
       "path": "app.zip",
-      "size": 3338,
-      "sha256": "df74284ac7534a3d2d1920f9e59cd17e27cc5d02ad7833aa56d38d3b9ef21c26"
+      "size": 3362,
+      "sha256": "02b63d5bb911b52faa255fdbe97787fe5f961aff9fb894e6ae1e0d2b117f6077"
     }
   ]
 }

@@ -4,6 +4,8 @@ import path from 'node:path'
 export const APPS_VIEW_MODES = Object.freeze(['card', 'list', 'compact'])
 export const CARD_STYLES = Object.freeze(['auto', 'compact', 'metric'])
 export const METRIC_KEYS = Object.freeze(['cpu', 'memory', 'temp', 'mappings', 'scan', 'storage', 'netdiag', 'status', 'version'])
+export const UI_CATEGORIES = Object.freeze(['ai', 'tools', 'media', 'music', 'system', 'download', 'life', 'games', 'other'])
+const ICON_FILE_PATTERN = /^[a-f0-9]{32}\.(png|jpg|webp)$/
 const KEY_PATTERN = /^[A-Za-z0-9_.:-]{1,120}$/
 
 export function defaultPreferences() {
@@ -30,7 +32,7 @@ export function validatePreferences(value) {
       if (!KEY_PATTERN.test(key)) throw Object.assign(new Error('应用配置键无效'), { status: 400, code: 'INVALID_PREFERENCES' })
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw Object.assign(new Error('应用配置项无效'), { status: 400, code: 'INVALID_PREFERENCES' })
       const next = {}
-      for (const field of ['overview', 'menu']) {
+      for (const field of ['overview', 'menu', 'showIcon']) {
         if (item[field] !== undefined) {
           if (typeof item[field] !== 'boolean') throw Object.assign(new Error('应用显示开关无效'), { status: 400, code: 'INVALID_PREFERENCES' })
           next[field] = item[field]
@@ -41,6 +43,14 @@ export function validatePreferences(value) {
           if (!Number.isSafeInteger(item[field]) || item[field] < 0 || item[field] > 100000) throw Object.assign(new Error('应用排序值无效'), { status: 400, code: 'INVALID_PREFERENCES' })
           next[field] = item[field]
         }
+      }
+      if (item.category !== undefined) {
+        if (!UI_CATEGORIES.includes(item.category)) throw Object.assign(new Error('应用二级分类无效'), { status: 400, code: 'INVALID_PREFERENCES' })
+        next.category = item.category
+      }
+      if (item.customIcon !== undefined) {
+        if (typeof item.customIcon !== 'string' || !ICON_FILE_PATTERN.test(item.customIcon)) throw Object.assign(new Error('自定义图标文件名无效'), { status: 400, code: 'INVALID_PREFERENCES' })
+        next.customIcon = item.customIcon
       }
       if (item.cardStyle !== undefined) {
         if (!CARD_STYLES.includes(item.cardStyle)) throw Object.assign(new Error('卡片样式无效'), { status: 400, code: 'INVALID_PREFERENCES' })

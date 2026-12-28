@@ -41,7 +41,7 @@ async function withServer(envExtra, fn) {
       PORT_RELAY_SETTINGS: path.join(dir, 'settings.json'),
       PORT_RELAY_SCANNER_DIR: dir,
       PORT_RELAY_STORE_MODE_FILE: path.join(dir, 'store_mode.json'),
-      TRIM_APPVER: '4.0.1',
+      TRIM_APPVER: '5.0.1',
       ...envExtra,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -216,6 +216,33 @@ test('商城审核模式门禁隐藏应用列表、外部应用和更新接口�
       body: JSON.stringify({ schemaVersion: 1, appsViewMode: 'nope' }),
     })
     assert.equal(rejected.status, 400)
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', 'base64')
+    const upload = await fetch(`${base}/api/ui/app-icon`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' },
+      body: JSON.stringify({ key: 'fn.toolbox.monitor', mime: 'image/png', data: png.toString('base64') }),
+    })
+    assert.equal(upload.status, 200)
+    const uploaded = await upload.json()
+    assert.match(uploaded.preferences.apps['fn.toolbox.monitor'].customIcon, /^[a-f0-9]{32}\.png$/)
+    assert.equal(uploaded.preferences.apps['fn.toolbox.monitor'].showIcon, true)
+    const iconRes = await fetch(`${base}/api/ui/app-icon?key=fn.toolbox.monitor`)
+    assert.equal(iconRes.status, 200)
+    assert.equal(iconRes.headers.get('content-type'), 'image/png')
+    assert.equal(Buffer.from(await iconRes.arrayBuffer()).equals(png), true)
+    const reset = await fetch(`${base}/api/ui/app-icon/reset`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' },
+      body: JSON.stringify({ key: 'fn.toolbox.monitor' }),
+    })
+    assert.equal(reset.status, 200)
+    assert.equal((await reset.json()).preferences.apps['fn.toolbox.monitor'].customIcon, undefined)
+    const badIcon = await fetch(`${base}/api/ui/app-icon`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' },
+      body: JSON.stringify({ key: 'fn.toolbox.monitor', mime: 'image/png', data: Buffer.from('not-a-png').toString('base64') }),
+    })
+    assert.equal(badIcon.status, 415)
   })
 })
 

@@ -16,5 +16,6 @@
       "platform": "x86",
       "path": "t3-media-bridge-1.1.5.fpk"
     }
-  ]
+  ],
+  "category": "media"
 }

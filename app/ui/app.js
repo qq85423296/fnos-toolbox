@@ -1,7 +1,7 @@
-import { initNetdiag } from './tools/netdiag.js?v=4.0.1'
-import { initMonitor } from './tools/monitor.js?v=4.0.1'
-import { initStorage } from './tools/storage.js?v=4.0.1'
-import { createAppsController } from './apps.js?v=4.0.1'
+import { initNetdiag } from './tools/netdiag.js?v=5.0.1'
+import { initMonitor } from './tools/monitor.js?v=5.0.1'
+import { initStorage } from './tools/storage.js?v=5.0.1'
+import { createAppsController } from './apps.js?v=5.0.1'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',
@@ -479,7 +479,7 @@ function renderOverview() {
       tile.className = `nav-tile${entry.cardStyle === 'compact' ? ' compact' : ''}`
       tile.dataset.navKey = entry.key
       tile.title = entry.summary || entry.name
-      if (entry.iconUrl) {
+      if (entry.showIcon !== false && entry.iconUrl) {
         const image = document.createElement('img')
         image.className = 'nav-tile-icon'
         image.src = entry.iconUrl
@@ -489,7 +489,7 @@ function renderOverview() {
       } else {
         const icon = document.createElement('span')
         icon.className = 'nav-tile-icon'
-        icon.textContent = entry.icon || (entry.name || '?').slice(0, 1)
+        icon.textContent = entry.showIcon === false ? (entry.name || '?').slice(0, 1) : (entry.icon || (entry.name || '?').slice(0, 1))
         tile.append(icon)
       }
       const main = document.createElement('span')

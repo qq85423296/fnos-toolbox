@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 5,
-  "issuedAt": "2026-12-27T23:31:26.000Z",
+  "sequence": 6,
+  "issuedAt": "2026-12-28T00:10:00.000Z",
   "expiresAt": "2027-12-20T00:00:00.000Z",
   "entries": [
     {
@@ -11,11 +11,12 @@
       "publisherKeyId": "toolbox-official-2026-1",
       "name": "卷容量看板",
       "summary": "汇总本地存储卷容量、已用与可用空间，不枚举用户文件",
+      "category": "system",
       "type": "declarative",
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.capacity/1.0.1/release.json",
-      "releaseSha256": "47e80ced2a94a760dd61885cbf3af41b8e53371cfb1c43e464b3be57e769711e"
+      "releaseSha256": "75d7d2cf051137e4042b59352541e5163f5ed1cc394c544616f623bf0be1814c"
     },
     {
       "id": "fn.toolbox.cpu",
@@ -23,11 +24,12 @@
       "publisherKeyId": "toolbox-official-2026-1",
       "name": "CPU 负载",
       "summary": "打开时读取一次 CPU 使用率与 1/5 分钟系统平均负载",
+      "category": "system",
       "type": "declarative",
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.cpu/1.0.1/release.json",
-      "releaseSha256": "60c184be3416813763ce74bb10e98405beed8be1c087c005230d29e43fae3bc0"
+      "releaseSha256": "1c8e15b5cef89fda61ce714e79826eb8e2dfd644da188fd2b3bc18619d1dc5e8"
     },
     {
       "id": "fn.toolbox.editor",
@@ -35,6 +37,7 @@
       "publisherKeyId": "toolbox-official-2026-1",
       "name": "文档编辑器",
       "summary": "飞牛原生文本、代码与 Markdown 编辑器（独立飞牛安装包，Root/CGI 本地版）",
+      "category": "tools",
       "type": "external",
       "appname": "com.qq85423296.fnos-editor",
       "kind": "native",
@@ -42,7 +45,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "29667e2e17020cada673b8f23b9a2b560dcf05de4908aa043785a95b07934e02"
+      "releaseSha256": "b90fc579276e00a38f27cc2fc2c1eaf15f056baba56329a485fc958f9d52fc67"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -50,6 +53,7 @@
       "publisherKeyId": "toolbox-official-2026-1",
       "name": "T3 影视桥",
       "summary": "将 T3 官网影视来源接入飞牛影视的桥接应用（独立飞牛安装包，含 systemd 服务与官方媒体 socket 接管）",
+      "category": "media",
       "type": "external",
       "appname": "t3-media-bridge",
       "kind": "native",
@@ -57,7 +61,7 @@
       "version": "1.1.5",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.5/release.json",
-      "releaseSha256": "9c46f1ed7860dcb9f72f77b8b0a552ca8659c4c61ab6b0c52afcc96d5633c706"
+      "releaseSha256": "0343862f9a01a69c380d59d60476579419d38683d11d4abe06bdf2546b2cda4c"
     },
     {
       "id": "fn.toolbox.memory",
@@ -65,11 +69,12 @@
       "publisherKeyId": "toolbox-official-2026-1",
       "name": "内存仪表",
       "summary": "打开时读取一次本机内存使用率，由壳执行只读能力并安全渲染",
+      "category": "system",
       "type": "declarative",
       "version": "1.0.0",
       "channel": "stable",
       "release": "releases/fn.toolbox.memory/1.0.0/release.json",
-      "releaseSha256": "0e2a912e028c021449a0fa2cbdd8175bb13001a4983e784616f0e9fa07da3717"
+      "releaseSha256": "9c371756a3d83bba3d8e39f83b1e7ace470fde1acd3fd3761733e6b3a03f45f7"
     },
     {
       "id": "fn.toolbox.traffic",
@@ -77,11 +82,12 @@
       "publisherKeyId": "toolbox-official-2026-1",
       "name": "网络吞吐",
       "summary": "聚合非回环网卡的吞吐计数与实时速率，不返回地址或流量内容",
+      "category": "system",
       "type": "declarative",
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.traffic/1.0.1/release.json",
-      "releaseSha256": "d20e63127db4e87215d59dae0f399797b92c51d2c9d628bf82073ed3b68e7d57"
+      "releaseSha256": "0369a08761a5509bc10ad7ca9938f4229e5f816e75abcae3805b7bc2e24417e2"
     }
   ],
   "revocations": []

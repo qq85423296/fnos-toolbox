@@ -64,6 +64,7 @@ test('声明式清单与视图拒绝越权、后台和任意表达式', () => {
     publisherId: 'org.example',
     name: '内存仪表',
     summary: '显示内存',
+    category: 'system',
     version: '1.0.0',
     type: 'declarative',
     license: 'MIT',
@@ -77,6 +78,9 @@ test('声明式清单与视图拒绝越权、后台和任意表达式', () => {
     optional: [],
   }
   const manifest = validateAppManifest(baseManifest)
+  assert.equal(manifest.category, 'system')
+  assert.throws(() => validateAppManifest({ ...baseManifest, category: undefined }), /二级分类/)
+  assert.throws(() => validateAppManifest({ ...baseManifest, category: 'unknown' }), /二级分类/)
   assert.equal(manifest.id, 'org.example.memory')
   assert.throws(() => validateAppManifest({ ...baseManifest, runtime: { mode: 'onOpen', background: true } }), /禁止后台/)
   assert.throws(() => validateAppManifest({ ...baseManifest, permissions: [{ capability: 'proxy.manage', reason: 'x' }] }), /未知或未开放/)
