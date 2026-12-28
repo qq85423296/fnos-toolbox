@@ -20,6 +20,7 @@ import { currentPlatform } from './lib/edition.mjs'
 import { stageUpdatePackage } from './lib/update-installer.mjs'
 import { EXTERNAL_FPK_MAX_BYTES, inspectExternalPackage } from './lib/external-fpk.mjs'
 import { createStoreModeGate, parseStoreModeEnv, storeModeUrlsFromEnv } from './lib/store-mode.mjs'
+import { loadUiPreferences, saveUiPreferences, validatePreferences } from './lib/ui-preferences.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const UI_ROOT = path.join(ROOT, '..', 'ui')
@@ -36,7 +37,8 @@ const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DI
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
 const EXTERNAL_FPK_DIR = process.env.PORT_RELAY_EXTERNAL_FPK_DIR || path.join(SCAN_DIR, 'external')
 const EXTERNAL_FPK_MAX = Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) > 0 ? Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) : EXTERNAL_FPK_MAX_BYTES
-const APP_VERSION = process.env.TRIM_APPVER || '3.3.1'
+const UI_PREFERENCES_FILE = process.env.PORT_RELAY_UI_PREFERENCES || path.join(SCAN_DIR, 'ui_preferences.json')
+const APP_VERSION = process.env.TRIM_APPVER || '4.0.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -49,6 +51,7 @@ const TOOL_APP_IDS = Object.freeze({
   monitor: 'fn.toolbox.monitor',
   storage: 'fn.toolbox.storage',
 })
+const STORE_MINIMAL_APP_IDS = new Set([TOOL_APP_IDS.netdiag, TOOL_APP_IDS.monitor])
 const APP_NAMES = Object.freeze({
   'fn.toolbox.mappings': '端口映射',
   'fn.toolbox.scan': '端口扫描',
@@ -359,6 +362,8 @@ const storeMode = createStoreModeGate({
 })
 storeMode.start()
 
+let uiPreferences = await loadUiPreferences(UI_PREFERENCES_FILE)
+
 monitorService = await createMonitorService({
   historyFile: process.env.PORT_RELAY_MONITOR_FILE || path.join(SCAN_DIR, 'monitor_history.json'),
   smartFile: process.env.PORT_RELAY_MONITOR_SMART_FILE || path.join(SCAN_DIR, 'monitor_smart.json'),
@@ -635,6 +640,14 @@ const server = http.createServer(async (req, res) => {
         json(res, 403, { error: '商城审核模式下已隐藏该功能。', code: 'STORE_REVIEW_MODE' })
         return
       }
+      for (const [tool, appId] of Object.entries(TOOL_APP_IDS)) {
+        if (STORE_MINIMAL_APP_IDS.has(appId)) continue
+        const prefix = tool === 'mappings' ? '/api/ports' : `/api/${tool}`
+        if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+          json(res, 403, { error: '商城审核模式下仅开放网络诊断与系统监控。', code: 'STORE_REVIEW_MODE' })
+          return
+        }
+      }
     }
     if (!IS_ADVANCED) {
       if (pathname === '/api/scan' || pathname.startsWith('/api/scan/')) {
@@ -663,11 +676,12 @@ const server = http.createServer(async (req, res) => {
           editionLabel: aboutInfo.editionLabel,
           arch: currentPlatform(),
           storeReviewMode: true,
+          feedbackUrl: storeMode.current().feedbackUrl,
         })
         return
       }
       const status = updateChecker.status()
-      json(res, 200, { ...status, arch: currentPlatform(), storeReviewMode: false })
+      json(res, 200, { ...status, arch: currentPlatform(), storeReviewMode: false, feedbackUrl: storeMode.current().feedbackUrl })
       return
     }
     if (pathname === '/api/update/check' && req.method === 'POST') {
@@ -715,17 +729,28 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/navigation' && req.method === 'GET') {
       const items = await appManager.navigation()
-      json(res, 200, { revision: appManager.revision, items: storeMode.isReviewMode() ? items.filter(item => item.type === 'bundled') : items })
+      json(res, 200, { revision: appManager.revision, items: storeMode.isReviewMode() ? items.filter(item => item.type === 'bundled' && STORE_MINIMAL_APP_IDS.has(item.id)) : items })
       return
     }
     if (pathname === '/api/apps' && req.method === 'GET') {
       const snapshot = await appManager.snapshot()
       if (storeMode.isReviewMode()) {
-        const apps = snapshot.apps.filter(app => app.builtin)
+        const apps = snapshot.apps.filter(app => app.builtin && STORE_MINIMAL_APP_IDS.has(app.id))
         json(res, 200, { ...snapshot, apps, sources: [], installedCount: apps.filter(app => app.installed).length, updatesCount: 0 })
         return
       }
       json(res, 200, snapshot)
+      return
+    }
+    if (pathname === '/api/ui/preferences' && req.method === 'GET') {
+      json(res, 200, { preferences: uiPreferences })
+      return
+    }
+    if (pathname === '/api/ui/preferences' && req.method === 'PATCH') {
+      if (!mutationAllowed(req, res)) return
+      const next = validatePreferences(await bodyJson(req))
+      uiPreferences = await saveUiPreferences(UI_PREFERENCES_FILE, next)
+      json(res, 200, { preferences: uiPreferences })
       return
     }
     if (pathname === '/api/external/fpk/stage' && req.method === 'POST') {

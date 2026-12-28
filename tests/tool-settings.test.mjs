@@ -182,7 +182,7 @@ test('页面开关、前端登记与服务端工具清单保持一致', async ()
     'id="nav-apps-link"',
     'id="view-apps"',
     'id="apps-grid"',
-    'id="source-dialog"',
+    'id="apps-config-dialog"',
     'id="update-dialog"',
     'id="footer-update-check"',
     'id="footer-github"',
@@ -225,7 +225,7 @@ test('页面开关、前端登记与服务端工具清单保持一致', async ()
   assert.ok(server.includes("from './lib/app-manager.mjs'"))
   assert.ok(style.includes('.apps-grid'))
   assert.ok(style.includes('.sidebar-update-box'))
-  assert.ok(manifest.includes('应用列表'))
+  assert.ok(manifest.includes('飞牛工具箱'))
   assert.ok(index.includes('view-monitor'))
   assert.ok(index.includes('data-tool="monitor"'))
   assert.ok(index.includes('data-tool="monitor"'))
@@ -234,5 +234,5 @@ test('页面开关、前端登记与服务端工具清单保持一致', async ()
   assert.ok(index.includes('data-tool="storage"'))
   assert.ok(app.includes('monitor'))
   assert.ok(app.includes('storage'))
-  assert.ok(manifest.includes('version               = 3.3.1'))
+  assert.ok(manifest.includes('version               = 4.0.1'))
 })

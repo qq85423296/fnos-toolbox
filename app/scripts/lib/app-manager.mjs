@@ -501,6 +501,7 @@ export async function createAppManager({
       const dtoSource = {
         kind: bestSource.platform,
         id: bestSource.id,
+        sourceId: bestSource.sourceId,
         name: bestSource.name,
         url: bestSource.url,
         paused: Boolean(bestSource.paused),
@@ -544,6 +545,7 @@ export async function createAppManager({
         ? {
           kind: bestSource.platform,
           id: bestSource.id,
+          sourceId: bestSource.sourceId,
           name: bestSource.name,
           url: bestSource.url,
           paused: Boolean(bestSource.paused),
@@ -551,6 +553,7 @@ export async function createAppManager({
         : {
           kind: record.sourceMeta?.platform || 'github',
           id: record.sourceId,
+          sourceId: record.sourceMeta?.sourceId,
           name: record.sourceMeta?.name || '已移除的应用源',
           url: record.sourceMeta?.url || '',
           paused: true,

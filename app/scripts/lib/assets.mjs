@@ -29,6 +29,7 @@ export const STATIC_CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data:",
+  "frame-src https:",
   "frame-ancestors 'self'",
 ].join('; ')
 

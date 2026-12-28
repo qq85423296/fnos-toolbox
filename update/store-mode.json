@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
-  "storeReviewMode": true,
-  "updatedAt": "2026-12-28T05:00:00.000Z",
-  "note": "true=商城审核模式（隐藏应用列表与在线更新入口），false=正常模式；通过 Gitee 修改后约 15 秒内生效"
+  "storeReviewMode": false,
+  "updatedAt": "2026-12-28T06:00:00.000Z",
+  "note": "true=商城审核模式（隐藏应用列表与在线更新入口），false=正常模式；通过 Gitee 修改后约 15 秒内生效",
+  "feedbackUrl": "https://s1.surveyplus.cn/lite/11705139738401792"
 }

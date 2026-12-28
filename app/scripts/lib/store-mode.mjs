@@ -6,6 +6,7 @@ export const DEFAULT_STORE_MODE_URLS = Object.freeze([
   'https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/store-mode.json',
   'https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/store-mode.json',
 ])
+export const DEFAULT_FEEDBACK_URL = 'https://s1.surveyplus.cn/lite/11705139738401792'
 const MAX_CONFIG_BYTES = 16 * 1024
 
 function storeModeError(message, code = 'STORE_MODE_INVALID') {
@@ -27,6 +28,16 @@ export function parseStoreModeConfig(text) {
   const result = { schemaVersion: 1, storeReviewMode: value.storeReviewMode }
   if (typeof value.updatedAt === 'string' && !Number.isNaN(Date.parse(value.updatedAt))) result.updatedAt = value.updatedAt
   if (typeof value.note === 'string' && value.note.trim()) result.note = value.note.trim().slice(0, 300)
+  if (value.feedbackUrl !== undefined) {
+    if (typeof value.feedbackUrl !== 'string' || value.feedbackUrl.length > 500) throw storeModeError('远程开关 feedbackUrl 无效')
+    try {
+      const parsed = new URL(value.feedbackUrl)
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('bad')
+      result.feedbackUrl = parsed.href
+    } catch {
+      throw storeModeError('远程开关 feedbackUrl 必须是 HTTPS 地址')
+    }
+  }
   return result
 }
 
@@ -60,6 +71,7 @@ export function createStoreModeGate({
     storeReviewMode: forcedMode === true || (forcedMode === null && defaultMode === true),
     updatedAt: null,
     note: '',
+    feedbackUrl: DEFAULT_FEEDBACK_URL,
     source: 'default',
     lastCheckedAt: 0,
     lastError: null,
@@ -73,6 +85,7 @@ export function createStoreModeGate({
       storeReviewMode: forcedMode !== null ? forcedMode : state.storeReviewMode,
       updatedAt: state.updatedAt,
       note: state.note,
+      feedbackUrl: state.feedbackUrl || DEFAULT_FEEDBACK_URL,
       source: forcedMode !== null ? 'forced' : state.source,
       lastCheckedAt: state.lastCheckedAt,
       lastError: state.lastError,
@@ -88,6 +101,7 @@ export function createStoreModeGate({
       if (forcedMode === null) state.storeReviewMode = parsed.storeReviewMode
       state.updatedAt = parsed.updatedAt || null
       state.note = parsed.note || ''
+      if (parsed.feedbackUrl) state.feedbackUrl = parsed.feedbackUrl
       state.source = 'cache'
     } catch (error) {
       if (error?.code !== 'ENOENT') state.lastError = error.message || '读取本地开关缓存失败'
@@ -103,6 +117,7 @@ export function createStoreModeGate({
         storeReviewMode: state.storeReviewMode,
         updatedAt: state.updatedAt,
         note: state.note,
+        feedbackUrl: state.feedbackUrl,
         checkedAt: new Date(now()).toISOString(),
         source: state.source,
       }, null, 2)}\n`, { mode: 0o600 })
@@ -139,6 +154,7 @@ export function createStoreModeGate({
             storeReviewMode: parsed.storeReviewMode,
             updatedAt: parsed.updatedAt || null,
             note: parsed.note || '',
+            feedbackUrl: parsed.feedbackUrl || state.feedbackUrl || DEFAULT_FEEDBACK_URL,
             source: target.hostname.includes('gitee') ? 'gitee' : 'github',
             lastCheckedAt: now(),
             lastError: null,

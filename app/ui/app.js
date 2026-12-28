@@ -1,7 +1,7 @@
-import { initNetdiag } from './tools/netdiag.js?v=3.3.1'
-import { initMonitor } from './tools/monitor.js?v=3.3.1'
-import { initStorage } from './tools/storage.js?v=3.3.1'
-import { createAppsController } from './apps.js?v=3.3.1'
+import { initNetdiag } from './tools/netdiag.js?v=4.0.1'
+import { initMonitor } from './tools/monitor.js?v=4.0.1'
+import { initStorage } from './tools/storage.js?v=4.0.1'
+import { createAppsController } from './apps.js?v=4.0.1'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',
@@ -116,6 +116,7 @@ function normalizeToolSettings(value) {
   return TOOL_IDS.filter(id => selected.has(id))
 }
 function isToolEnabled(id) {
+  if (storeReviewMode && TOOL_IDS.includes(id) && !['netdiag', 'monitor'].includes(id)) return false
   return TOOL_IDS.includes(id) ? settings.enabledTools.includes(id) : true
 }
 function needsMappingData() {
@@ -390,77 +391,162 @@ async function loadPorts() {
     summaryElement.textContent = '读取失败'
   }
 }
+const NAV_GROUPS = [['ai', 'AI'], ['tools', '工具'], ['media', '影视'], ['music', '音乐'], ['system', '系统'], ['download', '下载'], ['life', '生活'], ['games', '游戏'], ['other', '其他']]
+let navQuery = ''
+let overviewMetricCache = { monitor: null, storage: null, netdiag: null, updatedAt: 0, loading: false }
+let navClockTimer = null
+
+function metricValue(entry, metric) {
+  if (metric === 'cpu') {
+    const value = overviewMetricCache.monitor?.cpu?.usagePercent
+    return Number.isFinite(value) ? `${Math.round(value)}%` : '—'
+  }
+  if (metric === 'memory') {
+    const value = overviewMetricCache.monitor?.memory?.usedPercent
+    return Number.isFinite(value) ? `${Math.round(value)}%` : '—'
+  }
+  if (metric === 'temp') {
+    const value = overviewMetricCache.monitor?.temperature?.cpu?.currentC
+    return Number.isFinite(value) ? `${Math.round(value)}°C` : '—'
+  }
+  if (metric === 'mappings') return String(allItems.length || 0)
+  if (metric === 'scan') return String(scanCounts.total || scanItems.length || 0)
+  if (metric === 'storage') {
+    return storageTool?.summary?.().text || (overviewMetricCache.storage?.lastScan ? '已分析' : '尚未扫描')
+  }
+  if (metric === 'netdiag') return netdiagTool?.summary?.().text || overviewMetricCache.netdiag || '尚未体检'
+  if (metric === 'version') return entry.version ? `v${entry.version}` : '—'
+  if (metric === 'status') {
+    if (entry.kind === 'external') return entry.ext?.status === 'running' ? '运行中' : (entry.ext?.status ? '已安装' : '—')
+    return entry.app?.installed ? '已安装' : '—'
+  }
+  return '—'
+}
+function metricLabel(metric) {
+  return ({ cpu: 'CPU', memory: '内存', temp: '温度', mappings: '映射', scan: '端口', storage: '存储', netdiag: '诊断', status: '状态', version: '版本' })[metric] || metric
+}
+function updateNavClock() {
+  const clock = document.querySelector('#nav-clock')
+  const date = document.querySelector('#nav-date')
+  const now = new Date()
+  if (clock) clock.textContent = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now)
+  if (date) date.textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(now)
+}
 function renderOverview() {
-  const total = allItems.length
-  const enabled = allItems.filter(item => item.enabled).length
-  const online = allItems.filter(item => item.enabled && statusMap.get(item.port)?.online).length
-  const offline = allItems.filter(item => item.enabled && statusMap.has(item.port) && !statusMap.get(item.port)?.online).length
-  if (metricMappings) metricMappings.textContent = String(total)
-  if (metricMappingsSub) {
-    metricMappingsSub.textContent = total === 0
-      ? '暂无映射'
-      : (statusMap.size > 0 ? `正常 ${online} · 异常 ${offline}` : `已启用 ${enabled}`)
-  }
-  if (metricScan) metricScan.textContent = String(scanCounts.total || scanItems.length || 0)
-  if (metricScanSub) metricScanSub.textContent = scanTime ? `上次扫描 ${formatScanTime(scanTime)}` : '尚未扫描'
-  if (metricFnos) metricFnos.textContent = String(scanCounts.fnos_app || 0)
-  if (metricDocker) metricDocker.textContent = String(scanCounts.docker || 0)
-  if (homeScanSummary) {
-    homeScanSummary.textContent = scanTime
-      ? `上次扫描 ${formatScanTime(scanTime)} · 发现 ${scanCounts.total || 0} 个端口`
-      : '尚未扫描'
-  }
-  if (homeNetdiagSummary) {
-    homeNetdiagSummary.textContent = netdiagTool?.summary?.().text || '尚未体检'
-  }
-  if (homeMonitorSummary) {
-    homeMonitorSummary.textContent = monitorTool?.summary?.().text || '尚未采样'
-  }
-  if (homeStorageSummary) {
-    homeStorageSummary.textContent = storageTool?.summary?.().text || '尚未扫描'
-  }
-  if (homeScanChips) {
-    const chips = []
-    if (scanCounts.fnos_app) chips.push(['飞牛应用', scanCounts.fnos_app])
-    if (scanCounts.docker) chips.push(['Docker', scanCounts.docker])
-    if (scanCounts.system) chips.push(['系统服务', scanCounts.system])
-    if (scanCounts.unknown) chips.push(['未知', scanCounts.unknown])
-    homeScanChips.replaceChildren(...chips.map(([label, count]) => {
-      const chip = document.createElement('span')
-      chip.className = 'tool-chip'
-      chip.textContent = `${label} ${count}`
-      return chip
-    }))
-  }
-  if (homeMappingsPreview) {
-    if (!total) {
-      const empty = document.createElement('p')
-      empty.className = 'empty-hint'
-      empty.textContent = '还没有端口映射，前往端口映射工具添加。'
-      homeMappingsPreview.replaceChildren(empty)
-    } else {
-      homeMappingsPreview.replaceChildren(...allItems.slice(0, 2).map(item => {
-        const row = document.createElement('div')
-        row.className = 'home-map-row'
-        const scanned = scanItemForPort(item.port)
-        const icon = document.createElement('img')
-        icon.className = 'port-icon'
-        icon.src = scanned?.owner?.iconUrl || 'images/service-default.svg'
-        icon.alt = ''
-        const port = document.createElement('span')
-        port.className = 'port-number'
-        port.textContent = String(item.port)
-        const [healthText, healthClass] = healthLabel(item)
-        const health = document.createElement('span')
-        health.className = `port-health${healthClass ? ` ${healthClass}` : ''}`
-        health.textContent = healthText
-        const name = document.createElement('span')
-        name.className = 'home-map-name'
-        name.textContent = item.name
-        row.append(icon, port, health, name)
-        return row
-      }))
+  updateNavClock()
+  const container = document.querySelector('#nav-groups')
+  const empty = document.querySelector('#home-tools-empty')
+  if (!container) return
+  const model = appsController?.overviewModel?.() || []
+  const query = navQuery.trim().toLowerCase()
+  const entries = query
+    ? model.filter(entry => [entry.name, entry.summary, entry.categoryLabel, entry.version, entry.app?.id, entry.appName].filter(Boolean).join(' ').toLowerCase().includes(query))
+    : model
+  container.replaceChildren()
+  if (!entries.length) {
+    if (empty) {
+      empty.hidden = false
+      const title = empty.querySelector('h3')
+      if (title) title.textContent = query ? '没有匹配的应用' : '还没有可展示的应用'
     }
+    return
+  }
+  if (empty) empty.hidden = true
+  const groups = new Map()
+  for (const entry of entries) {
+    const key = entry.category || 'other'
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(entry)
+  }
+  for (const [key, label] of NAV_GROUPS) {
+    const list = groups.get(key)
+    if (!list?.length) continue
+    const section = document.createElement('section')
+    section.className = 'nav-group'
+    section.dataset.category = key
+    const head = document.createElement('div')
+    head.className = 'nav-group-head'
+    const title = document.createElement('h3')
+    title.textContent = label
+    const count = document.createElement('span')
+    count.textContent = `${list.length} 个`
+    head.append(title, count)
+    const tiles = document.createElement('div')
+    tiles.className = 'nav-tiles'
+    for (const entry of list) {
+      const tile = document.createElement('button')
+      tile.type = 'button'
+      tile.className = `nav-tile${entry.cardStyle === 'compact' ? ' compact' : ''}`
+      tile.dataset.navKey = entry.key
+      tile.title = entry.summary || entry.name
+      if (entry.iconUrl) {
+        const image = document.createElement('img')
+        image.className = 'nav-tile-icon'
+        image.src = entry.iconUrl
+        image.alt = ''
+        image.loading = 'lazy'
+        tile.append(image)
+      } else {
+        const icon = document.createElement('span')
+        icon.className = 'nav-tile-icon'
+        icon.textContent = entry.icon || (entry.name || '?').slice(0, 1)
+        tile.append(icon)
+      }
+      const main = document.createElement('span')
+      main.className = 'nav-tile-main'
+      const name = document.createElement('span')
+      name.className = 'nav-tile-name'
+      name.textContent = entry.name
+      const meta = document.createElement('span')
+      meta.className = 'nav-tile-meta'
+      meta.textContent = `${entry.categoryLabel}${entry.version ? ` · v${entry.version}` : ''}`
+      main.append(name, meta)
+      tile.append(main)
+      const badge = document.createElement('span')
+      badge.className = 'nav-tile-badge ok'
+      badge.textContent = entry.kind === 'external' ? (entry.ext?.docker ? 'Docker' : '飞牛应用') : '打开'
+      tile.append(badge)
+      if (entry.cardStyle !== 'compact') {
+        const metrics = (entry.metrics || []).slice(0, 3)
+        if (metrics.length) {
+          const wrap = document.createElement('span')
+          wrap.className = 'nav-tile-metrics'
+          for (const metric of metrics) {
+            const row = document.createElement('span')
+            row.className = 'nav-tile-metric'
+            const labelSpan = document.createElement('span')
+            labelSpan.textContent = metricLabel(metric)
+            const strong = document.createElement('strong')
+            strong.textContent = metricValue(entry, metric)
+            row.append(labelSpan, strong)
+            wrap.append(row)
+          }
+          tile.append(wrap)
+        }
+      }
+      tile.addEventListener('click', () => { void appsController?.openOverviewEntry?.(entry) })
+      tiles.append(tile)
+    }
+    section.append(head, tiles)
+    container.append(section)
+  }
+}
+async function refreshOverviewMetrics() {
+  if (overviewMetricCache.loading) return
+  overviewMetricCache.loading = true
+  try {
+    const tasks = []
+    if (appsController?.isInstalled?.('fn.toolbox.monitor') && isToolEnabled('monitor')) {
+      tasks.push(api('api/monitor/overview').then(data => { overviewMetricCache.monitor = data }).catch(() => {}))
+    }
+    if (appsController?.isInstalled?.('fn.toolbox.storage') && isToolEnabled('storage')) {
+      tasks.push(api('api/storage/overview').then(data => { overviewMetricCache.storage = data }).catch(() => {}))
+    }
+    await Promise.all(tasks)
+    overviewMetricCache.updatedAt = Date.now()
+    if (currentView === 'home') renderOverview()
+  } finally {
+    overviewMetricCache.loading = false
   }
 }
 function scanDisplayName(item) {
@@ -799,6 +885,7 @@ function setView(view, updateHash = true) {
   }
   updateTypeScrollButtons()
   renderOverview()
+  if (currentView === 'home') void refreshOverviewMetrics()
   closeMobileMenu()
 }
 function syncViewFromHash() {
@@ -1160,6 +1247,70 @@ async function loadVersion() {
     // Version display falls back to the static label.
   }
 }
+function setupSidebarCollapse() {
+  const toggle = document.querySelector('#sidebar-collapse-toggle')
+  const read = () => {
+    try { return localStorage.getItem('toolbox.sidebarCollapsed') === '1' } catch { return false }
+  }
+  const apply = collapsed => {
+    document.body.classList.toggle('sidebar-collapsed', collapsed)
+    if (toggle) {
+      toggle.textContent = collapsed ? '»' : '«'
+      toggle.title = collapsed ? '展开侧栏' : '收起侧栏'
+      toggle.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏')
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+    }
+  }
+  apply(read())
+  toggle?.addEventListener('click', () => {
+    const collapsed = !document.body.classList.contains('sidebar-collapsed')
+    apply(collapsed)
+    try { localStorage.setItem('toolbox.sidebarCollapsed', collapsed ? '1' : '0') } catch {}
+  })
+}
+function setupFeedback() {
+  const widget = document.querySelector('#feedback-widget')
+  const openButton = document.querySelector('#feedback-open')
+  const dismiss = document.querySelector('#feedback-dismiss')
+  const dialog = document.querySelector('#feedback-dialog')
+  const frame = document.querySelector('#feedback-frame')
+  const link = document.querySelector('#feedback-external-link')
+  let url = ''
+  const applyUrl = value => {
+    if (typeof value !== 'string' || !/^https:\/\//i.test(value)) return
+    url = value
+    if (link) link.href = value
+    if (frame) frame.dataset.src = value
+  }
+  try { if (localStorage.getItem('toolbox.feedback.dismissed') === '1' && widget) widget.classList.add('hidden') } catch {}
+  dismiss?.addEventListener('click', () => {
+    widget?.classList.add('hidden')
+    try { localStorage.setItem('toolbox.feedback.dismissed', '1') } catch {}
+  })
+  openButton?.addEventListener('click', () => {
+    if (!url || !dialog) return
+    if (frame) frame.src = url
+    if (link) link.href = url
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+  })
+  dialog?.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close?.()
+  })
+  for (const button of document.querySelectorAll('[data-close-feedback]')) {
+    button.addEventListener('click', () => dialog?.close?.())
+  }
+  return { applyUrl }
+}
+setupSidebarCollapse()
+const feedbackController = setupFeedback()
+updateNavClock()
+navClockTimer = setInterval(updateNavClock, 30000)
+document.querySelector('#nav-search')?.addEventListener('input', event => {
+  navQuery = event.target.value || ''
+  renderOverview()
+})
+
 void (async () => {
   let initialAbout = null
   try {
@@ -1168,8 +1319,12 @@ void (async () => {
     initialAbout = null
   }
   applyStoreReviewMode(Boolean(initialAbout?.storeReviewMode), { reloadOnChange: false })
+  appsController.setStoreReviewMode?.(Boolean(initialAbout?.storeReviewMode))
+  if (initialAbout?.feedbackUrl) feedbackController?.applyUrl?.(initialAbout.feedbackUrl)
   await appsController.loadAll()
   await loadSettings()
+  renderOverview()
+  void refreshOverviewMetrics()
   const initialHash = location.hash.slice(1)
   setView(Object.hasOwn(VIEW_TITLES, initialHash) || initialHash.startsWith('app/') ? initialHash : 'home', false)
   renderOverview()
@@ -1184,11 +1339,14 @@ setInterval(async () => {
   if (document.hidden) return
   try {
     const about = await api('api/about')
+    if (about?.feedbackUrl) feedbackController?.applyUrl?.(about.feedbackUrl)
     if (typeof about?.storeReviewMode === 'boolean' && about.storeReviewMode !== storeReviewMode) window.location.reload()
   } catch {
     // Remote policy polling is best-effort; the current UI state remains.
   }
 }, 15000)
 setInterval(() => {
-  if (!document.hidden && isToolEnabled('mappings')) void loadStatus()
+  if (document.hidden) return
+  if (isToolEnabled('mappings')) void loadStatus()
+  if (currentView === 'home') { void refreshOverviewMetrics(); renderOverview() }
 }, 15000)

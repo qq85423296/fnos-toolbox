@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>飞牛工具箱</title>
-  <link rel="stylesheet" href="style.css?v=3.3.1">
+  <link rel="stylesheet" href="style.css?v=4.0.1">
 </head>
 <body>
   <div class="app-shell">
@@ -13,6 +13,7 @@
       <div class="sidebar-brand">
         <img src="images/icon_64.png" alt="">
         <div><strong>飞牛工具箱</strong></div>
+        <button id="sidebar-collapse-toggle" class="sidebar-collapse-toggle" type="button" aria-label="收起侧栏" title="收起侧栏">«</button>
         <button class="sidebar-close" data-menu-close type="button" aria-label="关闭菜单">×</button>
       </div>
       <nav class="side-nav" aria-label="主导航">
@@ -32,7 +33,7 @@
         <button class="side-item" data-view="settings" type="button"><span class="side-icon">⚙</span><span>全局设置</span></button>
         <div class="sidebar-update-box">
           <div class="sidebar-version-row">
-            <span class="side-version" id="sidebar-version">v3.3.1</span>
+            <span class="side-version" id="sidebar-version">v4.0.1</span>
             <button id="footer-update-check" class="sidebar-update-button" type="button">在线检测更新</button>
           </div>
           <button id="footer-update-status" class="sidebar-update-status" type="button">尚未检查更新</button>
@@ -52,46 +53,21 @@
       </header>
 
       <main class="content">
-        <section id="view-home" class="view active" aria-label="概览">
-          <div class="overview-metrics">
-            <div class="metric-card" data-tool="mappings"><span>端口映射</span><strong id="metric-mappings">0</strong><small id="metric-mappings-sub">暂无映射</small></div>
-            <div class="metric-card" data-tool="scan"><span>扫描发现</span><strong id="metric-scan">0</strong><small id="metric-scan-sub">尚未扫描</small></div>
-            <div class="metric-card" data-tool="scan"><span>飞牛应用</span><strong id="metric-fnos">0</strong><small>已识别服务</small></div>
-            <div class="metric-card" data-tool="scan"><span>Docker 应用</span><strong id="metric-docker">0</strong><small>已识别容器</small></div>
-          </div>
-          <div class="overview-tools">
-            <article class="tool-card" data-tool="mappings">
-              <div class="tool-head"><div class="tool-icon">⇄</div><div><h3>端口映射</h3><p>管理 NAS 本机端口映射与外网中转地址</p></div></div>
-              <div id="home-mappings-preview" class="home-map-list"></div>
-              <div class="tool-card-foot"><button class="button secondary" data-view="mappings" type="button">打开端口映射</button></div>
-            </article>
-            <article class="tool-card" data-tool="scan">
-              <div class="tool-head"><div class="tool-icon">⌕</div><div><h3>端口扫描</h3><p>检测本机监听端口，区分飞牛应用、Docker 和系统服务</p></div></div>
-              <p id="home-scan-summary" class="tool-summary">点击“一键扫描”开始检测</p>
-              <div id="home-scan-chips" class="tool-chips"></div>
-              <div class="tool-card-foot"><button class="button primary scan-action" type="button">一键扫描</button><button class="button secondary" data-view="scan" type="button">查看端口扫描</button></div>
-            </article>
-            <article class="tool-card" data-tool="netdiag">
-              <div class="tool-head"><div class="tool-icon">⌁</div><div><h3>网络诊断</h3><p>外网体检、证书、局域网与 Ping 工具</p></div></div>
-              <p id="home-netdiag-summary" class="tool-summary">尚未体检</p>
-              <div class="tool-card-foot"><button class="button primary" data-netdiag-quick-check type="button">开始体检</button><button class="button secondary" data-view="netdiag" type="button">查看详情</button></div>
-            </article>
-            <article class="tool-card" data-tool="monitor">
-              <div class="tool-head"><div class="tool-icon">▤</div><div><h3>系统监控</h3><p>CPU、内存、温度、磁盘与进程速览</p></div></div>
-              <p id="home-monitor-summary" class="tool-summary">正在读取…</p>
-              <div class="tool-card-foot"><button class="button secondary" data-view="monitor" type="button">查看监控</button></div>
-            </article>
-            <article class="tool-card" data-tool="storage">
-              <div class="tool-head"><div class="tool-icon">▦</div><div><h3>存储空间</h3><p>目录占用、大文件、类型汇总与重复文件</p></div></div>
-              <p id="home-storage-summary" class="tool-summary">尚未扫描</p>
-              <div class="tool-card-foot"><button class="button secondary" data-view="storage" type="button">开始分析</button></div>
-            </article>
-          </div>
-          <div id="home-tools-empty" class="empty home-tools-empty" hidden>
-            <div class="empty-icon">⚙</div>
-            <h3>还没有已安装应用</h3>
-            <p id="home-tools-empty-text">前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。</p>
-            <button id="home-tool-manage-button" class="button primary" data-view="apps" type="button">前往应用列表</button>
+        <section id="view-home" class="view active" aria-label="应用导航">
+          <div class="nav-page">
+            <div class="nav-hero">
+              <div class="nav-hero-top"><span id="nav-clock" class="nav-clock"></span><span id="nav-date" class="nav-date"></span></div>
+              <h2>应用导航</h2>
+              <p class="nav-sub">快速打开已安装应用与常用工具</p>
+              <div class="nav-search-wrap"><input id="nav-search" class="nav-search" type="search" placeholder="搜索应用、工具…" aria-label="搜索应用导航" autocomplete="off"></div>
+            </div>
+            <div id="nav-groups" class="nav-groups"></div>
+            <div id="home-tools-empty" class="empty home-tools-empty" hidden>
+              <div class="empty-icon">⚙</div>
+              <h3>还没有可展示的应用</h3>
+              <p id="home-tools-empty-text">前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。</p>
+              <button id="home-tool-manage-button" class="button primary" data-view="apps" type="button">前往应用列表</button>
+            </div>
           </div>
         </section>
 
@@ -418,13 +394,14 @@
           <div class="page-head">
             <div>
               <h2>应用列表</h2>
-              <p>管理官方与第三方应用；声明式应用安装后自动出现在左侧“我的应用”，飞牛应用中心的原生/Docker 应用可在“飞牛应用”中识别、安装和卸载。</p>
+              <p>管理官方与第三方应用；声明式应用与非内置应用安装后可在“我的应用”或“飞牛应用”中使用。</p>
             </div>
             <div class="heading-actions">
               <button id="apps-install-fpk" class="button secondary" type="button">＋ 安装本地 FPK</button>
               <input id="apps-fpk-file" type="file" accept=".fpk" hidden>
+              <button id="apps-overview-config" class="button secondary" type="button">导航设置</button>
               <button id="apps-refresh" class="button secondary" type="button">刷新目录</button>
-              <button id="apps-add-source" class="button primary" type="button">＋ 添加应用源</button>
+              <button id="apps-config" class="button primary" type="button">配置</button>
             </div>
           </div>
           <div id="apps-repair-banner" class="alert error apps-repair" role="alert" hidden>
@@ -432,25 +409,43 @@
             <button id="apps-repair-button" class="button danger" type="button">重置注册表</button>
           </div>
           <div class="apps-toolbar">
-            <div id="apps-filter-tabs" class="type-tabs" role="tablist" aria-label="筛选应用">
-              <button class="type-tab active" data-app-filter="all" type="button" aria-selected="true">全部</button>
-              <button class="type-tab" data-app-filter="installed" type="button" aria-selected="false">已安装</button>
-              <button class="type-tab" data-app-filter="updates" type="button" aria-selected="false">可更新</button>
-              <button class="type-tab" data-app-filter="official" type="button" aria-selected="false">官方</button>
-              <button class="type-tab" data-app-filter="thirdparty" type="button" aria-selected="false">第三方</button>
-              <button class="type-tab" data-app-filter="external" type="button" aria-selected="false">飞牛应用</button>
+            <div class="apps-filter-row">
+              <div id="apps-filter-tabs" class="type-tabs" role="tablist" aria-label="一级分类">
+                <button class="type-tab active" data-app-filter="all" type="button" aria-selected="true">全部</button>
+                <button class="type-tab" data-app-filter="latest" type="button" aria-selected="false">最新</button>
+                <button class="type-tab" data-app-filter="installed" type="button" aria-selected="false">已安装</button>
+                <button class="type-tab" data-app-filter="updates" type="button" aria-selected="false">可更新</button>
+                <button class="type-tab" data-app-filter="official" type="button" aria-selected="false">官方</button>
+                <button class="type-tab" data-app-filter="thirdparty" type="button" aria-selected="false">第三方</button>
+                <button class="type-tab" data-app-filter="fnapps" type="button" aria-selected="false">飞牛应用</button>
+                <button class="type-tab" data-app-filter="docker" type="button" aria-selected="false">docker</button>
+              </div>
+              <div class="apps-toolbar-right">
+                <input id="apps-search" class="search-input" type="search" placeholder="搜索应用名称、作者或功能" aria-label="搜索应用">
+                <div id="apps-view-switch" class="view-switch" role="group" aria-label="展示风格">
+                  <button class="view-switch-button active" data-apps-view="card" type="button" title="卡片展示">卡片</button>
+                  <button class="view-switch-button" data-apps-view="list" type="button" title="列表展示">列表</button>
+                  <button class="view-switch-button" data-apps-view="compact" type="button" title="紧凑展示">紧凑</button>
+                </div>
+              </div>
             </div>
-            <input id="apps-search" class="search-input" type="search" placeholder="搜索应用名称、作者或功能" aria-label="搜索应用">
+            <div id="apps-category-tabs" class="category-tabs" role="tablist" aria-label="二级分类">
+              <button class="category-tab active" data-app-category="all" type="button" aria-selected="true">全部</button>
+              <button class="category-tab" data-app-category="ai" type="button" aria-selected="false">AI</button>
+              <button class="category-tab" data-app-category="tools" type="button" aria-selected="false">工具</button>
+              <button class="category-tab" data-app-category="media" type="button" aria-selected="false">影视</button>
+              <button class="category-tab" data-app-category="music" type="button" aria-selected="false">音乐</button>
+              <button class="category-tab" data-app-category="system" type="button" aria-selected="false">系统</button>
+              <button class="category-tab" data-app-category="download" type="button" aria-selected="false">下载</button>
+              <button class="category-tab" data-app-category="life" type="button" aria-selected="false">生活</button>
+              <button class="category-tab" data-app-category="games" type="button" aria-selected="false">游戏</button>
+              <button class="category-tab" data-app-category="other" type="button" aria-selected="false">其他</button>
+            </div>
           </div>
           <div id="apps-error" class="alert error" role="alert" hidden></div>
           <p id="apps-status" class="apps-status" role="status"></p>
-          <section class="apps-sources-card" aria-label="应用源">
-            <div class="apps-section-head">
-              <h3>应用源</h3>
-              <span id="apps-sources-summary" class="form-note">内置目录随工具箱发布；官方 GitHub/Gitee 源与第三方仓库均需签名并由管理员确认信任。</span>
-            </div>
-            <div id="apps-sources-list" class="apps-source-list"></div>
-          </section>
+          <section id="apps-grid" class="apps-grid" aria-live="polite"></section>
+        </section>
           <section id="apps-grid" class="apps-grid" aria-live="polite"></section>
         </section>
 
@@ -491,7 +486,7 @@
             <h3>关于与版本</h3>
             <p id="about-description">飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。</p>
             <dl class="about-list">
-              <div><dt>应用版本</dt><dd id="about-version">v3.3.1</dd></div>
+              <div><dt>应用版本</dt><dd id="about-version">v4.0.1</dd></div>
               <div id="about-channel-row"><dt>分发渠道</dt><dd id="about-channel">开发版</dd></div>
               <div id="about-update-row"><dt>在线更新</dt><dd id="about-update-status">尚未检查更新</dd></div>
               <div><dt>版本类型</dt><dd id="about-edition">高级版 / 本地开发构建</dd></div>
@@ -572,21 +567,52 @@
       </div>
     </form>
   </dialog>
-  <dialog id="source-dialog" aria-labelledby="source-dialog-title">
-    <form id="source-form">
-      <div class="dialog-heading"><h2 id="source-dialog-title">添加应用源</h2><button class="icon-button" data-close-source aria-label="关闭" type="button">×</button></div>
-      <p class="form-note">支持 GitHub 或 Gitee 仓库地址；默认读取仓库默认分支下的 <code>toolbox/source.json</code> 与签名目录，不会自动安装应用。官方源：<code>qq85423296/fnos-toolbox</code>（GitHub） / <code>zhpjuyun/fnos-toolbox</code>（Gitee）。</p>
-      <label>仓库地址<input id="source-url" name="url" type="url" required placeholder="https://github.com/qq85423296/fnos-toolbox 或 https://gitee.com/zhpjuyun/fnos-toolbox"></label>
-      <div class="source-form-row">
-        <label>分支（可选）<input id="source-branch" name="branch" type="text" maxlength="80" placeholder="默认分支"></label>
-        <label>目录（可选）<input id="source-dir" name="dir" type="text" maxlength="160" value="toolbox" placeholder="toolbox"></label>
-      </div>
-      <div id="source-preview" class="source-preview" hidden></div>
-      <div id="source-error" class="alert error" role="alert" hidden></div>
+  <dialog id="apps-config-dialog" class="apps-config-dialog" aria-labelledby="apps-config-title">
+    <div class="config-dialog-body">
+      <div class="dialog-heading"><h2 id="apps-config-title">应用源配置</h2><button class="icon-button" data-close-config aria-label="关闭" type="button">×</button></div>
+      <p class="form-note">管理官方 GitHub/Gitee 源与第三方签名源；内置目录随签名主包发布，离线可用，无需联网或信任配置。</p>
+      <section class="source-config-section" aria-label="已配置的应用源">
+        <div id="apps-sources-list" class="apps-source-list"></div>
+      </section>
+      <details class="source-add-panel" id="source-add-panel" open>
+        <summary>添加第三方应用源</summary>
+        <form id="source-form">
+          <p class="form-note">支持 GitHub 或 Gitee 仓库地址；默认读取仓库默认分支下的 <code>toolbox/source.json</code> 与签名目录，不会自动安装应用。</p>
+          <label>仓库地址<input id="source-url" name="url" type="url" required placeholder="https://github.com/qq85423296/fnos-toolbox 或 https://gitee.com/zhpjuyun/fnos-toolbox"></label>
+          <div class="source-form-row">
+            <label>分支（可选）<input id="source-branch" name="branch" type="text" maxlength="80" placeholder="默认分支"></label>
+            <label>目录（可选）<input id="source-dir" name="dir" type="text" maxlength="160" value="toolbox" placeholder="toolbox"></label>
+          </div>
+          <div id="source-preview" class="source-preview" hidden></div>
+          <div id="source-error" class="alert error" role="alert" hidden></div>
+          <div class="dialog-actions">
+            <button class="button secondary" data-close-config type="button">关闭</button>
+            <button id="source-preview-button" class="button secondary" type="submit">预览并校验</button>
+            <button id="source-confirm-button" class="button primary" type="button" disabled>确认添加</button>
+          </div>
+        </form>
+      </details>
+      <details class="source-rules-panel">
+        <summary>第三方源开发规则与 Git 地址要求</summary>
+        <div class="source-rules">
+          <p><strong>仓库地址要求：</strong>必须是公开可达的 Git 仓库，支持 <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code>、<code>https://gitee.com/&lt;owner&gt;/&lt;repo&gt;</code>，可用 <code>tree/&lt;分支&gt;/&lt;目录&gt;</code> 指定分支与目录；默认读取默认分支的 <code>toolbox/</code> 目录，禁止 HTTP、内网/本机地址、凭据 URL 与未知主机。</p>
+          <p><strong>目录结构：</strong><code>toolbox/source.json</code>（来源 ID、名称、Ed25519 公钥、可选 mirrors）；<code>toolbox/index.json</code> + <code>toolbox/index.json.sig</code>（分离签名目录，sequence 只增不回退）；<code>toolbox/releases/&lt;appId&gt;/&lt;version&gt;/release.json</code> + <code>.sig</code> + 声明式 <code>app.zip</code> 或外部 FPK <code>*.fpk</code>。</p>
+          <p><strong>签名与命名：</strong>应用 ID 必须位于 publisherId 命名空间（<code>publisherId.*</code>），版本使用 SemVer，发布渠道为 stable/beta；索引、release.json、制品摘要与来源指纹全部校验；首次添加需管理员确认指纹，之后指纹变化必须重新预览确认。</p>
+          <p><strong>声明式应用：</strong>仅允许 <code>app.json / view.json / LICENSE / icon.png</code>，后台固定关闭，视图仅使用壳提供的只读能力（内存/CPU/容量/网络聚合等），禁止 HTML、脚本、表达式、远程资源与任意 URL。</p>
+          <p><strong>外部 FPK：</strong>必须声明 appname/displayName/kind(native|docker)/privilege(root|package) 与制品大小/SHA-256，包内 manifest/类型/权限必须一致；禁止发布 <code>fn-port-relay</code> 自身；实际安装由飞牛应用中心完成，工具箱不绕过平台签名/权限确认。</p>
+          <p><strong>禁止事项：</strong>不得冒用其他来源身份或接管同名应用、不得包含恶意脚本/提权逻辑、不得绕过管理员确认；违规来源会被移除，已安装声明式应用保留但冻结更新。详细规范见仓库 <code>docs/APP_SPEC_V1.md</code> 与 <code>toolbox/README.md</code>。</p>
+        </div>
+      </details>
+    </div>
+  </dialog>
+  <dialog id="overview-config-dialog" class="overview-config-dialog" aria-labelledby="overview-config-title">
+    <form id="overview-config-form">
+      <div class="dialog-heading"><h2 id="overview-config-title">导航与卡片设置</h2><button class="icon-button" data-close-overview-config aria-label="关闭" type="button">×</button></div>
+      <p class="form-note">自定义概览导航与左侧菜单的显示、顺序和快捷指标卡片；设置保存在本机并立即生效。</p>
+      <div id="overview-config-apps" class="overview-config-list"></div>
       <div class="dialog-actions">
-        <button class="button secondary" data-close-source type="button">取消</button>
-        <button id="source-preview-button" class="button secondary" type="submit">预览并校验</button>
-        <button id="source-confirm-button" class="button primary" type="button" disabled>确认添加</button>
+        <button class="button secondary" data-close-overview-config type="button">取消</button>
+        <button class="button primary" type="submit">保存设置</button>
       </div>
     </form>
   </dialog>
@@ -608,7 +634,22 @@
       <div class="dialog-actions"><button class="button primary" data-close-update type="button">知道了</button></div>
     </form>
   </dialog>
+  <div id="tool-markers" hidden aria-hidden="true">
+    <span data-tool="mappings"></span><span data-tool="scan"></span><span data-tool="netdiag"></span><span data-tool="monitor"></span><span data-tool="storage"></span>
+  </div>
+  <div id="feedback-widget" class="feedback-widget">
+    <button id="feedback-dismiss" class="feedback-dismiss" type="button" aria-label="关闭问题反馈按钮" title="关闭">×</button>
+    <button id="feedback-open" class="feedback-fab" type="button" title="问题反馈"><span class="feedback-icon">?</span><span>问题反馈</span></button>
+  </div>
+  <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-dialog-title">
+    <div class="dialog-heading"><h2 id="feedback-dialog-title">问题反馈</h2><button class="icon-button" data-close-feedback aria-label="关闭" type="button">×</button></div>
+    <iframe id="feedback-frame" class="feedback-frame" title="问题反馈表单" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe>
+    <div class="dialog-actions">
+      <a id="feedback-external-link" class="button secondary" href="#" target="_blank" rel="noopener noreferrer">在新窗口打开</a>
+      <button class="button primary" data-close-feedback type="button">关闭</button>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=3.3.1" type="module"></script>
+  <script src="app.js?v=4.0.1" type="module"></script>
 </body>
 </html>

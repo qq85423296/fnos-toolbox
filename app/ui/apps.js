@@ -71,6 +71,56 @@ function permissionSummary(app) {
   return permissions.map(item => item.capability).join('、')
 }
 
+const APP_CATEGORIES = Object.freeze([
+  ['all', '全部'], ['ai', 'AI'], ['tools', '工具'], ['media', '影视'], ['music', '音乐'],
+  ['system', '系统'], ['download', '下载'], ['life', '生活'], ['games', '游戏'], ['other', '其他'],
+])
+const CATEGORY_LABELS = Object.fromEntries(APP_CATEGORIES)
+const CATEGORY_KEYWORDS = [
+  ['ai', /\bai\b|人工智能|ollama|deepseek|chatgpt|\bgpt\b|\bllm\b|大模型|模型/i],
+  ['media', /影视|视频|媒体|播放|影院|电影|电视|剧集|media|video|player|bridge|emby|jellyfin|plex/i],
+  ['music', /音乐|音频|music|audio|播客|podcast|mp3|无损/i],
+  ['download', /下载|网盘|云盘|download|alist|aria2|qbit|transmission|bt下载|115|夸克|阿里云盘|天翼|移动云盘|联通云盘|uc网盘|123云盘|迅雷/i],
+  ['games', /游戏|\bgame\b|steam|minecraft|模拟器|emulator/i],
+  ['life', /生活|家庭|相册|笔记|日历|智能家居|home assistant|homeassistant|photo|note|日记|记账/i],
+  ['system', /系统|监控|终端|虚拟机|nasdock|docker|系统工具|monitor|terminal|\bvm\b|virt/i],
+  ['tools', /工具|编辑器|文档|扫描|诊断|映射|存储|文件|编辑|tool|editor|scan|mapping|storage|code|代码/i],
+]
+const METRIC_LABELS = Object.freeze({ cpu: 'CPU 使用率', memory: '内存使用率', temp: '温度', mappings: '端口映射', scan: '端口扫描', storage: '存储空间', netdiag: '网络诊断', status: '应用状态', version: '版本信息' })
+const METRIC_AVAILABILITY = Object.freeze({
+  'fn.toolbox.monitor': ['cpu', 'memory', 'temp'],
+  'fn.toolbox.mappings': ['mappings', 'status'],
+  'fn.toolbox.scan': ['scan', 'status'],
+  'fn.toolbox.storage': ['storage', 'status'],
+  'fn.toolbox.netdiag': ['netdiag', 'status'],
+})
+const DEFAULT_METRICS = Object.freeze({
+  'fn.toolbox.monitor': ['cpu', 'memory'],
+  'fn.toolbox.mappings': ['mappings'],
+  'fn.toolbox.scan': ['scan'],
+  'fn.toolbox.storage': ['storage'],
+  'fn.toolbox.netdiag': ['netdiag'],
+})
+function defaultPreferences() { return { schemaVersion: 1, appsViewMode: 'card', sidebarCollapsed: false, apps: {} } }
+function classifyAppText(text) {
+  const value = String(text || '')
+  for (const [category, pattern] of CATEGORY_KEYWORDS) if (pattern.test(value)) return category
+  return 'other'
+}
+function classifyToolboxApp(app) {
+  if (app.builtin) {
+    const fixed = { 'fn.toolbox.netdiag': 'tools', 'fn.toolbox.monitor': 'system', 'fn.toolbox.mappings': 'tools', 'fn.toolbox.scan': 'tools', 'fn.toolbox.storage': 'tools' }
+    return fixed[app.id] || 'tools'
+  }
+  const cat = String(app.category || '').toLowerCase()
+  if (['ai', 'tools', 'media', 'music', 'system', 'download', 'life', 'games', 'other'].includes(cat)) return cat
+  if (['utilities', 'utility', 'storage', 'network', 'system'].includes(cat)) return cat === 'storage' || cat === 'network' ? 'system' : (cat === 'utilities' || cat === 'utility' ? 'tools' : 'system')
+  return classifyAppText([app.id, app.name, app.summary, app.publisherName].join(' '))
+}
+function classifyExternalApp(app) {
+  return classifyAppText([app.appName, app.name, app.source, app.docker ? 'docker' : ''].join(' '))
+}
+
 export function createAppsController({
   api,
   setView,
@@ -103,6 +153,10 @@ export function createAppsController({
     externalError: '',
     externalBusy: new Set(),
     externalStageBusy: false,
+    category: 'all',
+    preferences: defaultPreferences(),
+    preferencesLoaded: false,
+    storeReviewMode: false,
   }
 
   const nav = document.querySelector('#my-apps-nav')
@@ -116,8 +170,15 @@ export function createAppsController({
   const repairBanner = document.querySelector('#apps-repair-banner')
   const repairMessage = document.querySelector('#apps-repair-message')
   const filterTabs = [...document.querySelectorAll('#apps-filter-tabs [data-app-filter]')]
+  const categoryTabs = [...document.querySelectorAll('#apps-category-tabs [data-app-category]')]
+  const viewSwitch = [...document.querySelectorAll('#apps-view-switch [data-apps-view]')]
   const searchInput = document.querySelector('#apps-search')
-  const sourceDialog = document.querySelector('#source-dialog')
+  const sourceDialog = document.querySelector('#apps-config-dialog')
+  const overviewConfigDialog = document.querySelector('#overview-config-dialog')
+  const overviewConfigForm = document.querySelector('#overview-config-form')
+  const overviewConfigApps = document.querySelector('#overview-config-apps')
+  const appsConfigButton = document.querySelector('#apps-config')
+  const appsOverviewConfigButton = document.querySelector('#apps-overview-config')
   const sourceForm = document.querySelector('#source-form')
   const sourcePreview = document.querySelector('#source-preview')
   const sourceError = document.querySelector('#source-error')
@@ -163,36 +224,83 @@ export function createAppsController({
     }
   }
 
+  function entryKey(app) {
+    if (app.type === 'external') return app.id
+    return app.id
+  }
+  function toolboxMenuEntries() {
+    const installed = state.apps.filter(app => app.installed)
+    const prefs = state.preferences?.apps || {}
+    return installed
+      .map((app, index) => ({ app, key: entryKey(app), index, pref: prefs[entryKey(app)] || {} }))
+      .filter(item => item.pref.menu !== false)
+      .sort((a, b) => {
+        const ao = Number.isInteger(a.pref.menuOrder) ? a.pref.menuOrder : 1000 + a.index
+        const bo = Number.isInteger(b.pref.menuOrder) ? b.pref.menuOrder : 1000 + b.index
+        return ao - bo || a.index - b.index
+      })
+  }
+  function externalMenuEntries() {
+    if (!state.externalLoaded) return []
+    const prefs = state.preferences?.apps || {}
+    const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
+    return state.externalApps
+      .filter(app => !catalogNames.has(app.appName))
+      .map((app, index) => ({ app, key: `external:${app.appName}`, index, pref: prefs[`external:${app.appName}`] || {} }))
+      .filter(item => item.pref.menu === true)
+      .sort((a, b) => {
+        const ao = Number.isInteger(a.pref.menuOrder) ? a.pref.menuOrder : 9000 + a.index
+        const bo = Number.isInteger(b.pref.menuOrder) ? b.pref.menuOrder : 9000 + b.index
+        return ao - bo || a.index - b.index
+      })
+  }
   function renderNavigation() {
     if (!nav) return
-    const installed = state.apps.filter(app => app.installed)
+    const items = []
+    for (const { app } of toolboxMenuEntries()) items.push({ kind: 'toolbox', app, view: app.builtin ? app.entry.view : `app/${app.id}` })
+    for (const app of state.apps.filter(item => item.type === 'external')) {
+      const info = externalCatalogState(app)
+      const pref = state.preferences?.apps?.[app.id] || {}
+      if (info.installed && pref.menu === true) items.push({ kind: 'external', app: info.installed })
+    }
+    for (const { app } of externalMenuEntries()) items.push({ kind: 'external', app })
     const current = getCurrentView()
     nav.replaceChildren()
-    if (!installed.length) {
-      const empty = element('p', 'side-apps-empty', '暂无应用，前往底部“应用列表”安装')
+    if (!items.length) {
+      const empty = element('p', 'side-apps-empty', '暂无应用')
       nav.append(empty)
     } else {
-      for (const app of installed) {
-        const view = app.builtin ? app.entry.view : `app/${app.id}`
+      for (const item of items) {
         const button = element('button', 'side-item')
         button.type = 'button'
-        button.dataset.view = view
-        button.dataset.appId = app.id
-        if (current === view) button.classList.add('active')
-        if (app.iconUrl && app.icon === 'icon.png') {
-          const image = document.createElement('img')
-          image.className = 'side-app-icon'
-          image.src = app.iconUrl
-          image.alt = ''
-          button.append(image)
+        if (item.kind === 'external') {
+          button.dataset.externalMenuApp = item.app.appName
+          button.title = item.app.name || item.app.appName
+          if (item.app.control?.isOpen && externalServiceUrl(item.app)) button.dataset.externalMenuUrl = externalServiceUrl(item.app)
+          button.append(externalIcon(item.app))
+          button.append(element('span', 'side-app-name', item.app.name || item.app.appName))
         } else {
-          button.append(element('span', 'side-icon', app.icon || '◈'))
+          const app = item.app
+          button.dataset.view = item.view
+          button.dataset.appId = app.id
+          button.title = app.name
+          if (current === item.view) button.classList.add('active')
+          if (app.iconUrl && app.icon === 'icon.png') {
+            const image = document.createElement('img')
+            image.className = 'side-app-icon'
+            image.src = app.iconUrl
+            image.alt = ''
+            button.append(image)
+          } else {
+            button.append(element('span', 'side-icon', app.icon || '◈'))
+          }
+          button.append(element('span', 'side-app-name', app.name))
         }
-        button.append(element('span', 'side-app-name', app.name))
         nav.append(button)
       }
     }
-    if (appsCount) appsCount.textContent = String(installed.length)
+    const installedCount = state.apps.filter(app => app.installed).length
+    if (appsCount) appsCount.textContent = String(installedCount)
   }
 
   function renderSources() {
@@ -256,32 +364,86 @@ export function createAppsController({
     sourceList.replaceChildren(...children)
   }
 
-  function filteredApps() {
+  function filterEntry(entry) {
+    const { app, ext, kind } = entry
     const query = state.query.trim().toLowerCase()
-    return state.apps.filter(app => {
-      const external = app.type === 'external' ? externalCatalogState(app) : null
-      const installed = external ? Boolean(external.installed) : app.installed
-      const updateAvailable = external ? external.updateAvailable : app.updateAvailable
-      if (state.filter === 'installed' && !installed) return false
-      if (state.filter === 'updates' && !updateAvailable) return false
-      if (state.filter === 'official' && !app.builtin) return false
-      if (state.filter === 'thirdparty' && app.builtin) return false
-      if (!query) return true
-      const haystack = [
-        app.name,
-        app.summary,
-        app.id,
-        app.appname,
-        app.kind,
-        app.privilege,
-        app.publisherId,
-        app.publisherName,
-        app.source?.name,
+    if (state.category !== 'all' && entry.category !== state.category) return false
+    if (query) {
+      const hay = [
+        app?.name, app?.id, app?.summary, app?.publisherName, app?.appname,
+        ext?.name, ext?.appName, ext?.source, ext?.version,
       ].filter(Boolean).join(' ').toLowerCase()
-      return haystack.includes(query)
-    })
+      if (!hay.includes(query)) return false
+    }
+    if (state.filter === 'installed' && !entry.installed) return false
+    if (state.filter === 'updates' && !entry.updateAvailable) return false
+    if (state.filter === 'official' && !entry.official) return false
+    if (state.filter === 'thirdparty' && !entry.thirdparty) return false
+    if (state.filter === 'fnapps' && !(kind === 'external' || kind === 'catalog')) return false
+    if (state.filter === 'docker' && !entry.docker) return false
+    return true
   }
-
+  function unifiedEntries() {
+    const entries = []
+    for (const app of state.apps) {
+      if (app.type === 'external') {
+        const info = externalCatalogState(app)
+        entries.push({
+          kind: 'catalog', key: app.id, app,
+          installed: Boolean(info.installed), updateAvailable: Boolean(info.updateAvailable),
+          category: classifyToolboxApp(app), official: app.source?.sourceId === 'fn.toolbox.official', thirdparty: app.source?.sourceId !== 'fn.toolbox.official',
+          docker: app.kind === 'docker' || Boolean(info.installed?.docker),
+          sortVersion: app.version,
+        })
+      } else {
+        entries.push({
+          kind: 'toolbox', key: app.id, app,
+          installed: Boolean(app.installed), updateAvailable: Boolean(app.updateAvailable),
+          category: classifyToolboxApp(app), official: Boolean(app.builtin) || app.source?.sourceId === 'fn.toolbox.official',
+          thirdparty: !app.builtin && app.source?.sourceId !== 'fn.toolbox.official',
+          docker: false, sortVersion: app.latestVersion || app.installedVersion,
+        })
+      }
+    }
+    for (const app of state.apps.filter(item => item.type === 'external')) {
+      const info = externalCatalogState(app)
+      if (!info.installed) continue
+      const pref = state.preferences.apps?.[app.id] || {}
+      if (pref.overview === false) continue
+      const category = classifyToolboxApp(app)
+      installed.push({
+        key: app.id, kind: 'catalog', app, ext: info.installed, name: app.name,
+        iconUrl: info.installed.iconUrl, icon: null, version: info.installedVersion || app.version,
+        category, categoryLabel: CATEGORY_LABELS[category] || '其他',
+        metrics: Array.isArray(pref.metrics) ? pref.metrics : ['status'], cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
+        appName: app.appname, url: externalServiceUrl(info.installed), summary: app.summary,
+      })
+    }
+    if (!state.storeReviewMode && state.externalLoaded) {
+      const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
+      for (const ext of state.externalApps) {
+        if (catalogNames.has(ext.appName)) continue
+        entries.push({
+          kind: 'external', key: `external:${ext.appName}`, app: ext, ext,
+          installed: true, updateAvailable: false,
+          category: classifyExternalApp(ext), official: false, thirdparty: false,
+          docker: Boolean(ext.docker), sortVersion: ext.version,
+        })
+      }
+    }
+    const filtered = entries.filter(filterEntry)
+    if (state.filter === 'latest') filtered.sort((a, b) => compareVersionStrings(b.sortVersion || '', a.sortVersion || '') || String(a.app?.name || a.ext?.name || '').localeCompare(String(b.app?.name || b.ext?.name || ''), 'zh-CN'))
+    return filtered
+  }
+  function entryIcon(entry) {
+    if (entry.kind === 'toolbox') return appIcon(entry.app)
+    if (entry.kind === 'catalog') {
+      const info = externalCatalogState(entry.app)
+      if (info?.installed) return externalIcon(info.installed)
+      return element('div', 'app-card-icon app-icon-fallback', entry.app.kind === 'docker' ? 'D' : '▣')
+    }
+    return externalIcon(entry.ext)
+  }
   function appIcon(app) {
     if (app.iconUrl && app.icon === 'icon.png') {
       const image = document.createElement('img')
@@ -297,188 +459,112 @@ export function createAppsController({
     return element('div', 'app-card-icon app-icon-fallback', app.icon || '◈')
   }
 
-  function externalCatalogState(app) {
-    if (!app || app.type !== 'external') return null
-    const installed = state.externalApps.find(item => item.appName === app.appname) || null
-    const installedVersion = installed?.version || null
-    const updateAvailable = Boolean(installed && installedVersion && compareVersionStrings(app.version, installedVersion) > 0)
-    return { installed, installedVersion, updateAvailable }
-  }
-
-  function renderExternalCatalogCard(app) {
-    const info = externalCatalogState(app) || { installed: null, installedVersion: null, updateAvailable: false }
-    const installed = info.installed
-    const installedVersion = info.installedVersion
-    const updateAvailable = info.updateAvailable
-    const statusReady = state.externalLoaded && !state.externalLoading
-    const card = element('article', `app-card external-card external-catalog-card${installed ? ' installed' : ''}`)
+  function renderToolboxCard(app) {
+    const card = element('article', `app-card${app.installed ? ' installed' : ''}`)
     card.dataset.appId = app.id
-    card.dataset.externalApp = app.appname || ''
     const head = element('div', 'app-card-head')
-    if (installed) head.append(externalIcon(installed))
-    else head.append(element('div', 'app-card-icon app-icon-fallback', app.kind === 'docker' ? 'D' : '▣'))
+    head.append(appIcon(app))
     const titleWrap = element('div', 'app-card-title')
     const titleRow = element('div', 'app-card-title-row')
     titleRow.append(element('h3', '', app.name))
-    const versionText = installed && updateAvailable
-      ? `v${installedVersion} → v${app.version}`
-      : `v${installedVersion || app.version}`
-    titleRow.append(element('span', 'app-version', versionText))
+    titleRow.append(element('span', 'app-version', app.installed && app.installedVersion && app.installedVersion !== app.latestVersion
+      ? `v${app.installedVersion} → v${app.latestVersion}`
+      : `v${app.installed ? app.installedVersion : app.latestVersion}`))
     titleWrap.append(titleRow)
-    const sourceLabel = SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '应用源'
     const meta = element('p', 'app-card-meta')
-    meta.textContent = `${sourceLabel} · 飞牛应用中心安装包 · ${app.appname || app.id}`
+    meta.textContent = `${SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '内置'} · ${app.publisherName || app.publisherId || '未知发布者'} · ${CATEGORY_LABELS[classifyToolboxApp(app)] || '其他'}`
     titleWrap.append(meta)
     head.append(titleWrap)
     card.append(head, element('p', 'app-card-summary', app.summary))
-    const hint = app.kind === 'docker'
-      ? '类型：Docker 应用（Compose FPK）；由飞牛应用中心安装并管理容器生命周期。'
-      : '类型：原生应用（飞牛安装包）；由飞牛应用中心安装并管理启停与卸载。'
-    card.append(element('p', 'external-kind-hint', `${hint} 运行权限：${app.privilege === 'root' ? 'root' : 'package'}。`))
     const badges = element('div', 'app-card-badges')
-    badges.append(element('span', 'app-badge', '飞牛安装包'))
-    badges.append(element('span', 'app-badge', app.kind === 'docker' ? 'Docker 应用' : '原生应用'))
-    badges.append(element('span', 'app-badge', app.privilege === 'root' ? 'root 权限' : 'package 权限'))
-    if (installed) badges.append(element('span', 'app-badge ok', '已安装'))
-    if (updateAvailable) badges.append(element('span', 'app-badge warn', '可更新'))
-    if (app.sourcePaused) badges.append(element('span', 'app-badge warn', '来源暂停'))
-    if (state.externalStageBusy) badges.append(element('span', 'app-badge warn', '下载中'))
+    badges.append(element('span', 'app-badge', app.appTypeLabel || TYPE_LABELS[app.type] || app.type))
+    if (app.installed) badges.append(element('span', 'app-badge ok', '已安装'))
+    if (app.updateAvailable) badges.append(element('span', 'app-badge warn', '可更新'))
+    if (app.sourcePaused && !app.builtin) badges.append(element('span', 'app-badge warn', '来源暂停'))
+    if (app.runtime?.background) badges.append(element('span', 'app-badge', '有后台任务'))
+    const perm = element('span', 'app-permission-hint')
+    perm.textContent = permissionSummary(app)
+    badges.append(perm)
     card.append(badges)
     const actions = element('div', 'app-card-actions')
-    const busy = installed ? state.externalBusy.has(installed.appName) : false
-    const transitional = installed ? EXTERNAL_TRANSITIONAL_STATUSES.has(installed.status) : false
-    if (installed) {
-      if (installed.control?.isOpen) {
-        const url = externalServiceUrl(installed)
-        if (url) {
-          const open = element('button', 'button primary', '打开')
-          open.type = 'button'
-          open.dataset.externalAction = 'open'
-          open.dataset.externalAppId = installed.appName
-          open.disabled = busy
-          actions.append(open)
-        }
+    if (app.installed) {
+      const open = element('button', 'button primary', '打开'); open.type = 'button'; open.dataset.appAction = 'open'; open.dataset.appId = app.id; actions.append(open)
+      if (app.updateAvailable) {
+        const update = element('button', 'button secondary', '更新'); update.type = 'button'; update.dataset.appAction = 'update'; update.dataset.appId = app.id; update.disabled = Boolean(app.sourcePaused); if (app.sourcePaused) update.title = '应用源已暂停，无法更新'; actions.append(update)
       }
-      if (installed.control?.isStartStop && !transitional) {
-        const enable = installed.status !== 'running'
-        const toggle = element('button', `button ${enable ? 'secondary' : 'secondary'}`, enable ? '启动' : '停止')
-        toggle.type = 'button'
-        toggle.dataset.externalAction = enable ? 'start' : 'stop'
-        toggle.dataset.externalAppId = installed.appName
-        toggle.disabled = busy
-        actions.append(toggle)
-      }
-      if (installed.control?.isUninstall && !transitional) {
-        const uninstall = element('button', 'button secondary danger-text', '卸载')
-        uninstall.type = 'button'
-        uninstall.dataset.externalAction = 'uninstall'
-        uninstall.dataset.externalAppId = installed.appName
-        uninstall.disabled = busy
-        actions.append(uninstall)
-      }
-      if (updateAvailable) {
-        const update = element('button', 'button primary', '更新到最新版')
-        update.type = 'button'
-        update.dataset.externalCatalogAction = 'install'
-        update.dataset.catalogAppId = app.id
-        update.disabled = !statusReady || Boolean(app.sourcePaused) || state.externalStageBusy || busy
-        actions.append(update)
-      }
+      const uninstall = element('button', 'button secondary danger-text', '卸载'); uninstall.type = 'button'; uninstall.dataset.appAction = 'uninstall'; uninstall.dataset.appId = app.id; actions.append(uninstall)
     } else {
-      const install = element('button', 'button primary', statusReady ? '安装' : '读取状态中…')
-      install.type = 'button'
-      install.dataset.externalCatalogAction = 'install'
-      install.dataset.catalogAppId = app.id
-      install.disabled = !statusReady || Boolean(app.sourcePaused) || app.available === false || state.externalStageBusy
-      if (!statusReady) install.title = '正在读取飞牛应用中心已安装状态'
-      else if (app.sourcePaused) install.title = '应用源已暂停'
-      else if (app.available === false) install.title = '当前平台暂无可用安装包'
-      actions.append(install)
+      const install = element('button', 'button primary', '安装'); install.type = 'button'; install.dataset.appAction = 'install'; install.dataset.appId = app.id; install.disabled = Boolean(app.sourcePaused) || state.repairRequired; if (app.sourcePaused) install.title = '应用源已暂停，请先恢复来源'; actions.append(install)
     }
     card.append(actions)
     return card
   }
-
+  function renderExternalCard(app) {
+    const card = element('article', `app-card external-card${app.status === 'running' ? ' installed' : ''}`)
+    card.dataset.externalApp = app.appName
+    const head = element('div', 'app-card-head')
+    head.append(externalIcon(app))
+    const titleWrap = element('div', 'app-card-title')
+    const titleRow = element('div', 'app-card-title-row')
+    titleRow.append(element('h3', '', app.name || app.appName))
+    titleRow.append(element('span', 'app-version', `v${app.version || '—'}`))
+    titleWrap.append(titleRow)
+    const meta = element('p', 'app-card-meta')
+    meta.textContent = `${app.source === 'official' ? '官方' : '第三方'} · ${externalTypeLabel(app)} · ${app.appName} · ${CATEGORY_LABELS[classifyExternalApp(app)] || '其他'}`
+    titleWrap.append(meta)
+    head.append(titleWrap)
+    card.append(head)
+    card.append(element('p', 'external-kind-hint', app.docker ? 'Docker 应用：由飞牛应用中心以 Docker Compose 管理容器生命周期。' : '原生应用：由飞牛应用中心管理服务进程与安装包生命周期。'))
+    const badges = element('div', 'app-card-badges')
+    badges.append(element('span', 'app-badge', externalTypeLabel(app)))
+    const statusClass = app.status === 'running' ? ' ok' : (EXTERNAL_TRANSITIONAL_STATUSES.has(app.status) ? ' warn' : '')
+    badges.append(element('span', `app-badge${statusClass}`, externalStatusLabel(app)))
+    if (app.manualInstall) badges.append(element('span', 'app-badge', '本地 FPK'))
+    if (state.externalBusy.has(app.appName)) badges.append(element('span', 'app-badge warn', '处理中'))
+    card.append(badges)
+    const actions = element('div', 'app-card-actions')
+    const busy = state.externalBusy.has(app.appName)
+    const transitional = EXTERNAL_TRANSITIONAL_STATUSES.has(app.status)
+    if (app.control?.isOpen) {
+      const url = externalServiceUrl(app)
+      if (url) { const open = element('button', 'button primary', '打开'); open.type = 'button'; open.dataset.externalAction = 'open'; open.dataset.externalAppId = app.appName; open.disabled = busy; actions.append(open) }
+    }
+    if (app.control?.isStartStop && !transitional) {
+      const enable = app.status !== 'running'
+      const toggle = element('button', `button ${enable ? 'primary' : 'secondary'}`, enable ? '启动' : '停止')
+      toggle.type = 'button'; toggle.dataset.externalAction = enable ? 'start' : 'stop'; toggle.dataset.externalAppId = app.appName; toggle.disabled = busy; actions.append(toggle)
+    }
+    if (app.control?.isUninstall && !transitional) {
+      const uninstall = element('button', 'button secondary danger-text', '卸载'); uninstall.type = 'button'; uninstall.dataset.externalAction = 'uninstall'; uninstall.dataset.externalAppId = app.appName; uninstall.disabled = busy; actions.append(uninstall)
+    }
+    if (!actions.childNodes.length) actions.append(element('span', 'form-note', transitional ? `${externalStatusLabel(app)}，请稍候…` : '应用中心暂未提供可操作入口'))
+    card.append(actions)
+    return card
+  }
   function renderAppsGrid() {
     if (!appsGrid) return
-    if (state.filter === 'external') {
-      renderExternalGrid()
-      return
-    }
-    const list = filteredApps()
-    if (state.repairRequired) {
-      appsGrid.replaceChildren()
-      return
-    }
-    if (!list.length) {
+    if (state.repairRequired) { appsGrid.replaceChildren(); return }
+    const mode = state.preferences?.appsViewMode || 'card'
+    appsGrid.classList.remove('view-card', 'view-list', 'view-compact')
+    appsGrid.classList.add(`view-${mode}`)
+    const entries = unifiedEntries()
+    if (!entries.length) {
       const empty = element('div', 'empty apps-empty')
-      empty.append(
-        element('h3', '', state.query || state.filter !== 'all' ? '没有符合条件的应用' : '应用列表为空'),
-        element('p', '', state.query || state.filter !== 'all' ? '调整筛选或搜索条件，或从底部添加 GitHub / Gitee 应用源。' : '点击右上角“添加应用源”接入第三方仓库。'),
-      )
+      let title = state.query || state.filter !== 'all' || state.category !== 'all' ? '没有符合条件的应用' : '应用列表为空'
+      let text = '调整筛选或搜索条件，或点击右上角“配置”添加应用源。'
+      if (state.filter === 'fnapps' && state.externalLoading) { title = '正在读取飞牛应用中心…'; text = '请稍候。' }
+      else if (state.filter === 'fnapps' && state.externalError && !state.externalApps.length) { title = '无法读取飞牛应用中心'; text = `${state.externalError}。请在飞牛应用网关内以管理员身份打开后重试。` }
+      empty.append(element('h3', '', title), element('p', '', text))
+      if (state.filter === 'fnapps' && state.externalError && !state.externalApps.length) {
+        const retry = element('button', 'button secondary', '重试'); retry.type = 'button'; retry.dataset.externalAction = 'refresh'; empty.append(retry)
+      }
       appsGrid.replaceChildren(empty)
       return
     }
-    const cards = list.map(app => {
-      if (app.type === 'external') return renderExternalCatalogCard(app)
-      const card = element('article', `app-card${app.installed ? ' installed' : ''}`)
-      card.dataset.appId = app.id
-      const head = element('div', 'app-card-head')
-      head.append(appIcon(app))
-      const titleWrap = element('div', 'app-card-title')
-      const titleRow = element('div', 'app-card-title-row')
-      titleRow.append(element('h3', '', app.name))
-      titleRow.append(element('span', 'app-version', app.installed && app.installedVersion && app.installedVersion !== app.latestVersion
-        ? `v${app.installedVersion} → v${app.latestVersion}`
-        : `v${app.installed ? app.installedVersion : app.latestVersion}`))
-      titleWrap.append(titleRow)
-      const meta = element('p', 'app-card-meta')
-      meta.textContent = `${SOURCE_TYPE_LABELS[app.source?.kind] || app.source?.name || '内置'} · ${app.publisherName || app.publisherId || '未知发布者'}`
-      titleWrap.append(meta)
-      head.append(titleWrap)
-      card.append(head, element('p', 'app-card-summary', app.summary))
-      const badges = element('div', 'app-card-badges')
-      badges.append(element('span', 'app-badge', app.appTypeLabel || TYPE_LABELS[app.type] || app.type))
-      if (app.installed) badges.append(element('span', 'app-badge ok', '已安装'))
-      if (app.updateAvailable) badges.append(element('span', 'app-badge warn', '可更新'))
-      if (app.sourcePaused && !app.builtin) badges.append(element('span', 'app-badge warn', '来源暂停'))
-      if (app.runtime?.background) badges.append(element('span', 'app-badge', '有后台任务'))
-      const perm = element('span', 'app-permission-hint')
-      perm.textContent = permissionSummary(app)
-      badges.append(perm)
-      card.append(badges)
-      const actions = element('div', 'app-card-actions')
-      if (app.installed) {
-        const open = element('button', 'button primary', '打开')
-        open.type = 'button'
-        open.dataset.appAction = 'open'
-        open.dataset.appId = app.id
-        actions.append(open)
-        if (app.updateAvailable) {
-          const update = element('button', 'button secondary', '更新')
-          update.type = 'button'
-          update.dataset.appAction = 'update'
-          update.dataset.appId = app.id
-          update.disabled = Boolean(app.sourcePaused)
-          if (app.sourcePaused) update.title = '应用源已暂停，无法更新'
-          actions.append(update)
-        }
-        const uninstall = element('button', 'button secondary danger-text', '卸载')
-        uninstall.type = 'button'
-        uninstall.dataset.appAction = 'uninstall'
-        uninstall.dataset.appId = app.id
-        actions.append(uninstall)
-      } else {
-        const install = element('button', 'button primary', '安装')
-        install.type = 'button'
-        install.dataset.appAction = 'install'
-        install.dataset.appId = app.id
-        install.disabled = Boolean(app.sourcePaused) || state.repairRequired
-        if (app.sourcePaused) install.title = '应用源已暂停，请先恢复来源'
-        actions.append(install)
-      }
-      card.append(actions)
-      return card
+    const cards = entries.map(entry => {
+      if (entry.kind === 'toolbox') return renderToolboxCard(entry.app)
+      if (entry.kind === 'catalog') return renderExternalCatalogCard(entry.app)
+      return renderExternalCard(entry.ext)
     })
     appsGrid.replaceChildren(...cards)
   }
@@ -493,16 +579,23 @@ export function createAppsController({
       tab.classList.toggle('active', active)
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
     }
-    const installedCount = state.apps.filter(app => app.installed).length
-    const updateCount = state.apps.filter(app => app.updateAvailable).length
-    if (state.filter === 'external') {
-      if (state.externalLoading) setStatus('正在读取飞牛应用中心已安装应用…')
-      else if (state.externalError && !state.externalApps.length) setStatus('飞牛应用中心读取失败')
-      else setStatus(`飞牛应用中心已安装 ${state.externalApps.length} 个应用 · 支持原生应用、Docker 应用与本地 FPK 安装卸载`)
-    } else {
-      const externalPart = state.externalLoaded ? ` · 飞牛应用 ${state.externalApps.length} 个` : ''
-      setStatus(`共 ${state.apps.length} 个应用 · 已安装 ${installedCount} 个 · 可更新 ${updateCount} 个 · 已配置 ${state.sources.length} 个第三方应用源${externalPart}`)
+    for (const tab of categoryTabs) {
+      const active = tab.dataset.appCategory === state.category
+      tab.classList.toggle('active', active)
+      tab.setAttribute('aria-selected', active ? 'true' : 'false')
     }
+    for (const button of viewSwitch) {
+      button.classList.toggle('active', button.dataset.appsView === (state.preferences?.appsViewMode || 'card'))
+    }
+    const installedCount = state.apps.filter(app => app.installed).length + (state.externalLoaded ? state.externalApps.filter(ext => !state.apps.some(app => app.type === 'external' && app.appname === ext.appName)).length : 0)
+    const updateCount = state.apps.filter(app => app.updateAvailable || (app.type === 'external' && externalCatalogState(app)?.updateAvailable)).length
+    const shown = unifiedEntries().length
+    const catLabel = CATEGORY_LABELS[state.category] || '全部'
+    let externalPart = ''
+    if (state.externalLoading && !state.externalLoaded) externalPart = ' · 正在读取飞牛应用…'
+    else if (state.externalError && !state.externalLoaded) externalPart = ' · 飞牛应用读取失败'
+    else if (state.externalLoaded) externalPart = ` · 飞牛应用 ${state.externalApps.length} 个`
+    setStatus(`当前显示 ${shown} 个应用（${catLabel}） · 已安装 ${installedCount} 个 · 可更新 ${updateCount} 个 · 已配置 ${state.sources.length} 个第三方应用源${externalPart}`)
     renderSources()
     renderAppsGrid()
   }
@@ -620,7 +713,7 @@ export function createAppsController({
       showAppsError('')
       renderNavigation()
       renderAppsView()
-      if (state.apps.some(app => app.type === 'external') || state.externalLoaded) void loadExternalApps({ silent: true })
+      if (!state.storeReviewMode && !state.externalLoading) void loadExternalApps({ silent: true })
       if (notify) await onAppsChanged()
     } catch (error) {
       showAppsError(error.message || '读取应用列表失败')
@@ -690,7 +783,7 @@ export function createAppsController({
   function selectFilter(filter) {
     state.filter = filter
     renderAppsView()
-    if (filter === 'external') void loadExternalApps()
+    if (!state.storeReviewMode && (filter === 'fnapps' || filter === 'docker' || filter === 'all' || filter === 'installed' || filter === 'latest')) void loadExternalApps({ silent: true })
   }
 
   function externalTypeLabel(app) {
@@ -763,6 +856,13 @@ export function createAppsController({
   }
 
   async function loadExternalApps({ silent = false } = {}) {
+    if (state.storeReviewMode) {
+      state.externalApps = []
+      state.externalLoaded = false
+      state.externalLoading = false
+      state.externalError = ''
+      return
+    }
     if (state.externalLoading) return
     state.externalLoading = true
     if (!silent) state.externalError = ''
@@ -1741,7 +1841,7 @@ export function createAppsController({
     }
   }
 
-  function openSourceDialog(prefillUrl = '') {
+  function openConfigDialog(prefillUrl = '') {
     if (!sourceForm) return
     sourceForm.reset()
     const urlInput = document.querySelector('#source-url')
@@ -1749,8 +1849,10 @@ export function createAppsController({
     const dir = document.querySelector('#source-dir')
     if (dir) dir.value = 'toolbox'
     resetSourcePreview()
+    renderSources()
     openDialog(sourceDialog)
   }
+  const openSourceDialog = openConfigDialog
 
   function sourcePayloadFromForm() {
     const url = document.querySelector('#source-url')?.value.trim() || ''
@@ -1836,8 +1938,7 @@ export function createAppsController({
       state.apps = Array.isArray(data.apps) ? data.apps : state.apps
       state.sources = Array.isArray(data.sources) ? data.sources : state.sources
       state.revision = data.revision || state.revision
-      closeDialog(sourceDialog)
-      state.sourcePreview = null
+      resetSourcePreview()
       renderNavigation()
       renderAppsView()
       showToast(`已添加应用源「${preview.name}」，可在应用列表查看并安装其中的应用`)
@@ -1857,6 +1958,7 @@ export function createAppsController({
     const source = state.sources.find(item => item.id === sourceId)
     if (!source) return
     if (action === 'remove') {
+      closeDialog(sourceDialog)
       showConfirm({
         title: `移除应用源「${source.name}」`,
         description: '移除后已安装的应用会保留但冻结更新，之后无法再从该源安装或刷新。',
@@ -1938,7 +2040,7 @@ export function createAppsController({
       const failed = (data.outcomes || []).filter(item => !item.ok)
       renderNavigation()
       renderAppsView()
-      if (state.apps.some(app => app.type === 'external') || state.externalLoaded) void loadExternalApps({ silent: true })
+      if (!state.externalLoading) void loadExternalApps({ silent: true })
       await onAppsChanged()
       if (failed.length) showAppsError(`部分应用源刷新失败：${failed.map(item => item.error || item.id).join('；')}`)
       else showToast('目录已刷新')
@@ -2143,8 +2245,205 @@ export function createAppsController({
     else if (action === 'uninstall') confirmUninstall(app)
   }
 
+  async function loadPreferences() {
+    try {
+      const data = await api('api/ui/preferences')
+      state.preferences = { ...defaultPreferences(), ...(data.preferences || {}) }
+    } catch {
+      state.preferences = defaultPreferences()
+    }
+    state.preferencesLoaded = true
+    renderNavigation()
+    renderAppsView()
+  }
+  async function savePreferences(next, { notify = true } = {}) {
+    state.preferences = { ...defaultPreferences(), ...next }
+    renderNavigation()
+    renderAppsView()
+    try {
+      const data = await api('api/ui/preferences', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(state.preferences),
+      })
+      if (data?.preferences) state.preferences = { ...defaultPreferences(), ...data.preferences }
+      if (notify) showToast('界面设置已保存')
+    } catch (error) {
+      showAppsError(error.message || '保存界面设置失败')
+    }
+  }
+  function metricOptionsFor(entry) {
+    if (entry.kind === 'toolbox') {
+      const explicit = METRIC_AVAILABILITY[entry.app.id]
+      if (explicit) return explicit
+      const caps = entry.app.capabilities || {}
+      const list = []
+      if (caps.metrics?.cpu || entry.app.id.includes('cpu')) list.push('cpu')
+      if (caps.metrics?.memory || entry.app.id.includes('memory')) list.push('memory')
+      if (caps.metrics?.storage || entry.app.id.includes('capacity')) list.push('storage')
+      if (caps.metrics?.network || entry.app.id.includes('traffic')) list.push('status')
+      if (!list.length) list.push('version')
+      return [...new Set(list), 'status']
+    }
+    return ['status', 'version']
+  }
+  function renderOverviewConfig() {
+    if (!overviewConfigApps) return
+    const entries = []
+    for (const app of state.apps.filter(item => item.installed)) entries.push({ key: app.id, kind: 'toolbox', name: app.name, version: app.installedVersion || app.latestVersion, category: classifyToolboxApp(app) })
+    for (const app of state.apps.filter(item => item.type === 'external')) {
+      const info = externalCatalogState(app)
+      if (!info.installed) continue
+      entries.push({ key: app.id, kind: 'catalog', name: app.name, version: info.installedVersion || app.version, category: classifyToolboxApp(app), appName: app.appname })
+    }
+    if (!state.storeReviewMode && state.externalLoaded) {
+      const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
+      for (const ext of state.externalApps) {
+        if (catalogNames.has(ext.appName)) continue
+        entries.push({ key: `external:${ext.appName}`, kind: 'external', name: ext.name || ext.appName, version: ext.version, category: classifyExternalApp(ext), appName: ext.appName })
+      }
+    }
+    overviewConfigApps.replaceChildren()
+    if (!entries.length) {
+      overviewConfigApps.append(element('p', 'empty-hint', '暂无已安装应用可配置。'))
+      return
+    }
+    const rows = []
+    entries.forEach((entry, index) => {
+      const pref = state.preferences.apps?.[entry.key] || {}
+      const row = element('div', 'overview-config-row')
+      row.dataset.configKey = entry.key
+      row.dataset.menuOrder = String(Number.isInteger(pref.menuOrder) ? pref.menuOrder : 1000 + index)
+      const title = element('div', 'overview-config-title')
+      title.append(element('strong', '', entry.name), element('small', '', `v${entry.version || '—'} · ${CATEGORY_LABELS[entry.category] || '其他'}`))
+      const toggles = element('div', 'overview-config-toggles')
+      const overviewLabel = element('label', '')
+      const overview = element('input'); overview.type = 'checkbox'; overview.dataset.configOverview = '1'; overview.checked = pref.overview !== false
+      overviewLabel.append(overview, document.createTextNode('导航显示'))
+      const menuLabel = element('label', '')
+      const menu = element('input'); menu.type = 'checkbox'; menu.dataset.configMenu = '1'; menu.checked = entry.kind === 'toolbox' ? pref.menu !== false : pref.menu === true
+      menuLabel.append(menu, document.createTextNode('菜单显示'))
+      toggles.append(overviewLabel, menuLabel)
+      const orderWrap = element('div', 'overview-config-order-wrap')
+      const orderLabel = element('span', 'form-note', '导航顺序')
+      const order = element('div', 'overview-config-order')
+      const up = element('button', 'button secondary', '↑'); up.type = 'button'; up.dataset.configMove = 'up'; up.title = '导航上移'; up.disabled = index === 0
+      const down = element('button', 'button secondary', '↓'); down.type = 'button'; down.dataset.configMove = 'down'; down.title = '导航下移'; down.disabled = index === entries.length - 1
+      order.append(up, down)
+      orderWrap.append(orderLabel, order)
+      const menuOrder = element('div', 'overview-config-order')
+      const menuUp = element('button', 'button secondary', '↑'); menuUp.type = 'button'; menuUp.dataset.configMenuMove = 'up'; menuUp.title = '菜单上移'
+      const menuDown = element('button', 'button secondary', '↓'); menuDown.type = 'button'; menuDown.dataset.configMenuMove = 'down'; menuDown.title = '菜单下移'
+      menuOrder.append(element('span', 'form-note', '菜单顺序'), menuUp, menuDown)
+      row.append(title, toggles, orderWrap, menuOrder)
+      const metricWrap = element('div', 'overview-config-metrics')
+      const label = element('span', '', '快捷指标：')
+      metricWrap.append(label)
+      const avail = entry.kind === 'toolbox' ? (METRIC_AVAILABILITY[entry.key] || metricOptionsFor({ kind: 'toolbox', app: state.apps.find(a => a.id === entry.key) })) : ['status', 'version']
+      const selected = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[entry.key] || avail.slice(0, 1))
+      for (const metric of avail) {
+        const mLabel = element('label', '')
+        const input = element('input'); input.type = 'checkbox'; input.dataset.configMetric = metric; input.checked = selected.includes(metric)
+        mLabel.append(input, document.createTextNode(METRIC_LABELS[metric] || metric))
+        metricWrap.append(mLabel)
+      }
+      row.append(metricWrap)
+      overviewConfigApps.append(row)
+      rows.push({ entry, row })
+    })
+  }
+  function readOverviewConfigForm() {
+    const apps = { ...(state.preferences.apps || {}) }
+    // preserve relative order from DOM
+    const orderKeys = [...overviewConfigApps.querySelectorAll('.overview-config-row')].map(row => row.dataset.configKey)
+    orderKeys.forEach((key, index) => {
+      const row = overviewConfigApps.querySelector(`.overview-config-row[data-config-key="${CSS.escape(key)}"]`)
+      if (!row) return
+      const prev = apps[key] || {}
+      const metrics = [...row.querySelectorAll('input[data-config-metric]:checked')].map(input => input.dataset.configMetric)
+      apps[key] = {
+        ...prev,
+        overview: row.querySelector('input[data-config-overview]')?.checked !== false,
+        menu: row.querySelector('input[data-config-menu]')?.checked === true,
+        overviewOrder: index,
+        menuOrder: Number.isFinite(Number(row.dataset.menuOrder)) ? Number(row.dataset.menuOrder) : index,
+        metrics,
+      }
+    })
+    return { ...state.preferences, apps }
+  }
+  function openOverviewConfigDialog() {
+    if (!overviewConfigDialog) return
+    renderOverviewConfig()
+    openDialog(overviewConfigDialog)
+  }
+  function overviewModel() {
+    const installed = []
+    for (const app of state.apps.filter(item => item.installed)) {
+      const pref = state.preferences.apps?.[app.id] || {}
+      if (pref.overview === false) continue
+      const category = classifyToolboxApp(app)
+      const metrics = Array.isArray(pref.metrics) ? pref.metrics : (DEFAULT_METRICS[app.id] || metadataMetricsFor(app))
+      installed.push({
+        key: app.id, kind: 'toolbox', app, name: app.name, iconUrl: app.iconUrl, icon: app.icon,
+        version: app.installedVersion || app.latestVersion, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
+        metrics, cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
+        view: app.builtin ? app.entry.view : `app/${app.id}`,
+        summary: app.summary,
+      })
+    }
+    if (state.externalLoaded) {
+      const catalogNames = new Set(state.apps.filter(app => app.type === 'external').map(app => app.appname))
+      for (const ext of state.externalApps) {
+        if (catalogNames.has(ext.appName)) continue
+        const key = `external:${ext.appName}`
+        const pref = state.preferences.apps?.[key] || {}
+        if (pref.overview === false) continue
+        const category = classifyExternalApp(ext)
+        installed.push({
+          key, kind: 'external', ext, name: ext.name || ext.appName,
+          iconUrl: null, icon: null, version: ext.version, category, categoryLabel: CATEGORY_LABELS[category] || '其他',
+          metrics: Array.isArray(pref.metrics) ? pref.metrics : ['status'],
+          cardStyle: pref.cardStyle || 'auto', order: pref.overviewOrder,
+          appName: ext.appName, url: externalServiceUrl(ext),
+          summary: ext.docker ? 'Docker 应用' : '原生应用',
+        })
+      }
+    }
+    installed.sort((a, b) => {
+      const ao = Number.isInteger(a.order) ? a.order : 1000
+      const bo = Number.isInteger(b.order) ? b.order : 1000
+      return ao - bo
+    })
+    return installed
+  }
+  function metadataMetricsFor(app) {
+    const caps = app.capabilities || {}
+    const list = []
+    if (caps.metrics?.cpu) list.push('cpu')
+    if (caps.metrics?.memory) list.push('memory')
+    if (caps.metrics?.storage) list.push('storage')
+    if (caps.metrics?.network) list.push('status')
+    return list.length ? list : ['version']
+  }
+  async function openOverviewEntry(entry) {
+    if (entry.kind === 'external' || entry.kind === 'catalog') {
+      if (entry.url) await openExternalApp(entry.ext)
+      else if (entry.ext) showAppsError('该应用中心应用暂未提供打开入口')
+      else if (entry.kind === 'catalog') showAppsError('该应用尚未安装或暂未提供打开入口')
+      return
+    }
+    setView(entry.view)
+  }
+
   // Static event bindings.
   document.querySelector('.side-nav')?.addEventListener('click', event => {
+    const externalMenu = event.target.closest('#my-apps-nav [data-external-menu-app]')
+    if (externalMenu) {
+      const app = state.externalApps.find(item => item.appName === externalMenu.dataset.externalMenuApp)
+      if (app) void openExternalApp(app)
+      return
+    }
     const button = event.target.closest('#my-apps-nav [data-view]')
     if (!button) return
     setView(button.dataset.view)
@@ -2167,6 +2466,20 @@ export function createAppsController({
   filterTabs.forEach(tab => {
     tab.addEventListener('click', () => selectFilter(tab.dataset.appFilter))
   })
+  categoryTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.category = tab.dataset.appCategory
+      renderAppsView()
+    })
+  })
+  viewSwitch.forEach(button => {
+    button.addEventListener('click', () => {
+      const mode = button.dataset.appsView
+      void savePreferences({ ...state.preferences, appsViewMode: mode }, { notify: false })
+    })
+  })
+  appsConfigButton?.addEventListener('click', () => openConfigDialog())
+  appsOverviewConfigButton?.addEventListener('click', openOverviewConfigDialog)
   searchInput?.addEventListener('input', () => {
     state.query = searchInput.value
     renderAppsGrid()
@@ -2183,7 +2496,6 @@ export function createAppsController({
     const file = fpkFileInput.files?.[0]
     if (file) void handleFpkSelection(file)
   })
-  document.querySelector('#apps-add-source')?.addEventListener('click', openSourceDialog)
   document.querySelector('#apps-repair-button')?.addEventListener('click', () => { void repairRegistry() })
   sourceList?.addEventListener('click', event => {
     const preset = event.target.closest('button[data-source-preset]')
@@ -2201,9 +2513,39 @@ export function createAppsController({
     if (state.sourcePreview) resetSourcePreview()
   })
   sourceConfirm?.addEventListener('click', () => { void confirmAddSource() })
-  for (const button of document.querySelectorAll('[data-close-source]')) {
+  for (const button of document.querySelectorAll('[data-close-config], [data-close-source]')) {
     button.addEventListener('click', () => closeDialog(sourceDialog))
   }
+  for (const button of document.querySelectorAll('[data-close-overview-config]')) {
+    button.addEventListener('click', () => closeDialog(overviewConfigDialog))
+  }
+  overviewConfigApps?.addEventListener('click', event => {
+    const menuMove = event.target.closest('button[data-config-menu-move]')
+    if (menuMove) {
+      const row = menuMove.closest('.overview-config-row')
+      const sibling = menuMove.dataset.configMenuMove === 'up' ? row?.previousElementSibling : row?.nextElementSibling
+      if (row && sibling) {
+        const a = row.dataset.menuOrder
+        row.dataset.menuOrder = sibling.dataset.menuOrder
+        sibling.dataset.menuOrder = a
+        showToast('菜单顺序已调整，保存后生效')
+      }
+      return
+    }
+    const move = event.target.closest('button[data-config-move]')
+    if (!move) return
+    const row = move.closest('.overview-config-row')
+    if (!row) return
+    if (move.dataset.configMove === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling)
+    else if (move.dataset.configMove === 'down' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row)
+    renderOverviewConfig()
+  })
+  overviewConfigForm?.addEventListener('submit', event => {
+    event.preventDefault()
+    const next = readOverviewConfigForm()
+    closeDialog(overviewConfigDialog)
+    void savePreferences(next)
+  })
   actionConfirm?.addEventListener('click', async () => {
     const action = state.confirmAction
     if (!action) return
@@ -2280,7 +2622,7 @@ export function createAppsController({
 
   return {
     async loadAll() {
-      await Promise.all([refreshApps(), loadAbout()])
+      await Promise.all([refreshApps(), loadAbout(), loadPreferences()])
       renderNavigation()
       renderAppsView()
     },
@@ -2305,6 +2647,20 @@ export function createAppsController({
     refreshActiveAppView,
     autoCheckUpdate() {
       void checkUpdate({ force: false, silent: true })
+    },
+    overviewModel,
+    openOverviewEntry,
+    loadPreferences,
+    savePreferences,
+    getAbout() { return state.about },
+    setStoreReviewMode(enabled) {
+      state.storeReviewMode = Boolean(enabled)
+      if (state.storeReviewMode) {
+        state.externalApps = []
+        state.externalLoaded = false
+        state.externalLoading = false
+        state.externalError = ''
+      }
     },
   }
 }

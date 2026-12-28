@@ -41,7 +41,7 @@ async function withServer(envExtra, fn) {
       PORT_RELAY_SETTINGS: path.join(dir, 'settings.json'),
       PORT_RELAY_SCANNER_DIR: dir,
       PORT_RELAY_STORE_MODE_FILE: path.join(dir, 'store_mode.json'),
-      TRIM_APPVER: '3.3.1',
+      TRIM_APPVER: '4.0.1',
       ...envExtra,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -70,9 +70,11 @@ async function withServer(envExtra, fn) {
 }
 
 test('远程开关配置解析、环境变量和默认顺序', () => {
-  const parsed = parseStoreModeConfig(JSON.stringify({ schemaVersion: 1, storeReviewMode: true, updatedAt: '2026-12-28T00:00:00.000Z', note: '审核模式' }))
+  const parsed = parseStoreModeConfig(JSON.stringify({ schemaVersion: 1, storeReviewMode: true, updatedAt: '2026-12-28T00:00:00.000Z', note: '审核模式', feedbackUrl: 'https://s1.surveyplus.cn/lite/11705139738401792' }))
   assert.equal(parsed.storeReviewMode, true)
   assert.equal(parsed.note, '审核模式')
+  assert.equal(parsed.feedbackUrl, 'https://s1.surveyplus.cn/lite/11705139738401792')
+  assert.throws(() => parseStoreModeConfig(JSON.stringify({ schemaVersion: 1, storeReviewMode: true, feedbackUrl: 'http://example.com' })), /feedbackUrl/)
   assert.throws(() => parseStoreModeConfig('not-json'), error => error.code === 'STORE_MODE_INVALID')
   assert.throws(() => parseStoreModeConfig(JSON.stringify({ schemaVersion: 2, storeReviewMode: true })), /schemaVersion/)
   assert.throws(() => parseStoreModeConfig(JSON.stringify({ schemaVersion: 1, storeReviewMode: 'true' })), /布尔/)
@@ -151,14 +153,23 @@ test('商城审核模式门禁隐藏应用列表、外部应用和更新接口�
     assert.equal(about.storeReviewMode, true)
     assert.equal(about.updateUrls, undefined)
     assert.equal(about.repos, undefined)
+    assert.equal(about.feedbackUrl, 'https://s1.surveyplus.cn/lite/11705139738401792')
     const nav = await (await fetch(`${base}/api/navigation`)).json()
     assert.ok(nav.items.every(item => item.type === 'bundled'))
+    assert.deepEqual(nav.items.map(item => item.id).sort(), ['fn.toolbox.monitor', 'fn.toolbox.netdiag'])
     const appsRes = await fetch(`${base}/api/apps`)
     assert.equal(appsRes.status, 200)
     const apps = await appsRes.json()
     assert.ok(apps.apps.every(app => app.builtin === true))
+    assert.deepEqual(apps.apps.map(app => app.id).sort(), ['fn.toolbox.monitor', 'fn.toolbox.netdiag'])
     assert.deepEqual(apps.sources, [])
     assert.equal(apps.updatesCount, 0)
+    for (const hiddenUrl of ['/api/ports', '/api/scan', '/api/storage/overview']) {
+      const hidden = await fetch(`${base}${hiddenUrl}`)
+      assert.equal(hidden.status, 403, `${hiddenUrl} should be hidden in store mode`)
+      assert.equal((await hidden.json()).code, 'STORE_REVIEW_MODE')
+    }
+
     for (const [method, url] of [
       ['POST', '/api/update/check'],
       ['POST', '/api/update/prepare'],
@@ -183,8 +194,28 @@ test('商城审核模式门禁隐藏应用列表、外部应用和更新接口�
     assert.equal(about.storeReviewMode, false)
     assert.ok(Array.isArray(about.updateUrls))
     assert.ok(about.repos?.github)
+    assert.equal(about.feedbackUrl, 'https://s1.surveyplus.cn/lite/11705139738401792')
     const nav = await (await fetch(`${base}/api/navigation`)).json()
     assert.ok(Array.isArray(nav.items))
+    const got = await (await fetch(`${base}/api/ui/preferences`)).json()
+    assert.equal(got.preferences.appsViewMode, 'card')
+    const patched = await fetch(`${base}/api/ui/preferences`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' },
+      body: JSON.stringify({ schemaVersion: 1, appsViewMode: 'list', sidebarCollapsed: true, apps: { 'fn.toolbox.monitor': { overview: true, menu: true, overviewOrder: 0, menuOrder: 0, metrics: ['cpu', 'memory'] } } }),
+    })
+    assert.equal(patched.status, 200)
+    const saved = await patched.json()
+    assert.equal(saved.preferences.appsViewMode, 'list')
+    assert.deepEqual(saved.preferences.apps['fn.toolbox.monitor'].metrics, ['cpu', 'memory'])
+    const reread = await (await fetch(`${base}/api/ui/preferences`)).json()
+    assert.equal(reread.preferences.sidebarCollapsed, true)
+    const rejected = await fetch(`${base}/api/ui/preferences`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' },
+      body: JSON.stringify({ schemaVersion: 1, appsViewMode: 'nope' }),
+    })
+    assert.equal(rejected.status, 400)
   })
 })
 
