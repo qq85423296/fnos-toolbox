@@ -1,7 +1,7 @@
-import { initNetdiag } from './tools/netdiag.js?v=3.2.2'
-import { initMonitor } from './tools/monitor.js?v=3.2.2'
-import { initStorage } from './tools/storage.js?v=3.2.2'
-import { createAppsController } from './apps.js?v=3.2.2'
+import { initNetdiag } from './tools/netdiag.js?v=3.3.1'
+import { initMonitor } from './tools/monitor.js?v=3.3.1'
+import { initStorage } from './tools/storage.js?v=3.3.1'
+import { createAppsController } from './apps.js?v=3.3.1'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',
@@ -75,6 +75,8 @@ let scanRequesting = false
 let sdkPromise = null
 let sdkInstance = null
 let currentView = 'home'
+let storeReviewMode = false
+let storeReviewModeKnown = false
 let activeScanType = 'all'
 let settings = { portOpenMode: 'domain', enabledTools: ['netdiag', 'monitor'] }
 let settingsSaving = false
@@ -740,6 +742,7 @@ async function requestScan() {
   }
 }
 function resolveAllowedView(view) {
+  if (storeReviewMode && (view === 'apps' || view === 'app' || (typeof view === 'string' && view.startsWith('app/')))) return 'home'
   if (typeof view === 'string' && view.startsWith('app/')) {
     return appsController?.isInstalled(view.slice(4)) ? view : 'home'
   }
@@ -1104,6 +1107,40 @@ async function refreshAfterAppsChange() {
   }
   renderOverview()
 }
+function applyStoreReviewMode(enabled, { reloadOnChange = true } = {}) {
+  const next = Boolean(enabled)
+  if (storeReviewModeKnown && next !== storeReviewMode) {
+    if (reloadOnChange) {
+      window.location.reload()
+      return
+    }
+  }
+  storeReviewModeKnown = true
+  storeReviewMode = next
+  document.body.classList.toggle('store-review-mode', next)
+  const appListLink = document.querySelector('#nav-apps-link')
+  if (appListLink) appListLink.hidden = next
+  const description = document.querySelector('#about-description')
+  if (description) {
+    description.textContent = next
+      ? '飞牛工具箱：面向飞牛 NAS 的常用工具集合，数据与配置保存在本机应用数据目录。'
+      : '飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。'
+  }
+  const emptyText = document.querySelector('#home-tools-empty-text')
+  if (emptyText) {
+    emptyText.textContent = next
+      ? '当前没有可显示的工具。'
+      : '前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。'
+  }
+  if (next) {
+    for (const id of ['source-dialog', 'update-dialog', 'app-action-dialog']) {
+      const dialog = document.getElementById(id)
+      if (dialog?.open) dialog.close?.()
+    }
+    if (currentView === 'apps' || currentView === 'app' || currentView.startsWith('app/')) setView('home', false)
+  }
+}
+
 appsController = createAppsController({
   api,
   setView,
@@ -1124,6 +1161,13 @@ async function loadVersion() {
   }
 }
 void (async () => {
+  let initialAbout = null
+  try {
+    initialAbout = await api('api/about')
+  } catch {
+    initialAbout = null
+  }
+  applyStoreReviewMode(Boolean(initialAbout?.storeReviewMode), { reloadOnChange: false })
   await appsController.loadAll()
   await loadSettings()
   const initialHash = location.hash.slice(1)
@@ -1134,8 +1178,17 @@ void (async () => {
   if (isToolEnabled('scan')) tasks.push(loadScan())
   await Promise.all(tasks)
   renderOverview()
-  appsController.autoCheckUpdate()
+  if (!storeReviewMode) appsController.autoCheckUpdate()
 })()
+setInterval(async () => {
+  if (document.hidden) return
+  try {
+    const about = await api('api/about')
+    if (typeof about?.storeReviewMode === 'boolean' && about.storeReviewMode !== storeReviewMode) window.location.reload()
+  } catch {
+    // Remote policy polling is best-effort; the current UI state remains.
+  }
+}, 15000)
 setInterval(() => {
   if (!document.hidden && isToolEnabled('mappings')) void loadStatus()
 }, 15000)

@@ -19,6 +19,7 @@ import { createUpdateChecker, resolveAboutInfo, sanitizeEdition } from './lib/ve
 import { currentPlatform } from './lib/edition.mjs'
 import { stageUpdatePackage } from './lib/update-installer.mjs'
 import { EXTERNAL_FPK_MAX_BYTES, inspectExternalPackage } from './lib/external-fpk.mjs'
+import { createStoreModeGate, parseStoreModeEnv, storeModeUrlsFromEnv } from './lib/store-mode.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const UI_ROOT = path.join(ROOT, '..', 'ui')
@@ -35,7 +36,7 @@ const APP_SOURCES_FILE = process.env.PORT_RELAY_APP_SOURCES || path.join(SCAN_DI
 const APPS_DIR = process.env.PORT_RELAY_APPS_DIR || path.join(SCAN_DIR, 'apps')
 const EXTERNAL_FPK_DIR = process.env.PORT_RELAY_EXTERNAL_FPK_DIR || path.join(SCAN_DIR, 'external')
 const EXTERNAL_FPK_MAX = Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) > 0 ? Number(process.env.PORT_RELAY_EXTERNAL_FPK_MAX_BYTES) : EXTERNAL_FPK_MAX_BYTES
-const APP_VERSION = process.env.TRIM_APPVER || '3.2.2'
+const APP_VERSION = process.env.TRIM_APPVER || '3.3.1'
 const aboutInfo = resolveAboutInfo({ version: APP_VERSION })
 const IS_ADVANCED = aboutInfo.edition === 'advanced'
 const SCAN_TRIGGER_TIMEOUT_MS = 8_000
@@ -145,7 +146,7 @@ function requireAdmin(req, res) {
 function requireAdvanced(req, res, appId) {
   if (IS_ADVANCED) return true
   json(res, 403, {
-    error: `${appId} 需要高级版权限，请在“在线检测更新”中选择高级版并确认升级。`,
+    error: storeMode.isReviewMode() ? '当前版本不支持该功能。' : `${appId} 需要高级版权限，请在“在线检测更新”中选择高级版并确认升级。`,
     code: 'ADVANCED_REQUIRED',
     feature: appId,
   })
@@ -344,6 +345,20 @@ appManager = await createAppManager({
   officialMirrorBases,
   officialGithubRepo,
 })
+let storeModeUrls = storeModeUrlsFromEnv('')
+try {
+  storeModeUrls = storeModeUrlsFromEnv(process.env.TOOLBOX_STORE_MODE_URLS || '')
+} catch {
+  storeModeUrls = storeModeUrlsFromEnv('')
+}
+const storeMode = createStoreModeGate({
+  cacheFile: process.env.PORT_RELAY_STORE_MODE_FILE || path.join(SCAN_DIR, 'store_mode.json'),
+  urls: storeModeUrls,
+  forcedMode: parseStoreModeEnv(process.env.TOOLBOX_STORE_MODE),
+  defaultMode: parseStoreModeEnv(process.env.TOOLBOX_STORE_MODE_DEFAULT) ?? false,
+})
+storeMode.start()
+
 monitorService = await createMonitorService({
   historyFile: process.env.PORT_RELAY_MONITOR_FILE || path.join(SCAN_DIR, 'monitor_history.json'),
   smartFile: process.env.PORT_RELAY_MONITOR_SMART_FILE || path.join(SCAN_DIR, 'monitor_smart.json'),
@@ -352,7 +367,7 @@ monitorService = await createMonitorService({
   enabled: appManager.isInstalled(TOOL_APP_IDS.monitor),
   deps: IS_ADVANCED ? {} : {
     runSmartRequest: async () => {
-      const error = new Error('标准版不采集硬盘 SMART，升级高级版后可用')
+      const error = new Error(storeMode.isReviewMode() ? '当前版本不支持该功能。' : '标准版不采集硬盘 SMART，升级高级版后可用')
       error.status = 403
       error.code = 'ADVANCED_REQUIRED'
       throw error
@@ -608,6 +623,19 @@ const server = http.createServer(async (req, res) => {
       return
     }
     if (!requireAdmin(req, res)) return
+    if (pathname === '/api/about' || pathname === '/api/navigation' || pathname.startsWith('/api/apps') || pathname.startsWith('/api/update') || pathname.startsWith('/api/sources') || pathname.startsWith('/api/external')) {
+      await storeMode.refresh()
+    }
+    if (storeMode.isReviewMode()) {
+      if (pathname.startsWith('/api/update') || pathname.startsWith('/api/sources') || pathname.startsWith('/api/external')) {
+        json(res, 403, { error: '商城审核模式下已隐藏该功能。', code: 'STORE_REVIEW_MODE' })
+        return
+      }
+      if (pathname.startsWith('/api/apps') && !(pathname === '/api/apps' && req.method === 'GET')) {
+        json(res, 403, { error: '商城审核模式下已隐藏该功能。', code: 'STORE_REVIEW_MODE' })
+        return
+      }
+    }
     if (!IS_ADVANCED) {
       if (pathname === '/api/scan' || pathname.startsWith('/api/scan/')) {
         if (!requireAdvanced(req, res, '端口扫描')) return
@@ -626,8 +654,20 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (pathname === '/api/about' && req.method === 'GET') {
+      if (storeMode.isReviewMode()) {
+        json(res, 200, {
+          version: aboutInfo.version,
+          specVersion: aboutInfo.specVersion,
+          channel: aboutInfo.channel,
+          edition: aboutInfo.edition,
+          editionLabel: aboutInfo.editionLabel,
+          arch: currentPlatform(),
+          storeReviewMode: true,
+        })
+        return
+      }
       const status = updateChecker.status()
-      json(res, 200, { ...status, arch: currentPlatform() })
+      json(res, 200, { ...status, arch: currentPlatform(), storeReviewMode: false })
       return
     }
     if (pathname === '/api/update/check' && req.method === 'POST') {
@@ -674,11 +714,18 @@ const server = http.createServer(async (req, res) => {
       return
     }
     if (pathname === '/api/navigation' && req.method === 'GET') {
-      json(res, 200, { revision: appManager.revision, items: await appManager.navigation() })
+      const items = await appManager.navigation()
+      json(res, 200, { revision: appManager.revision, items: storeMode.isReviewMode() ? items.filter(item => item.type === 'bundled') : items })
       return
     }
     if (pathname === '/api/apps' && req.method === 'GET') {
-      json(res, 200, await appManager.snapshot())
+      const snapshot = await appManager.snapshot()
+      if (storeMode.isReviewMode()) {
+        const apps = snapshot.apps.filter(app => app.builtin)
+        json(res, 200, { ...snapshot, apps, sources: [], installedCount: apps.filter(app => app.installed).length, updatesCount: 0 })
+        return
+      }
+      json(res, 200, snapshot)
       return
     }
     if (pathname === '/api/external/fpk/stage' && req.method === 'POST') {

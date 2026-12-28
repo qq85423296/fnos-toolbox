@@ -1,6 +1,9 @@
 #!/bin/bash
 set -u
 TOOLBOX_EDITION="${TOOLBOX_EDITION:-advanced}"
+TOOLBOX_STORE_MODE="${TOOLBOX_STORE_MODE:-}"
+TOOLBOX_STORE_MODE_DEFAULT="${TOOLBOX_STORE_MODE_DEFAULT:-}"
+TOOLBOX_STORE_MODE_URLS="${TOOLBOX_STORE_MODE_URLS:-}"
 
 APP_DIR="${TRIM_APPDEST:-/var/apps/fn-port-relay/target}"
 PKGVAR="${TRIM_PKGVAR:-/var/apps/fn-port-relay/var}"
@@ -161,7 +164,7 @@ start_server() {
   }
   umask 077
   if [ "$IS_ROOT" -eq 1 ]; then
-    local socket_q config_q pid_q dir_q data_q trigger_q prefix_q ver_q node_q server_q edition_q
+    local socket_q config_q pid_q dir_q data_q trigger_q prefix_q ver_q node_q server_q edition_q store_mode_q store_default_q store_urls_q
     printf -v socket_q '%q' "$SOCKET_PATH"
     printf -v config_q '%q' "${PKGVAR}/ports.json"
     printf -v pid_q '%q' "$PID_FILE"
@@ -173,7 +176,10 @@ start_server() {
     printf -v node_q '%q' "$NODE_BIN"
     printf -v server_q '%q' "$SERVER_SCRIPT"
     printf -v edition_q '%q' "$TOOLBOX_EDITION"
-    su -s /bin/bash "$APP_USER" -c "exec env PORT_RELAY_SOCKET=$socket_q PORT_RELAY_CONFIG=$config_q PORT_RELAY_PID_FILE=$pid_q PORT_RELAY_SCANNER_DIR=$dir_q PORT_RELAY_SCANNER_DATA=$data_q PORT_RELAY_SCANNER_TRIGGER=$trigger_q GATEWAY_PREFIX=$prefix_q TRIM_APPVER=$ver_q TOOLBOX_EDITION=$edition_q $node_q $server_q" >>"$LOG_FILE" 2>&1 &
+    printf -v store_mode_q '%q' "$TOOLBOX_STORE_MODE"
+    printf -v store_default_q '%q' "$TOOLBOX_STORE_MODE_DEFAULT"
+    printf -v store_urls_q '%q' "$TOOLBOX_STORE_MODE_URLS"
+    su -s /bin/bash "$APP_USER" -c "exec env PORT_RELAY_SOCKET=$socket_q PORT_RELAY_CONFIG=$config_q PORT_RELAY_PID_FILE=$pid_q PORT_RELAY_SCANNER_DIR=$dir_q PORT_RELAY_SCANNER_DATA=$data_q PORT_RELAY_SCANNER_TRIGGER=$trigger_q GATEWAY_PREFIX=$prefix_q TRIM_APPVER=$ver_q TOOLBOX_EDITION=$edition_q TOOLBOX_STORE_MODE=$store_mode_q TOOLBOX_STORE_MODE_DEFAULT=$store_default_q TOOLBOX_STORE_MODE_URLS=$store_urls_q $node_q $server_q" >>"$LOG_FILE" 2>&1 &
   else
     PORT_RELAY_SOCKET="$SOCKET_PATH" \
     PORT_RELAY_CONFIG="${PKGVAR}/ports.json" \
@@ -184,6 +190,9 @@ start_server() {
     GATEWAY_PREFIX="$GATEWAY_PREFIX" \
     TRIM_APPVER="${TRIM_APPVER:-}" \
     TOOLBOX_EDITION="$TOOLBOX_EDITION" \
+    TOOLBOX_STORE_MODE="$TOOLBOX_STORE_MODE" \
+    TOOLBOX_STORE_MODE_DEFAULT="$TOOLBOX_STORE_MODE_DEFAULT" \
+    TOOLBOX_STORE_MODE_URLS="$TOOLBOX_STORE_MODE_URLS" \
       "$NODE_BIN" "$SERVER_SCRIPT" >>"$LOG_FILE" 2>&1 &
   fi
   if wait_for_ready; then

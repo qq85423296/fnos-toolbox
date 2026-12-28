@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>飞牛工具箱</title>
-  <link rel="stylesheet" href="style.css?v=3.2.2">
+  <link rel="stylesheet" href="style.css?v=3.3.1">
 </head>
 <body>
   <div class="app-shell">
@@ -32,7 +32,7 @@
         <button class="side-item" data-view="settings" type="button"><span class="side-icon">⚙</span><span>全局设置</span></button>
         <div class="sidebar-update-box">
           <div class="sidebar-version-row">
-            <span class="side-version" id="sidebar-version">v3.2.2</span>
+            <span class="side-version" id="sidebar-version">v3.3.1</span>
             <button id="footer-update-check" class="sidebar-update-button" type="button">在线检测更新</button>
           </div>
           <button id="footer-update-status" class="sidebar-update-status" type="button">尚未检查更新</button>
@@ -90,7 +90,7 @@
           <div id="home-tools-empty" class="empty home-tools-empty" hidden>
             <div class="empty-icon">⚙</div>
             <h3>还没有已安装应用</h3>
-            <p>前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。</p>
+            <p id="home-tools-empty-text">前往“应用列表”安装需要的工具；默认应用卸载后不会自动恢复。</p>
             <button id="home-tool-manage-button" class="button primary" data-view="apps" type="button">前往应用列表</button>
           </div>
         </section>
@@ -489,13 +489,13 @@
           </section>
           <section id="about-section" class="settings-card">
             <h3>关于与版本</h3>
-            <p>飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。</p>
+            <p id="about-description">飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。</p>
             <dl class="about-list">
-              <div><dt>应用版本</dt><dd id="about-version">v3.2.2</dd></div>
-              <div><dt>分发渠道</dt><dd id="about-channel">开发版</dd></div>
-              <div><dt>在线更新</dt><dd id="about-update-status">尚未检查更新</dd></div>
+              <div><dt>应用版本</dt><dd id="about-version">v3.3.1</dd></div>
+              <div id="about-channel-row"><dt>分发渠道</dt><dd id="about-channel">开发版</dd></div>
+              <div id="about-update-row"><dt>在线更新</dt><dd id="about-update-status">尚未检查更新</dd></div>
               <div><dt>版本类型</dt><dd id="about-edition">高级版 / 本地开发构建</dd></div>
-              <div><dt>代码仓库</dt><dd><a id="about-github" href="https://github.com/qq85423296/fnos-toolbox" target="_blank" rel="noopener noreferrer" data-external>GitHub</a> · <a id="about-gitee" href="https://gitee.com/zhpjuyun/fnos-toolbox" target="_blank" rel="noopener noreferrer" data-external>Gitee</a></dd></div>
+              <div id="about-repo-row"><dt>代码仓库</dt><dd><a id="about-github" href="https://github.com/qq85423296/fnos-toolbox" target="_blank" rel="noopener noreferrer" data-external>GitHub</a> · <a id="about-gitee" href="https://gitee.com/zhpjuyun/fnos-toolbox" target="_blank" rel="noopener noreferrer" data-external>Gitee</a></dd></div>
               <div><dt>端口映射</dt><dd>支持 HTTP / HTTPS / WebSocket 与飞牛统一网关</dd></div>
               <div><dt>数据位置</dt><dd>应用数据目录（@appdata/fn-port-relay）</dd></div>
             </dl>
@@ -609,6 +609,6 @@
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=3.2.2" type="module"></script>
+  <script src="app.js?v=3.3.1" type="module"></script>
 </body>
 </html>

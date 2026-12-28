@@ -1074,3 +1074,22 @@ button.storage-type-row.active .storage-type-head strong { color: var(--primary)
 .external-card .app-card-summary { min-height: 0; }
 .external-kind-hint { margin: 0; color: #7c8796; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
 .external-empty { grid-column: 1 / -1; }
+
+/* 商城审核模式：由远程开关控制，隐藏应用列表与在线更新相关内容 */
+body.store-review-mode #nav-apps-link,
+body.store-review-mode #view-apps,
+body.store-review-mode #view-app,
+body.store-review-mode #footer-update-check,
+body.store-review-mode #footer-update-status,
+body.store-review-mode .sidebar-repos,
+body.store-review-mode #about-channel-row,
+body.store-review-mode #about-update-row,
+body.store-review-mode #about-repo-row,
+body.store-review-mode .about-update-actions,
+body.store-review-mode #tool-manage,
+body.store-review-mode #home-tool-manage-button,
+body.store-review-mode #update-dialog,
+body.store-review-mode #source-dialog,
+body.store-review-mode #app-action-dialog {
+  display: none !important;
+}
