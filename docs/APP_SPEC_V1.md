@@ -242,7 +242,7 @@ toolbox/
 | 卸载时仍有监控、扫描、长连接或文件操作 | 安全中止或等当前提交完成，后台归零后才显示成功。重启、时间推进和重新联网均不复活 |
 | 用户只解除独立软件的关联 | 工具箱侧停止调用，明确提示独立软件需要在其管理界面卸载 |
 
-## 8. 3.3.1 已实现约定
+## 8. 4.0.1 已实现约定
 
 ### 8.1 内置应用与默认安装
 
@@ -304,6 +304,7 @@ toolbox/
 - 端口映射、端口扫描、网络诊断、系统监控、存储空间的业务 API 在对应应用未安装时统一返回 `409 {code:"APP_NOT_INSTALLED"}`；`/p/*` 代理与 WebSocket upgrade 返回 503。应用列表、版本与设置接口始终可用。标准版（`TOOLBOX_EDITION=standard`、`run-as=package`、无 scanner-worker）对端口扫描、存储空间分析、网络诊断 ICMP/局域网扫描、SMART 相关接口返回 `403 {code:"ADVANCED_REQUIRED"}`；基础监控、端口映射、声明式只读能力与在线更新仍可用。
 - 3.0.2 已完成：标准版/高级版分离构建与门禁；在线更新 schema 2 元数据、`/api/update/prepare` 下载校验、前端管理员确认与同源飞牛应用中心安装流程（同版本切换受应用中心 `canUpgrade=false` 限制，故目标版本需更高）；Gitee 同源镜像回退；CPU/容量/网络只读能力与官方声明应用；深色侧栏滚动条。
 - 3.1.1 已完成：应用列表“飞牛应用”视图（浏览器同源读取 `/app-center/v1/app/installed`，区分原生应用与 Docker Compose FPK，支持打开/启动/停止/卸载并二次确认）；本地 FPK 校验暂存与本地安装流程（原生/Docker）；不引入 Docker Socket 或 docker 组权限。飞牛应用中心外部应用不写入工具箱 `apps.json` 注册表，列表/状态由应用中心维护；卸载向导、同版本升级、签名确认仍由应用中心判定。
+- 4.0.1 已完成：概览改为简约应用导航页并支持导航/菜单显示与排序、快捷指标自定义（`ui_preferences.json`、`/api/ui/preferences`）；应用列表卡片/列表/紧凑视图、一级/二级分类、应用源配置弹窗及第三方源开发规则；反馈悬浮按钮与 Gitee 可配置 `feedbackUrl`；PC 侧栏缩小/收起；上架审核模式最小权限仅展示网络诊断/系统监控。
 - 3.3.1 已完成：新增 Gitee 远程 `update/store-mode.json` 商城审核模式开关（服务端缓存+15s 轮询，前端 15s 轮询自动刷新），开启时隐藏应用列表/更新/仓库相关 UI 与接口、`/api/about` 不返回更新地址/仓库信息、`/api/apps` 仅返回内置应用、`/api/navigation` 仅 bundled，内置工具接口保持；新增 `scripts/build-store-review-fpk.sh` 与 `docs/store/` 提交材料；环境 `TOOLBOX_STORE_MODE`/`TOOLBOX_STORE_MODE_DEFAULT`/`TOOLBOX_STORE_MODE_URLS` 支持测试/默认回退。
 - 3.2.2 已完成：应用源索引/发布描述新增 `type: "external"` 外部 FPK 条目（`appname/displayName/kind/privilege/artifacts`），应用列表混合展示声明式应用与外部 FPK 目录（按应用中心已安装列表叠加已安装/可更新状态），支持从应用源下载校验后交应用中心安装；官方源序号 5 收录文档编辑器 1.0.2 与 T3 影视桥 1.1.5 独立 FPK（不合并单包，不迁移）。
 - 后续仍待完成：无托管页面的任意 Docker 容器管理（当前仅应用中心 Compose FPK；直接 Docker API/Socket 需单独安全评审）、跨重启持久化操作日志/计划号、声明式应用数据迁移与开发者打包签名工具、平台签名包/商店合规审核。当前本地构建为未签名调试包（标准版 `run-as=package`，高级版 `run-as=root` + 降权 Web），不能宣称为已通过商店签名发布件。

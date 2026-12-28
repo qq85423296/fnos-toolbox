@@ -8,13 +8,13 @@
 - Gitee：<https://gitee.com/zhpjuyun/fnos-toolbox>
 - 远程应用源：应用列表 → 应用源 → 添加 GitHub/Gitee 官方源（仓库默认分支 `toolbox/`，Ed25519 签名目录）
 - 在线更新配置：`update/latest.json`；标准版/高级版包位于 `update/packages/`；工具箱支持在线检测、下载校验并通过飞牛应用中心安装，支持标准版→高级版确认切换
-- 当前版本：**3.3.1** 高级版（含 root 受控采集 + 降权 Web）；**3.3.0** 标准版（`run-as=package`、无 root 采集进程）
+- 当前版本：**4.0.1** 高级版（含 root 受控采集 + 降权 Web）；**4.0.0** 标准版（`run-as=package`、无 root 采集进程）
 
 ### 标准版与高级版
 
 - 标准版由 `scripts/build-store-fpk.sh` 构建到 `dist/standard/x86/`：`config/privilege` 使用 `run-as=package`，不包含、不启动 `scanner-worker.mjs`；端口映射、基础系统监控、应用列表、在线应用与在线更新可用；端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描返回 `403 ADVANCED_REQUIRED`（提示升级高级版）。
 - 高级版由 `scripts/build-root-fpk.sh` 构建到 `dist/advanced/x86/`：包含 root 受控采集进程 `scanner-worker.mjs`，Web 服务仍主动降权为 `fn-port-relay` 用户；提供全部功能。
-- 两者使用同一 `appname=fn-port-relay`、同一应用数据目录和同一入口；切换通过飞牛应用中心安装同应用名的目标包完成。飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`，因此跨版本类型切换要求目标版本号更高（当前标准 3.3.0 → 高级 3.3.1）；普通更新保持当前版本类型。
+- 两者使用同一 `appname=fn-port-relay`、同一应用数据目录和同一入口；切换通过飞牛应用中心安装同应用名的目标包完成。飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`，因此跨版本类型切换要求目标版本号更高（当前标准 4.0.0 → 高级 4.0.1）；普通更新保持当前版本类型。
 - 在线更新流程：`POST /api/update/prepare` 从 GitHub/Gitee 官方源下载目标包，校验大小、SHA-256、FPK 内 manifest（appname/version/platform）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记以及标准版不含/高级版包含 `scanner-worker.mjs`，保存到应用数据目录 `updates/`；前端经管理员确认后调用飞牛应用中心同源接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。应用中心接口不可用时展示已校验更新包路径，交由应用中心手动安装。未签名本地包在应用中心按未验证提示处理。
 - `scripts/build-fpk.sh` 保留为本地开发调试包入口；构建变体均使用 `scripts/verify-fpk.mjs` 复核。`scripts/build-update-metadata.mjs` 生成 schema 2 的 `update/latest.json`；`scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名 `toolbox/` 官方应用源（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
 
@@ -195,7 +195,7 @@ scripts/build-store-fpk.sh dist      # 标准版：run-as=package、无 scanner-
 scripts/build-root-fpk.sh dist       # 高级版：root 采集 + 降权 Web，输出 dist/advanced/x86/
 scripts/build-store-review-fpk.sh dist # 商城提交审核包：标准版+商城友好 manifest+审核模式默认隐藏，输出 dist/store-review/x86/
 node scripts/verify-fpk.mjs <fpk> --edition standard|advanced --version X.Y.Z
-node scripts/build-update-metadata.mjs --standard-version 3.3.0 --standard-file <std.fpk> --advanced-version 3.3.1 --advanced-file <root.fpk>
+node scripts/build-update-metadata.mjs --standard-version 4.0.0 --standard-file <std.fpk> --advanced-version 4.0.1 --advanced-file <root.fpk>
 ```
 
 标准版/高级版脚本在临时目录按白名单复制 `manifest`、图标、`LICENSE`、`app/`、`cmd/`、`config/`、`wizard/`，统一文件权限，修改 `config/privilege`、`cmd/main` 版本类型标记与标准版移除 `scanner-worker.mjs` 后调用 `fnpack build --nosign`，并用 `verify-fpk.mjs` 核对。默认生成未签名本地调试/测试包，不能作为正式商店发布包；商店签名另按 fnpack 证书流程执行。
