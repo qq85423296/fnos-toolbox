@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "version": "5.8.5",
-  "releasedAt": "2026-12-29T05:06:26.640Z",
+  "version": "5.8.6",
+  "releasedAt": "2026-12-29T05:27:40.889Z",
   "notes": [
-    "高级版测试更新 5.8.5：用于验证应用岛在线更新流程。"
+    "高级版测试更新 5.8.6：用于验证商店版在线更新与标准版升级高级版流程。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
@@ -19,7 +19,7 @@
       ]
     },
     "advanced": {
-      "version": "5.8.5",
+      "version": "5.8.6",
       "available": true,
       "notes": [
         "启用 root 受控采集进程：端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描",
@@ -43,14 +43,14 @@
     },
     "root-x86": {
       "edition": "advanced",
-      "version": "5.8.5",
+      "version": "5.8.6",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.8.5-advanced-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.8.5-advanced-x86.fpk",
-      "size": 443615,
-      "sha256": "8a64c9d110f63732be88aea65c3c49f1e9194376049b475ad892816add6f0ee6"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.8.6-advanced-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.8.6-advanced-x86.fpk",
+      "size": 444105,
+      "sha256": "1d86e62f0f158d66086e794aa576defec88a4c6ed9b7a92cd1ed31fc1f342f64"
     }
   }
 }
