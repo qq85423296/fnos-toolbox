@@ -1,0 +1,21 @@
+{
+  "name": "T3 影视桥",
+  "summary": "将 T3 官网影视来源接入飞牛影视的桥接应用（独立飞牛安装包，含 systemd 服务与官方媒体 socket 接管）",
+  "publisherId": "fn.toolbox",
+  "appname": "t3-media-bridge",
+  "displayName": "T3 影视桥",
+  "kind": "native",
+  "privilege": "root",
+  "notes": [
+    "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
+    "T3 影视桥 1.1.6：播放线路切换与稳定性、搜索/媒体库按类型+名称合并、详情图片与缓存修订",
+    "需要 nodejs_v24 依赖；安装后会写入 systemd 服务并接管飞牛影视 socket，卸载时还原官方 socket"
+  ],
+  "artifacts": [
+    {
+      "platform": "x86",
+      "path": "t3-media-bridge-1.1.6.fpk"
+    }
+  ],
+  "category": "media"
+}

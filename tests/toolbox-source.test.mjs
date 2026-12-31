@@ -34,7 +34,7 @@ test('官方 toolbox 应用源签名、版本单调性与多应用声明有效',
     if (!data) return new Response('not found', { status: 404 })
     return new Response(data, { status: 200, headers: { 'content-type': 'application/json' } })
   }
-  const now = Date.parse('2026-12-28T00:30:00Z')
+  const now = Date.parse('2027-01-01T00:00:00Z')
   const snapshot = await fetchSourceSnapshot('https://github.com/qq85423296/fnos-toolbox', { fetchImpl, now, timeoutMs: 1000 })
   assert.equal(snapshot.descriptor.sourceId, 'fn.toolbox.official')
   assert.equal(snapshot.fingerprint, 'd173ee7177766f3f91e528f8f087d283bd4e565aafff82f68525636ea836bf42')
@@ -66,7 +66,7 @@ test('官方 toolbox 应用源签名、版本单调性与多应用声明有效',
   assert.equal(externalById.get('fn.toolbox.editor').kind, 'native')
   assert.equal(externalById.get('fn.toolbox.editor').privilege, 'root')
   assert.equal(externalById.get('fn.toolbox.media-bridge').appname, 't3-media-bridge')
-  assert.equal(externalById.get('fn.toolbox.media-bridge').version, '1.1.5')
+  assert.equal(externalById.get('fn.toolbox.media-bridge').version, '1.1.6')
   for (const entry of externalEntries) {
     const pkg = await fetchExternalPackage(snapshot, entry, { platform: 'x86', fetchImpl, timeoutMs: 1000 })
     assert.equal(pkg.packageInfo.appname, entry.appname)

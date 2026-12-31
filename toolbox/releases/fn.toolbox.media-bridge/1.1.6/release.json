@@ -1,0 +1,27 @@
+{
+  "id": "fn.toolbox.media-bridge",
+  "publisherId": "fn.toolbox",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "external",
+  "channel": "stable",
+  "version": "1.1.6",
+  "releasedAt": "2026-12-31T14:54:13.000Z",
+  "notes": [
+    "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
+    "T3 影视桥 1.1.6：播放线路切换与稳定性、搜索/媒体库按类型+名称合并、详情图片与缓存修订",
+    "需要 nodejs_v24 依赖；安装后会写入 systemd 服务并接管飞牛影视 socket，卸载时还原官方 socket"
+  ],
+  "category": "media",
+  "appname": "t3-media-bridge",
+  "displayName": "T3 影视桥",
+  "kind": "native",
+  "privilege": "root",
+  "artifacts": [
+    {
+      "platform": "x86",
+      "path": "t3-media-bridge-1.1.6.fpk",
+      "size": 337082,
+      "sha256": "6a48fd736210def299a81867941a0c7acc3389a3a07ff3ab6825bd585b409cae"
+    }
+  ]
+}

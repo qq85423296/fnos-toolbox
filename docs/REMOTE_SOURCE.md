@@ -13,7 +13,7 @@
 
 ## 远程应用列表
 
-应用列表默认读取管理员添加仓库默认分支下的 `toolbox/` 目录（当前索引序号 5）：
+应用列表默认读取管理员添加仓库默认分支下的 `toolbox/` 目录（当前索引序号 7）：
 
 - `toolbox/source.json`：来源 ID、名称、Ed25519 公钥与镜像声明；
 - `toolbox/index.json` 与 `toolbox/index.json.sig`：签名目录（含应用条目、版本、发布描述摘要、撤销列表、序号与有效期）；
@@ -29,7 +29,7 @@
 | `fn.toolbox.capacity` | 1.0.1 | `metrics.storage.read` | `/` 与 `/volN` 容量聚合看板 |
 | `fn.toolbox.traffic` | 1.0.1 | `metrics.network.read`、`metrics.cpu.read` | 非回环网卡吞吐；1.0.1 新增 CPU 权限需重新确认 |
 | `fn.toolbox.editor`（外部 FPK） | 1.0.2 | —（root/CGI） | 文档编辑器独立 FPK，appname `com.qq85423296.fnos-editor`，x86 Root 本地版 |
-| `fn.toolbox.media-bridge`（外部 FPK） | 1.1.5 | —（root/systemd） | T3 影视桥独立 FPK，appname `t3-media-bridge`，x86；依赖 nodejs_v24 |
+| `fn.toolbox.media-bridge`（外部 FPK） | 1.1.6 | —（root/systemd） | T3 影视桥独立 FPK，appname `t3-media-bridge`，x86；依赖 nodejs_v24 |
 
 所有应用页面由壳安全渲染 `gauge / stat / text / notice / button`，无后台任务、无脚本或表达式。来源内容位于 `toolbox-src/releases/`，通过 `scripts/build-toolbox-source.mjs`（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）生成签名目录；更新应用版本时需递增 `index.sequence` 并重新签名。
 

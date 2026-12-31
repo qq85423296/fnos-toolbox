@@ -316,7 +316,7 @@ toolbox/
 
 - 声明式应用 `app.json`、外部 FPK `release.json` 与远程目录 `index.json` 条目均**必须**声明 `category`，取值仅限：`ai`、`tools`、`media`、`music`、`system`、`download`、`life`、`games`、`other`。缺失或非法值会被导入、发布签名与来源刷新直接拒绝。
 - 旧字段 `menu.category`（`system/network/storage/utilities/other`）仅保留为应用壳内部兼容菜单路由字段，不再作为对外二级分类；第三方开发请使用新的 `category`。
-- 官方源 `toolbox/index.json` 已升级至序号 6，全部声明式与外部 FPK 条目均带 `category`（编辑器 `tools`、影视桥 `media`、容量/CPU/内存/吞吐 `system`）。
+- 官方源 `toolbox/index.json` 已升级至序号 7，全部声明式与外部 FPK 条目均带 `category`（编辑器 `tools`、影视桥 `media`、容量/CPU/内存/吞吐 `system`）。
 
 ### 9.2 通用界面能力（由工具箱统一提供）
 

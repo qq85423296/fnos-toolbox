@@ -60,7 +60,7 @@
 - 远程应用源除声明式应用外，还支持 `type: "external"` 的**独立飞牛安装包（FPK）**条目：签名目录条目与签名 `release.json` 声明 `appname / displayName / kind(native|docker) / privilege(root|package) / artifacts[{platform,path,size,sha256}]`；发布生成器会逐包核验 FPK manifest、版本、架构、类型与权限后才签名。
 - 应用列表会在“全部/第三方/搜索”等视图中混合展示声明式应用与外部 FPK 目录条目；若浏览器已从应用中心读到同名已安装应用，则显示**已安装**、打开/启动/停止/卸载，并在目录版本更高时显示**可更新**；未安装时显示**安装**。
 - 点击安装：`POST /api/external/fpk/fetch`（管理员 + 写保护头 + `{sourceId, appId}`）从已信任应用源（支持同源镜像）下载签名发布描述与 FPK，核对大小、SHA-256、FPK manifest/appname/version/platform/kind/runAs 后暂存到 `external/`；随后由浏览器同源调用飞牛应用中心完成安装（与本地 FPK 流程相同，含未签名确认与 `canUpgrade` 判定）。外部 FPK 不写入工具箱声明式注册表，也不接管其启停/卸载生命周期（由应用中心管理）。
-- 官方源当前顺序 5 收录：声明式 `fn.toolbox.memory`/`fn.toolbox.cpu`/`fn.toolbox.capacity`/`fn.toolbox.traffic`，以及外部 FPK `fn.toolbox.editor`（文档编辑器 1.0.2，Root/CGI 本地版）与 `fn.toolbox.media-bridge`（T3 影视桥 1.1.5）。它们仍是独立 FPK 应用（独立应用中心条目与更新节奏），不是把代码合并进 `fn-port-relay` 单包。
+- 官方源当前顺序 7 收录：声明式 `fn.toolbox.memory`/`fn.toolbox.cpu`/`fn.toolbox.capacity`/`fn.toolbox.traffic`，以及外部 FPK `fn.toolbox.editor`（文档编辑器 1.0.2，Root/CGI 本地版）与 `fn.toolbox.media-bridge`（T3 影视桥 1.1.6）。它们仍是独立 FPK 应用（独立应用中心条目与更新节奏），不是把代码合并进 `fn-port-relay` 单包。
 - 安全边界：外部 FPK 条目必须经过来源指纹/Ed25519 签名、发布描述摘要、制品 SHA-256 和 FPK 结构/元数据校验；`fn-port-relay` 自身不能作为外部 FPK 安装；源下载/暂存接口仅管理员可调用；不新增 Docker Socket/root 代执行，仍由飞牛应用中心执行实际安装与权限确认。
 
 ### 飞牛应用中心（原生 / Docker / 本地 FPK）

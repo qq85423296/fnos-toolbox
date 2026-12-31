@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 6,
-  "issuedAt": "2026-12-28T00:10:00.000Z",
+  "sequence": 7,
+  "issuedAt": "2026-12-31T14:54:13.000Z",
   "expiresAt": "2027-12-20T00:00:00.000Z",
   "entries": [
     {
@@ -16,7 +16,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.capacity/1.0.1/release.json",
-      "releaseSha256": "75d7d2cf051137e4042b59352541e5163f5ed1cc394c544616f623bf0be1814c"
+      "releaseSha256": "913a5d88a0a7155490af40a6efd4d61cf2cb26e02ba330d368bdbd639542de25"
     },
     {
       "id": "fn.toolbox.cpu",
@@ -29,7 +29,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.cpu/1.0.1/release.json",
-      "releaseSha256": "1c8e15b5cef89fda61ce714e79826eb8e2dfd644da188fd2b3bc18619d1dc5e8"
+      "releaseSha256": "30e49eceadd38397cf0b5d24e0859159a96da806448369e5be2a084d92fe89e0"
     },
     {
       "id": "fn.toolbox.editor",
@@ -45,7 +45,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "b90fc579276e00a38f27cc2fc2c1eaf15f056baba56329a485fc958f9d52fc67"
+      "releaseSha256": "9bb3dd8cb5bb554f5f10a8ded161e604367304e42e64d65936c81bd8df3752da"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -58,10 +58,10 @@
       "appname": "t3-media-bridge",
       "kind": "native",
       "privilege": "root",
-      "version": "1.1.5",
+      "version": "1.1.6",
       "channel": "stable",
-      "release": "releases/fn.toolbox.media-bridge/1.1.5/release.json",
-      "releaseSha256": "0343862f9a01a69c380d59d60476579419d38683d11d4abe06bdf2546b2cda4c"
+      "release": "releases/fn.toolbox.media-bridge/1.1.6/release.json",
+      "releaseSha256": "830e6b0f73e974509af9945bc771b9668d02a96d1f36ea1f8068b4b8a4fc9647"
     },
     {
       "id": "fn.toolbox.memory",
@@ -74,7 +74,7 @@
       "version": "1.0.0",
       "channel": "stable",
       "release": "releases/fn.toolbox.memory/1.0.0/release.json",
-      "releaseSha256": "9c371756a3d83bba3d8e39f83b1e7ace470fde1acd3fd3761733e6b3a03f45f7"
+      "releaseSha256": "089f3e2f844d6bdb3040cabc7a958748f674cd21f65692166969085468a0c577"
     },
     {
       "id": "fn.toolbox.traffic",
@@ -87,7 +87,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.traffic/1.0.1/release.json",
-      "releaseSha256": "0369a08761a5509bc10ad7ca9938f4229e5f816e75abcae3805b7bc2e24417e2"
+      "releaseSha256": "2fe249b2f991fe937b3a14e4476a193aa0c489bffa15a043532d7611c685bbd4"
     }
   ],
   "revocations": []
