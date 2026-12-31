@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "app": "fn-port-relay",
+  "channel": "store",
+  "version": "5.9.4",
+  "sequence": 1,
+  "issuedAt": "2026-12-31T14:00:00.000Z",
+  "expiresAt": "2027-01-30T14:00:00.000Z",
+  "enabled": [
+    "catalog",
+    "official",
+    "thirdParty",
+    "sources",
+    "fnos",
+    "mappings",
+    "install",
+    "uninstall",
+    "updateApps",
+    "control",
+    "autoUpdates",
+    "checkUpdates",
+    "repos",
+    "feedback"
+  ]
+}
