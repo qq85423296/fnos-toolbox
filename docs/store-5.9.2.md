@@ -12,7 +12,7 @@
 | 商城应用中心来源 | `source: thirdparty`，`sourceID: 2616`，`versionID: 11792` |
 | 包大小 | 277385 字节 |
 | SHA-256 | `358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031` |
-| 仓库保留文件 | [`update/packages/fn-port-relay-5.9.2-standard-all.fpk`](../../update/packages/fn-port-relay-5.9.2-standard-all.fpk) |
+| 仓库保留文件 | [`update/packages/fn-port-relay-5.9.2-standard-all.fpk`](../update/packages/fn-port-relay-5.9.2-standard-all.fpk) |
 | 商城送审包 | `dist/store-review/all/fn-port-relay-5.9.2-store-review.fpk`（与仓库包同哈希） |
 
 ## 上架时 manifest 关键字段
@@ -29,9 +29,9 @@ source      = thirdparty
 
 ## 上架描述与材料
 
-- 商店描述：[description.md](description.md)
-- 功能说明：[features.md](features.md)
-- 隐私说明：[privacy.md](privacy.md)
+- 商店描述：[description.md](store/description.md)
+- 功能说明：[features.md](store/features.md)
+- 隐私说明：[privacy.md](store/privacy.md)
 - 工作区备份：`var/state/fnos/port-helper/backups/fnos-store-5.9.2-approved/`（含签名送审包、仓库包、manifest、商店文档与 `release-record.json`）。
 
 ## 重要限制与迁移

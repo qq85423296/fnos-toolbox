@@ -11,7 +11,7 @@
 
 ### 飞牛商城初始版本（5.9.2）与统一高级版升级说明
 
-- **飞牛商城上架成功的初始版本为 5.9.2**，仅作为应用商城首次安装入口保留：`update/packages/fn-port-relay-5.9.2-standard-all.fpk`（277385 字节，SHA-256 `358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031`）。备份记录见 [docs/store/5.9.2.md](docs/store/5.9.2.md)。**不再发布任何基础版更新**。
+- **飞牛商城上架成功的初始版本为 5.9.2**，仅作为应用商城首次安装入口保留：`update/packages/fn-port-relay-5.9.2-standard-all.fpk`（277385 字节，SHA-256 `358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031`）。备份记录见 [docs/store-5.9.2.md](docs/store-5.9.2.md)。**不再发布任何基础版更新**。
 - **为什么在商城的 5.9.2 里点击更新不能直接升级到 root 版本**：商城安装的应用在飞牛应用中心登记为 `manualInstall=false`，应用中心拒绝用本地 FPK 更新这类应用：`download/status` 返回 `installedInfo.canUpgrade=false`，`update/info` 返回 `10371 本地应用不允许更新`；同时 5.9.2 包内自带的更新逻辑也只接受普通权限标准包，不能直接替换为 root 包。这是已安装 5.9.2 代码和飞牛应用中心的限制，远程更新配置无法绕过。
 - **5.9.2 迁移到 5.9.5 高级版（保留应用数据）**：
   1. 先备份重要配置（端口映射、已安装应用、设置等）。
