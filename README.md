@@ -1,6 +1,24 @@
-# 飞牛工具箱（端口外网助手 fn-port-relay）
+# 应用岛
 
-飞牛桌面应用：以应用壳统一管理官方与第三方工具。左侧顶部“我的应用”由已安装应用自动生成，底部“应用列表”负责安装、更新、卸载与应用源管理；可读取 GitHub/Gitee 签名目录并一键安装声明式应用。官方工具包括网络诊断、系统监控、端口映射、端口扫描与存储空间分析。应用 ID 仍为 `fn-port-relay`，随签名 FPK 发布。
+**5.9.3 高级版**支持应用列表、第三方应用源、首页导航、端口映射、网络诊断、系统监控、存储分析和硬盘健康检查。
+
+| 设备架构 | Gitee 下载 | GitHub 下载 |
+|---|---|---|
+| x86-64（Intel、AMD） | [高级版 5.9.3](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.3-advanced-x86.fpk) | [高级版 5.9.3](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.3-advanced-x86.fpk) |
+| ARM64 | [高级版 5.9.3](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.3-advanced-arm.fpk) | [高级版 5.9.3](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.3-advanced-arm.fpk) |
+
+两个安装包均有开发者签名。下载后可对照 [SHA-256 校验值](update/packages/SHA256SUMS-5.9.3.txt)。
+
+### 如何升级到高级版
+
+- **商店基础版 5.9.2** 提供网络诊断、系统监控和同权限版本检查。应用列表随独立高级版提供。请先备份重要配置，再下载对应架构的安装包，由管理员打开飞牛应用中心的「手动安装」，选择 FPK，核对应用岛、版本和权限后确认升级。请保留现有应用和数据。若平台提示无法升级，请停止操作。
+- **独立发行版** 可在应用岛内检查更新。若当前版本没有显示升级选项，可用上面的安装包在飞牛应用中心升级。
+
+高级版需要 root 权限运行受控采集进程，供端口扫描、存储分析和清理、硬盘健康检查及网络诊断使用。网页服务使用普通用户运行，第三方声明式工具不会继承 root 权限。升级完成后重新打开应用岛，在左侧底部进入「应用列表」。
+
+### 版本与开发资料
+
+以下内容介绍独立版及仓内源码。历史版本的打包示例仅供开发参考，安装请使用上方签名包。
 
 ## 开源仓库与在线配置
 
@@ -8,13 +26,13 @@
 - Gitee：<https://gitee.com/zhpjuyun/fnos-toolbox>
 - 远程应用源：应用列表 → 应用源 → 添加 GitHub/Gitee 官方源（仓库默认分支 `toolbox/`，Ed25519 签名目录）
 - 在线更新配置：`update/latest.json`；标准版/高级版包位于 `update/packages/`；工具箱支持在线检测、下载校验并通过飞牛应用中心安装，支持标准版→高级版确认切换
-- 当前版本：**5.3.1** 高级版（含 root 受控采集 + 降权 Web）；**5.3.0** 标准版（`run-as=package`、无 root 采集进程）
+- 独立发行版 **5.9.3** 高级版（含 root 受控采集 + 降权 Web）；**5.3.0** 标准版（`run-as=package`、无 root 采集进程）
 
 ### 标准版与高级版
 
 - 标准版由 `scripts/build-store-fpk.sh` 构建到 `dist/standard/x86/`：`config/privilege` 使用 `run-as=package`，不包含、不启动 `scanner-worker.mjs`；端口映射、基础系统监控、应用列表、在线应用与在线更新可用；端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描返回 `403 ADVANCED_REQUIRED`（提示升级高级版）。
 - 高级版由 `scripts/build-root-fpk.sh` 构建到 `dist/advanced/x86/`：包含 root 受控采集进程 `scanner-worker.mjs`，Web 服务仍主动降权为 `fn-port-relay` 用户；提供全部功能。
-- 两者使用同一 `appname=fn-port-relay`、同一应用数据目录和同一入口；切换通过飞牛应用中心安装同应用名的目标包完成。飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`，因此跨版本类型切换要求目标版本号更高（当前标准 5.3.0 → 高级 5.3.1）；普通更新保持当前版本类型。
+- 两者使用同一 `appname=fn-port-relay`、同一应用数据目录和同一入口；切换通过飞牛应用中心安装同应用名的目标包完成。飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`，因此跨版本类型切换要求目标版本号更高（独立标准版 5.3.0 → 高级版 5.9.3）；普通更新保持当前版本类型。
 - 在线更新流程：`POST /api/update/prepare` 从 GitHub/Gitee 官方源下载目标包，校验大小、SHA-256、FPK 内 manifest（appname/version/platform）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记以及标准版不含/高级版包含 `scanner-worker.mjs`，保存到应用数据目录 `updates/`；前端经管理员确认后调用飞牛应用中心同源接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。应用中心接口不可用时展示已校验更新包路径，交由应用中心手动安装。未签名本地包在应用中心按未验证提示处理。
 - `scripts/build-fpk.sh` 保留为本地开发调试包入口；构建变体均使用 `scripts/verify-fpk.mjs` 复核。`scripts/build-update-metadata.mjs` 生成 schema 2 的 `update/latest.json`；`scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名 `toolbox/` 官方应用源（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
 

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "version": "5.3.1",
-  "releasedAt": "2026-12-28T13:37:39.436Z",
+  "version": "5.9.3",
+  "releasedAt": "2026-12-31T11:32:44.000Z",
   "notes": [
-    "首页改为居中图标网格，支持搜索、分类筛选和快捷指标。",
-    "工具箱首页和左侧菜单分别设置显示与排序，飞牛系统桌面图标由飞牛管理。",
-    "分类由开发者声明，卡片、列表与紧凑视图只用于应用列表。修复自定义图标上传及取消操作。"
+    "应用岛高级版 5.9.3 提供应用列表、第三方应用源、首页导航与端口映射。",
+    "高级版使用受控的 root 进程执行端口扫描、存储分析、硬盘健康检查和网络诊断，网页服务继续以普通用户运行。",
+    "请管理员核对权限后再确认更新。第三方工具不会继承高级版权限。"
   ],
-  "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
-  "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
+  "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
+  "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "installSupported": true,
   "editions": {
     "standard": {
@@ -21,13 +21,12 @@
       ]
     },
     "advanced": {
-      "version": "5.3.1",
+      "version": "5.9.3",
       "available": true,
       "notes": [
-        "启用 root 受控采集进程：端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描",
-        "Web 管理服务继续以专用包用户 fn-port-relay 运行，不直接以 root 处理页面请求",
-        "升级通过飞牛应用中心安装同应用 ID 的更新包，保留应用、映射、设置与已安装应用数据",
-        "第三方声明式应用不继承高级版权限；跨版本类型切换需管理员明确确认"
+        "应用岛高级版 5.9.3 提供应用列表、第三方应用源、首页导航与端口映射。",
+        "高级版使用受控的 root 进程执行端口扫描、存储分析、硬盘健康检查和网络诊断，网页服务继续以普通用户运行。",
+        "请管理员核对权限后再确认更新。第三方工具不会继承高级版权限。"
       ]
     }
   },
@@ -45,14 +44,25 @@
     },
     "root-x86": {
       "edition": "advanced",
-      "version": "5.3.1",
+      "version": "5.9.3",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.3.1-advanced-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.3.1-advanced-x86.fpk",
-      "size": 341608,
-      "sha256": "f23f1b6012800a3b04846f3742027eeb0dc644c71f3ceed62a033c7af87b7611"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.3-advanced-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.3-advanced-x86.fpk",
+      "size": 445735,
+      "sha256": "5dc7afacabd00959cbd0867960da3dec2bd149899ac2786c7ee8ee7a0600b17b"
+    },
+    "root-arm": {
+      "edition": "advanced",
+      "version": "5.9.3",
+      "platform": "arm",
+      "appname": "fn-port-relay",
+      "privilege": "root",
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.3-advanced-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.3-advanced-arm.fpk",
+      "size": 445749,
+      "sha256": "9eca9d4365046498f13f5c9843d4af43a0784efff7d7ab8bdaf33a6d8a1dcf65"
     }
   }
 }

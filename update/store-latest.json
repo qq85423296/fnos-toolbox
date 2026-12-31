@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "version": "5.9.3",
+  "releasedAt": "2026-12-31T11:32:44.000Z",
+  "notes": [
+    "基础版 5.9.2 提供网络诊断和系统监控，修复重复提示。"
+  ],
+  "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
+  "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
+  "packages": {
+    "x86": {
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "sha256": "358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031",
+      "size": 277385,
+      "version": "5.9.2",
+      "edition": "standard",
+      "privilege": "package",
+      "appname": "fn-port-relay",
+      "platform": "all"
+    },
+    "arm": {
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "sha256": "358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031",
+      "size": 277385,
+      "version": "5.9.2",
+      "edition": "standard",
+      "privilege": "package",
+      "appname": "fn-port-relay",
+      "platform": "all"
+    },
+    "root-x86": {
+      "edition": "advanced",
+      "version": "5.9.3",
+      "platform": "x86",
+      "appname": "fn-port-relay",
+      "privilege": "root",
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.3-advanced-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.3-advanced-x86.fpk",
+      "size": 445735,
+      "sha256": "5dc7afacabd00959cbd0867960da3dec2bd149899ac2786c7ee8ee7a0600b17b"
+    },
+    "root-arm": {
+      "edition": "advanced",
+      "version": "5.9.3",
+      "platform": "arm",
+      "appname": "fn-port-relay",
+      "privilege": "root",
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.3-advanced-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.3-advanced-arm.fpk",
+      "size": 445749,
+      "sha256": "9eca9d4365046498f13f5c9843d4af43a0784efff7d7ab8bdaf33a6d8a1dcf65"
+    }
+  },
+  "editions": {
+    "standard": {
+      "version": "5.9.2",
+      "available": true,
+      "notes": [
+        "商店基础版 5.9.2 提供网络诊断和系统监控，已修复重复提示。",
+        "应用列表、第三方应用源和端口映射随独立高级版 5.9.3 提供。高级版需要 root 权限运行受控采集进程。",
+        "如需高级版，请从下方地址下载对应架构的 FPK，再由管理员在飞牛应用中心选择「手动安装」并确认升级。基础版内的更新按钮仅用于普通权限版本。",
+        "https://gitee.com/zhpjuyun/fnos-toolbox"
+      ]
+    },
+    "advanced": {
+      "version": "5.9.3",
+      "available": true,
+      "notes": [
+        "应用岛高级版 5.9.3 提供应用列表、第三方应用源、首页导航与端口映射。",
+        "高级版使用受控的 root 进程执行端口扫描、存储分析、硬盘健康检查和网络诊断，网页服务继续以普通用户运行。",
+        "请管理员核对权限后再确认更新。第三方工具不会继承高级版权限。"
+      ]
+    }
+  },
+  "installSupported": true
+}
