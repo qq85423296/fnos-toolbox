@@ -1,42 +1,72 @@
 # 应用岛
 
-**5.9.5 高级版**支持应用列表、第三方应用源、首页导航、端口映射、网络诊断、系统监控、存储分析和硬盘健康检查。
+**应用岛 5.9.5（统一高级版）**：后续不再区分基础版和高级版，所有新版本统一发布高级版（root 受控采集进程 + 普通权限网页服务）。提供应用列表、第三方应用源、首页导航、端口映射、端口扫描、网络诊断、系统监控、存储分析和硬盘健康检查。
 
 | 设备架构 | Gitee 下载 | GitHub 下载 |
 |---|---|---|
-| x86-64（Intel、AMD） | [高级版 5.9.5](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) | [高级版 5.9.5](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) |
-| ARM64 | [高级版 5.9.5](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) | [高级版 5.9.5](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) |
+| x86-64（Intel、AMD） | [5.9.5 高级版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) | [5.9.5 高级版](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) |
+| ARM64 | [5.9.5 高级版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) | [5.9.5 高级版](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) |
 
-两个安装包均有开发者签名。下载后可对照 [SHA-256 校验值](update/packages/SHA256SUMS-5.9.5.txt)。
+两个安装包均有开发者签名。下载后可对照 [SHA-256 校验值](update/packages/SHA256SUMS.txt)。
 
-### 如何升级到高级版
+### 飞牛商城初始版本（5.9.2）与统一高级版升级说明
 
-- **商店基础版 5.9.2** 在 Gitee 更新入口开启时可检测到 5.9.5 高级版更新；管理员点击「立即更新」后会先安装 5.9.4 普通权限更新包，再自动经飞牛应用中心确认并安装 5.9.5 高级版，保留现有应用、端口映射和数据。更新提示会说明高级版内容与权限变化。若平台提示无法升级，请停止操作。
-- **独立发行版** 可在应用岛内检查更新。若当前版本没有显示升级选项，可用上面的安装包在飞牛应用中心升级。
+- **飞牛商城上架成功的初始版本为 5.9.2**，仅作为应用商城首次安装入口保留：`update/packages/fn-port-relay-5.9.2-standard-all.fpk`（277385 字节，SHA-256 `358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031`）。备份记录见 [docs/store/5.9.2.md](docs/store/5.9.2.md)。**不再发布任何基础版更新**。
+- **为什么在商城的 5.9.2 里点击更新不能直接升级到 root 版本**：商城安装的应用在飞牛应用中心登记为 `manualInstall=false`，应用中心拒绝用本地 FPK 更新这类应用：`download/status` 返回 `installedInfo.canUpgrade=false`，`update/info` 返回 `10371 本地应用不允许更新`；同时 5.9.2 包内自带的更新逻辑也只接受普通权限标准包，不能直接替换为 root 包。这是已安装 5.9.2 代码和飞牛应用中心的限制，远程更新配置无法绕过。
+- **5.9.2 迁移到 5.9.5 高级版（保留应用数据）**：
+  1. 先备份重要配置（端口映射、已安装应用、设置等）。
+  2. 打开飞牛应用中心 → 应用岛 → 卸载，数据处理方式选择 **保留应用数据（推荐）**。
+  3. 在飞牛应用中心选择 **手动安装**，上传对应架构的 5.9.5 高级版 FPK（x86 或 ARM），核对应用岛、版本和 root 权限后确认安装。
+  4. 安装完成后为 5.9.5 高级版，继续使用原应用数据目录。此后只发布高级版，可在应用岛内在线检测更新高级版新版本。
+- 5.9.2 的“检测更新”现在只显示迁移说明，不再提供基础版更新；`update/latest.json` 中基础版目标标记为不可用，发布包仅保留 5.9.5 高级版 x86/ARM。
+- 高级版需要 root 权限运行受控采集进程，供端口扫描、存储分析和清理、硬盘健康检查及网络诊断使用；网页服务使用普通用户运行，第三方声明式工具不会继承 root 权限。升级完成后重新打开应用岛，在左侧底部进入「应用列表」。
 
-高级版需要 root 权限运行受控采集进程，供端口扫描、存储分析和清理、硬盘健康检查及网络诊断使用。网页服务使用普通用户运行，第三方声明式工具不会继承 root 权限。升级完成后重新打开应用岛，在左侧底部进入「应用列表」。
+### 第三方应用提交与上架（重点）
 
-### 版本与开发资料
+其他开发者的单应用如需像应用岛一样出现在官方应用列表中，请把提交文件放在本仓库：
 
-以下内容介绍独立版及仓内源码。历史版本的打包示例仅供开发参考，安装请使用上方签名包。
+`toolbox-src/releases/<应用ID>/<版本号>/`
+
+通过 GitHub 或 Gitee 向 `main` 分支提交 Pull Request；**只修改 `toolbox-src/releases/...`**，不要修改 `toolbox/` 下由维护者签名生成的 `index.json`、`release.json`、`.sig` 等产物，也不要把私钥提交到仓库。
+
+应用 ID 使用反向域名格式 `<发布者>.<应用>`（例如 `com.example.mytool`），`publisherId` 为去掉最后一段的发布者命名空间；不能使用官方命名空间 `fn.toolbox`，也不能冒充其他发布者。
+
+**提交方式 A：声明式应用（页面由应用岛壳安全渲染，推荐）**
+
+目录中提供：
+- `app.json`（必填）：`schemaVersion`、`id`、`publisherId`、`name`、`summary`、`version`、`type: "declarative"`、`license`、`compatibility{shell,api,platforms}`、`menu{title,category,icon}`、`entry: "view.json"`、`permissions`（只读能力白名单）、`runtime{mode:"onOpen"|"manual",background:false}`、`data`、`requires`、`optional`、`category`。
+- `view.json`（必填）：`schemaVersion`、`title`、`actions`、`blocks`（仅 `gauge/stat/text/notice/button`，禁止 HTML/脚本/表达式/远程资源）。
+- `LICENSE`（必填）、`icon.png`（可选，若 `menu.icon` 指向它则必填，PNG ≤512×512）、`notes.json`（可选，版本更新说明字符串数组）。
+- 当前只读能力：`metrics.memory.read`、`metrics.cpu.read`、`metrics.storage.read`、`metrics.network.read`；**必须声明二级分类** `category`：`ai/tools/media/music/system/download/life/games/other`。
+
+**提交方式 B：外部 FPK 应用（独立进程/服务、Docker Compose 或需要系统权限）**
+
+目录中提供：
+- `external.json`（必填）：`name`、`summary`、`publisherId`、`appname`、`displayName`、`kind`（`native` 或 `docker`）、`privilege`（`root` 或 `package`）、`notes`、`artifacts`（`[{platform:"x86"|"arm"|"any", path:"..."}]`）、`category`。
+- 对应平台的 FPK 制品文件（如 `my-app-x86.fpk`、`my-app-arm.fpk`），文件路径与 `artifacts.path` 一致。
+- FPK 内 `manifest` 的 `appname`、`version`、`display_name`、`platform`、`kind` 与权限声明必须与 `external.json` 和版本目录一致；建议使用可信开发者签名 FPK。禁止发布 `fn-port-relay` 自身。实际安装、权限确认、启动/停止/卸载均交飞牛应用中心完成；外部应用不会继承应用岛高级版权限。
+- 详细字段、校验规则、审核清单与示例见 [docs/SUBMIT_APP.md](docs/SUBMIT_APP.md) 与 [docs/APP_SPEC_V1.md](docs/APP_SPEC_V1.md)。
+
+**审核与显示流程**
+
+1. 开发者提交 PR，附应用名称、用途、发布者、权限/权限理由、更新说明和测试方式。
+2. 维护者审核安全性、权限最小化、分类/描述/图标、许可证、签名与 FPK 元数据，必要时要求修改。
+3. 审核通过并合并后，维护者使用受控私钥运行 `scripts/build-toolbox-source.mjs`，递增并签名 `toolbox/index.json`，生成 `toolbox/releases/<appId>/<version>/release.json`、`.sig` 与 `app.zip`/`.fpk`。
+4. 用户在应用岛“应用列表 → 应用源”刷新官方源（或添加官方 GitHub/Gitee 源）后，即可在应用列表中看到并安装；安装后自动进入“我的应用”菜单。卸载、更新与权限变更遵循壳的确认流程。
+5. 不提交官方目录也可以自行托管符合 `toolbox/` 结构的 GitHub/Gitee 仓库，由用户手动添加为第三方源；来源指纹与签名规则详见 [docs/APP_SPEC_V1.md](docs/APP_SPEC_V1.md) 与 [docs/REMOTE_SOURCE.md](docs/REMOTE_SOURCE.md)。
 
 ## 开源仓库与在线配置
 
 - GitHub：<https://github.com/qq85423296/fnos-toolbox>
 - Gitee：<https://gitee.com/zhpjuyun/fnos-toolbox>
 - 远程应用源：应用列表 → 应用源 → 添加 GitHub/Gitee 官方源（仓库默认分支 `toolbox/`，Ed25519 签名目录）
-- 在线更新配置：`update/latest.json`；标准版/高级版包位于 `update/packages/`；工具箱支持在线检测、下载校验并通过飞牛应用中心安装，支持标准版→高级版确认切换
-- 独立发行版 **5.9.5** 高级版（含 root 受控采集 + 降权 Web）；**5.3.0** 标准版（`run-as=package`、无 root 采集进程）
+- 在线更新配置：`update/latest.json`，仅发布高级版 5.9.5 目标；基础版仅保留飞牛商城初始上架版本 5.9.2，不再发布基础版更新
+- 仓库 `update/packages/` 仅保留：`fn-port-relay-5.9.2-standard-all.fpk`（商城初始版）与 `fn-port-relay-5.9.5-advanced-{x86,arm}.fpk`（统一高级版）；校验值见 [update/packages/SHA256SUMS.txt](update/packages/SHA256SUMS.txt)
+- 统一高级版：`run-as=root`，包含 root 受控采集进程 `scanner-worker.mjs`；Web 服务降权为 `fn-port-relay` 用户运行；第三方应用不继承高级版权限
+- 在线更新流程：`POST /api/update/prepare` 从 GitHub/Gitee 官方源下载目标包，校验大小、SHA-256、FPK 内 manifest、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记与 `scanner-worker.mjs`，保存到应用数据目录 `updates/`；管理员确认后由浏览器同源调用飞牛应用中心接口完成安装。飞牛应用中心拒绝更新（如商城安装版本地包更新 `canUpgrade=false`/`10371`）时保留当前版本并提示手动安装
+- 构建：统一高级版由 `scripts/build-root-fpk.sh` 构建并经 `scripts/verify-fpk.mjs` 复核；`scripts/build-store-review-fpk.sh` 仅保留用于 5.9.2 商城初始版本的历史构建，不再发布基础版更新。官方应用源由 `scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
 
-### 标准版与高级版
-
-- 标准版由 `scripts/build-store-fpk.sh` 构建到 `dist/standard/x86/`：`config/privilege` 使用 `run-as=package`，不包含、不启动 `scanner-worker.mjs`；端口映射、基础系统监控、应用列表、在线应用与在线更新可用；端口扫描、存储空间分析、硬盘 SMART、Ping/Traceroute/局域网扫描返回 `403 ADVANCED_REQUIRED`（提示升级高级版）。
-- 高级版由 `scripts/build-root-fpk.sh` 构建到 `dist/advanced/x86/`：包含 root 受控采集进程 `scanner-worker.mjs`，Web 服务仍主动降权为 `fn-port-relay` 用户；提供全部功能。
-- 两者使用同一 `appname=fn-port-relay`、同一应用数据目录和同一入口；切换通过飞牛应用中心安装同应用名的目标包完成。飞牛应用中心对同版本替换返回 `installedInfo.canUpgrade=false`，因此跨版本类型切换要求目标版本号更高（独立标准版 5.3.0 → 高级版 5.9.5）；普通更新保持当前版本类型。
-- 在线更新流程：`POST /api/update/prepare` 从 GitHub/Gitee 官方源下载目标包，校验大小、SHA-256、FPK 内 manifest（appname/version/platform）、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记以及标准版不含/高级版包含 `scanner-worker.mjs`，保存到应用数据目录 `updates/`；前端经管理员确认后调用飞牛应用中心同源接口 `/app-center/v1/download/task`、`/app-center/v1/update/info`、`/app-center/v1/update/task`、`/app-center/v1/update/status` 完成安装并等待健康接口版本/版本类型变化。应用中心接口不可用时展示已校验更新包路径，交由应用中心手动安装。未签名本地包在应用中心按未验证提示处理。
-- `scripts/build-fpk.sh` 保留为本地开发调试包入口；构建变体均使用 `scripts/verify-fpk.mjs` 复核。`scripts/build-update-metadata.mjs` 生成 schema 2 的 `update/latest.json`；`scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名 `toolbox/` 官方应用源（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
-
-远程应用源与更新元数据的字段说明见 [docs/REMOTE_SOURCE.md](docs/REMOTE_SOURCE.md)，应用与软件源约束见 [docs/APP_SPEC_V1.md](docs/APP_SPEC_V1.md) 与 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+远程应用源与更新元数据的字段说明见 [docs/REMOTE_SOURCE.md](docs/REMOTE_SOURCE.md)，第三方提交见 [docs/SUBMIT_APP.md](docs/SUBMIT_APP.md)，应用与软件源约束见 [docs/APP_SPEC_V1.md](docs/APP_SPEC_V1.md) 与 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 使用
 
@@ -52,8 +82,8 @@
   - `/api/about` 仅返回版本、渠道、版本类型与 `storeReviewMode: true`，不返回更新地址和仓库信息。
   - 内置工具（网络诊断、系统监控、端口映射、端口扫描、存储空间等已安装工具）仍可正常使用；界面/接口鉴权与安全校验不关闭。
 - 关闭 `storeReviewMode: false` 后约 15-30 秒内恢复显示全部应用列表、在线更新与仓库入口，无需重新安装或重启应用；应用列表远程条目与在线更新配置仍可正常使用。
-- 环境：`TOOLBOX_STORE_MODE=on|off` 可强制本地模式（测试/开发用）；`TOOLBOX_STORE_MODE_DEFAULT=on|off` 设置初次无法联网时的默认值；`TOOLBOX_STORE_MODE_URLS` 可覆盖开关地址（仅允许 GitHub/Gitee HTTPS 主机）。**商城提交审核包**由 `scripts/build-store-review-fpk.sh` 构建到 `dist/store-review/x86/`：标准版 `run-as=package`、无 scanner-worker，manifest 描述/更新日志替换为商城友好文本，并注入 `TOOLBOX_STORE_MODE_DEFAULT=on`（远程不可用时默认隐藏，联网后由 Gitee 开关控制）。商城提交文案与隐私材料见 `docs/store/description.md`、`docs/store/privacy.md`。
-- 当前仓库 `update/store-mode.json` 为 `storeReviewMode: true`（上架审核准备状态）；审核通过后修改该文件为 `false` 并推送 Gitee/GitHub 即可远程开放隐藏入口。
+- 环境：`TOOLBOX_STORE_MODE=on|off` 可强制本地模式（测试/开发用）；`TOOLBOX_STORE_MODE_DEFAULT=on|off` 设置初次无法联网时的默认值；`TOOLBOX_STORE_MODE_URLS` 可覆盖开关地址（仅允许 GitHub/Gitee HTTPS 主机）。**5.9.2 商城初始包**由 `scripts/build-store-review-fpk.sh` 构建到 `dist/store-review/all/`：`run-as=package`、无 scanner-worker，manifest 为商城友好文本；该版本只作为飞牛商城首次上架入口保留，不再发布基础版更新。商城提交文案与隐私材料见 `docs/store/description.md`、`docs/store/privacy.md`。
+- 当前仓库 `update/store-mode.json` 为 `storeReviewMode: false`（正常模式）；商城审核时可由管理员改为 `true` 并推送 Gitee/GitHub。5.9.2 商城初始包仅作历史入口保留，不再发布基础版更新。
 
 ### 官方/第三方外部 FPK 目录（3.2.x）
 
@@ -80,7 +110,7 @@
 - **安装 / 卸载 / 更新**：应用卡片支持安装、打开、更新、卸载；随包应用离线安装，第三方声明式应用按已添加的应用源下载并校验。卸载会先停止对应应用的任务与入口，再删除安装记录，相关业务接口随即返回 `409 APP_NOT_INSTALLED`；卸载第三方声明式应用同时清理包与缓存。
 - **应用源**：支持粘贴 `https://github.com/<owner>/<repo>`、`https://gitee.com/<owner>/<repo>`，或带 `tree/<分支>/<目录>` 的地址。默认读取 `toolbox/source.json`、`index.json` 与分离签名；预览展示来源指纹、密钥 ID、目录序号、有效期与可预览应用，管理员确认指纹后才添加。可单独刷新、暂停（停止该源联网）或移除；移除来源保留已安装应用但冻结更新。
 - **声明式应用**：页面由壳按已校验 JSON 渲染（`gauge`、`stat`、`text`、`notice`、`button`），禁止 HTML、脚本、表达式、远程资源与后台运行；当前只读能力白名单为 `metrics.memory.read`（内存使用率）、`metrics.cpu.read`（CPU 使用率与 1/5 分钟负载）、`metrics.storage.read`（`/` 与 `/volN` 容量聚合，不枚举用户目录/文件名）、`metrics.network.read`（非回环网卡聚合计数与速率，不返回接口地址/邻居/流量内容）。动作在打开页面或点击按钮时由壳执行，权限在安装与更新新增权限时均须管理员确认。官方在线应用包含内存仪表（1.0.0）、CPU 负载（1.0.1）、卷容量看板（1.0.1）、网络吞吐（1.0.1）；网络吞吐 1.0.1 新增 `metrics.cpu.read` 权限，更新时需重新确认。
-- **在线检测更新**：底部与“关于与版本”自动/手动检测主程序版本，按 GitHub raw（失败时回退 Contents API）→ Gitee 镜像顺序读取 `update/latest.json`；更新面板显示当前版本/版本类型、标准版与高级版目标版本及高级版权限说明。普通更新保持当前版本类型，由管理员在面板内确认；标准版可另行选择“升级到高级版”（版本更高时可用），需先确认高级版能力与权限影响，再确认已下载校验的 FPK 包，随后交由飞牛应用中心安装。工具不提供隐藏升级或绕过应用中心授权的路径；应用中心 `canUpgrade=false`（如同版本替换）时明确拒绝并保留当前版本。
+- **在线检测更新**：底部与“关于与版本”自动/手动检测主程序版本，按 GitHub raw（失败时回退 Contents API）→ Gitee 镜像顺序读取 `update/latest.json`；更新面板显示高级版目标版本与更新说明，由管理员确认后下载校验 FPK 并交由飞牛应用中心安装。后续只发布高级版，不再发布基础版更新；工具不提供隐藏升级或绕过应用中心授权的路径。应用中心 `canUpgrade=false`（如商城安装版本地包更新、同版本替换）时明确拒绝并保留当前版本，提示手动安装。
 
 ### 端口映射与端口扫描
 

@@ -1,3 +1,0 @@
-b00271d5cb2920654dd431fe029191324a99afff364e6f3bba603b8b4cd97928  fn-port-relay-5.9.4-standard-all.fpk
-696402e1e7afb075207146ad0a7bd1e283a16cd5436c60458d7831380ba73672  fn-port-relay-5.9.4-advanced-x86.fpk
-9a6c7a1bb5f3d22d5325e2010876d828805e326a6b985c49d78f2d614480e2f7  fn-port-relay-5.9.4-advanced-arm.fpk

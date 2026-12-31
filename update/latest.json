@@ -1,47 +1,36 @@
 {
   "schemaVersion": 2,
   "version": "5.9.5",
-  "releasedAt": "2026-12-31T14:50:00.000Z",
+  "releasedAt": "2026-12-31T15:10:00.000Z",
   "notes": [
-    "应用岛 5.9.5 高级版：启用受控 root 采集进程，开放端口扫描、存储分析、硬盘 SMART 与完整系统工具。",
+    "应用岛 5.9.5 统一高级版：启用受控 root 采集进程，开放端口扫描、存储分析、硬盘 SMART、完整系统工具与应用列表。",
     "网页服务仍以普通用户运行，第三方应用不继承高级版权限；已有端口映射与应用数据会保留。",
-    "更新将通过飞牛应用中心确认并安装高级版。"
+    "后续只发布高级版，不再发布基础版；更新通过飞牛应用中心确认并安装。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "5.3.0",
-      "available": true,
+      "version": "5.9.2",
+      "available": false,
       "notes": [
-        "标准版以专用包用户 fn-port-relay 运行，不启动 root 采集进程",
-        "支持应用壳、应用列表、签名声明式在线应用、端口映射与基础系统监控",
-        "网络诊断 ICMP/局域网扫描、端口扫描、存储空间分析、硬盘 SMART 需要高级版"
+        "基础版仅保留飞牛商城初始上架版本 5.9.2，后续统一发布高级版，不再发布基础版更新。",
+        "飞牛应用中心不允许商城安装版用本地升级包更新（本地应用不允许更新）。请先在应用中心卸载应用岛并选择“保留应用数据（推荐）”，再选择“手动安装”上传 5.9.5 高级版 FPK。",
+        "5.9.5 高级版下载：https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk （ARM 设备使用 fn-port-relay-5.9.5-advanced-arm.fpk）。安装后请保留应用数据。"
       ]
     },
     "advanced": {
       "version": "5.9.5",
       "available": true,
       "notes": [
-        "应用岛 5.9.5 高级版：启用受控 root 采集进程，开放端口扫描、存储分析、硬盘 SMART 与完整系统工具。",
+        "应用岛 5.9.5 统一高级版：启用受控 root 采集进程，开放端口扫描、存储分析、硬盘 SMART、完整系统工具与应用列表。",
         "网页服务仍以普通用户运行，第三方应用不继承高级版权限；已有端口映射与应用数据会保留。",
-        "更新将通过飞牛应用中心确认并安装高级版。"
+        "后续只发布高级版，不再发布基础版；更新通过飞牛应用中心确认并安装。"
       ]
     }
   },
   "packages": {
-    "x86": {
-      "edition": "standard",
-      "version": "5.3.0",
-      "platform": "x86",
-      "appname": "fn-port-relay",
-      "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.3.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.3.0-standard-x86.fpk",
-      "size": 339441,
-      "sha256": "8bc94a82ab5a1175c35ff5ea62228d4120b74e595b66d52c725cb93b515abadc"
-    },
     "root-x86": {
       "edition": "advanced",
       "version": "5.9.5",

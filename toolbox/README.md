@@ -26,6 +26,11 @@
 
 应用源只展示与安装声明式应用，不执行任意脚本；能力、权限与视图字段约束见 [应用与软件源规范 v1](../docs/APP_SPEC_V1.md)。
 
+## 第三方应用提交
+
+其他开发者希望把自己的单应用加入官方应用列表时，请将文件提交到 `toolbox-src/releases/<应用ID>/<版本号>/`（声明式应用提供 `app.json`、`view.json`、`LICENSE` 等；外部 FPK 应用提供 `external.json` 与 `.fpk`），通过 GitHub/Gitee Pull Request 提交审核。不要直接修改本目录 `toolbox/` 下的签名产物。完整目录、字段、审核和显示流程见 [第三方应用提交与上架指南](../docs/SUBMIT_APP.md)。
+
+
 
 ## 第三方源开发规则（5.0.1）
 

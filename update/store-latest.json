@@ -1,57 +1,57 @@
 {
   "schemaVersion": 2,
   "version": "5.9.5",
-  "releasedAt": "2026-12-31T14:50:00.000Z",
+  "releasedAt": "2026-12-31T15:10:00.000Z",
   "notes": [
-    "本次更新将把应用岛升级到 5.9.5 高级版：提供应用列表、第三方应用源、首页导航、端口映射、端口扫描、存储分析与系统工具。",
-    "更新分两步完成，由飞牛应用中心确认并安装高级版；高级版使用受控 root 采集进程，网页服务继续以普通用户运行。",
-    "第三方应用不会继承高级版权限；已有端口映射与应用数据会保留。"
+    "基础版仅保留飞牛商城初始上架版本 5.9.2，后续统一发布高级版，不再发布基础版更新。",
+    "飞牛应用中心不允许商城安装版用本地升级包更新（本地应用不允许更新）。请先在应用中心卸载应用岛并选择“保留应用数据（推荐）”，再选择“手动安装”上传 5.9.5 高级版 FPK。",
+    "5.9.5 高级版下载：https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk （ARM 设备使用 fn-port-relay-5.9.5-advanced-arm.fpk）。安装后请保留应用数据。"
   ],
   "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "5.9.4",
+      "version": "5.9.2",
       "available": true,
       "notes": [
-        "本次更新将把应用岛升级到 5.9.5 高级版：提供应用列表、第三方应用源、首页导航、端口映射、端口扫描、存储分析与系统工具。",
-        "更新分两步完成，由飞牛应用中心确认并安装高级版；高级版使用受控 root 采集进程，网页服务继续以普通用户运行。",
-        "第三方应用不会继承高级版权限；已有端口映射与应用数据会保留。"
+        "基础版仅保留飞牛商城初始上架版本 5.9.2，后续统一发布高级版，不再发布基础版更新。",
+        "飞牛应用中心不允许商城安装版用本地升级包更新（本地应用不允许更新）。请先在应用中心卸载应用岛并选择“保留应用数据（推荐）”，再选择“手动安装”上传 5.9.5 高级版 FPK。",
+        "5.9.5 高级版下载：https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk （ARM 设备使用 fn-port-relay-5.9.5-advanced-arm.fpk）。安装后请保留应用数据。"
       ]
     },
     "advanced": {
       "version": "5.9.5",
       "available": true,
       "notes": [
-        "本次更新将把应用岛升级到 5.9.5 高级版：提供应用列表、第三方应用源、首页导航、端口映射、端口扫描、存储分析与系统工具。",
-        "更新分两步完成，由飞牛应用中心确认并安装高级版；高级版使用受控 root 采集进程，网页服务继续以普通用户运行。",
-        "第三方应用不会继承高级版权限；已有端口映射与应用数据会保留。"
+        "应用岛 5.9.5 统一高级版：启用受控 root 采集进程，开放端口扫描、存储分析、硬盘 SMART、完整系统工具与应用列表。",
+        "网页服务仍以普通用户运行，第三方应用不继承高级版权限；已有端口映射与应用数据会保留。",
+        "后续只发布高级版，不再发布基础版；更新通过飞牛应用中心确认并安装。"
       ]
     }
   },
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "5.9.4",
+      "version": "5.9.2",
       "platform": "all",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.4-standard-all.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.4-standard-all.fpk",
-      "size": 443328,
-      "sha256": "b00271d5cb2920654dd431fe029191324a99afff364e6f3bba603b8b4cd97928"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "size": 277385,
+      "sha256": "358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031"
     },
     "arm": {
       "edition": "standard",
-      "version": "5.9.4",
+      "version": "5.9.2",
       "platform": "all",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.4-standard-all.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.4-standard-all.fpk",
-      "size": 443328,
-      "sha256": "b00271d5cb2920654dd431fe029191324a99afff364e6f3bba603b8b4cd97928"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk",
+      "size": 277385,
+      "sha256": "358498a04a5679e2ad62eca0659ca68b9f7fad457b2dec5a40c7ca93679ae031"
     },
     "root-x86": {
       "edition": "advanced",
