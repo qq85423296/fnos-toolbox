@@ -5,7 +5,7 @@
   "type": "external",
   "channel": "stable",
   "version": "0.3.1",
-  "releasedAt": "2027-01-01T07:30:03.717Z",
+  "releasedAt": "2027-01-01T09:08:31.608Z",
   "notes": [
     "来源：FnDepot 收录版本，上游项目 sipeed/picoclaw（MIT License）",
     "支持 x86_64 与 ARM64（FPK platform=all）",
@@ -22,7 +22,39 @@
       "platform": "any",
       "path": "picoclaw-0.3.1.fpk",
       "size": 45498007,
-      "sha256": "9553e8f3ad0036219f07d37329838cd0e36da20921242b63dbc5c5768411efb6"
+      "sha256": "9553e8f3ad0036219f07d37329838cd0e36da20921242b63dbc5c5768411efb6",
+      "parts": [
+        {
+          "path": "picoclaw-0.3.1.fpk.part01",
+          "size": 8388608,
+          "sha256": "136721770df0df61e74ac07eb58244eefaa04cabc8f5c38c533bf9d6be647002"
+        },
+        {
+          "path": "picoclaw-0.3.1.fpk.part02",
+          "size": 8388608,
+          "sha256": "ecedbcb6acf41c1732853d5a8402283257aa0966d7ba339957bce1a2691d707f"
+        },
+        {
+          "path": "picoclaw-0.3.1.fpk.part03",
+          "size": 8388608,
+          "sha256": "ee197f9fc9c727581c53febe28b63a753f4ac5f7fb4490fe091ae032baab5096"
+        },
+        {
+          "path": "picoclaw-0.3.1.fpk.part04",
+          "size": 8388608,
+          "sha256": "049c0127bf04b06ce12631998a1f2c4af58c36eee5baa6105584973632afe38f"
+        },
+        {
+          "path": "picoclaw-0.3.1.fpk.part05",
+          "size": 8388608,
+          "sha256": "c34f0ebb77fa312484bf8088d4f983fe2f69c209f3a3cf3315dd6ff12bf53df1"
+        },
+        {
+          "path": "picoclaw-0.3.1.fpk.part06",
+          "size": 3554967,
+          "sha256": "edcbbaa324a3201f66e60d4581c3412bca2f1a8a94d5e67c7c13cc4572dedc22"
+        }
+      ]
     }
   ]
 }

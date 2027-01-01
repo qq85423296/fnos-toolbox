@@ -5,7 +5,7 @@
   "type": "external",
   "channel": "stable",
   "version": "1.1.9",
-  "releasedAt": "2027-01-01T07:30:03.717Z",
+  "releasedAt": "2027-01-01T09:08:31.608Z",
   "notes": [
     "来源：FnDepot 收录版本，作者 EWEDL；MIT License",
     "上架前补全：manifest 增加 platform=x86、micro_app=true，并附带 MIT LICENSE，重新打包",
@@ -22,7 +22,29 @@
       "platform": "x86",
       "path": "fntermx-1.1.9.fpk",
       "size": 29942994,
-      "sha256": "884e38df57e96737c54fd0a864e62ae92a5f06049e47ddddf7c3b93ce5ef891f"
+      "sha256": "884e38df57e96737c54fd0a864e62ae92a5f06049e47ddddf7c3b93ce5ef891f",
+      "parts": [
+        {
+          "path": "fntermx-1.1.9.fpk.part01",
+          "size": 8388608,
+          "sha256": "0d1fc33a0d8a82667809081861e45ea006bfa5af2bec0ba098156513f39412c7"
+        },
+        {
+          "path": "fntermx-1.1.9.fpk.part02",
+          "size": 8388608,
+          "sha256": "4e05e572678dd1170dfa1285934cada866e92c90d20ecb213f63d202d183fac7"
+        },
+        {
+          "path": "fntermx-1.1.9.fpk.part03",
+          "size": 8388608,
+          "sha256": "0c8918dda7381026c08ef558144979c588aacc35b374d56362346471c531d436"
+        },
+        {
+          "path": "fntermx-1.1.9.fpk.part04",
+          "size": 4777170,
+          "sha256": "f8bb0211abb4c811502d3f08ff2a3ac78065d9748fe7df489cfba4affadc7b7a"
+        }
+      ]
     }
   ]
 }

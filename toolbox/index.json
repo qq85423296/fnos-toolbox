@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 10,
-  "issuedAt": "2027-01-01T07:30:03.717Z",
-  "expiresAt": "2027-01-31T07:31:03.717Z",
+  "sequence": 11,
+  "issuedAt": "2027-01-01T09:08:31.608Z",
+  "expiresAt": "2027-01-31T09:09:31.609Z",
   "entries": [
     {
       "id": "com.fndepot.fntermx",
@@ -19,7 +19,7 @@
       "version": "1.1.9",
       "channel": "stable",
       "release": "releases/com.fndepot.fntermx/1.1.9/release.json",
-      "releaseSha256": "4f66efb788d154777823f4351870437f5795ec8198bc219efae9873668be1c90"
+      "releaseSha256": "f63bb6783127031524681ccf918a83d6cf5773939cdd4dfa73e4a8df47c25449"
     },
     {
       "id": "com.fndepot.picoclaw",
@@ -35,7 +35,7 @@
       "version": "0.3.1",
       "channel": "stable",
       "release": "releases/com.fndepot.picoclaw/0.3.1/release.json",
-      "releaseSha256": "67ac8cf258040a2aa9ae27de1c38e9b2280cddb1051400af6987d1e2c8af77c6"
+      "releaseSha256": "5f7e7c27a3db7b750742c26dec7f7d2cf960d3ded8ecf27dd469f84f50e3f34f"
     },
     {
       "id": "fn.toolbox.editor",
@@ -51,7 +51,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "9f128e5ce6dfa20aa52f97595400b8e801b028201545fd873f84681fe1a21926"
+      "releaseSha256": "ec77418872e65ed29f57539cea5592c7c0434c3bcc8455f225d18576a9fc343f"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -67,7 +67,7 @@
       "version": "1.1.6",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.6/release.json",
-      "releaseSha256": "686a3d93a78b1c5ea4e2a82408d9c246034f3655eb74ae9d87aa90f0b1864ece"
+      "releaseSha256": "8d038b218b39eb25d086d0ce869778b52efc8f158fb849cdc9a949b924a809e3"
     }
   ],
   "revocations": []

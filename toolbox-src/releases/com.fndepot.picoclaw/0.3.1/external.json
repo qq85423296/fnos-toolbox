@@ -15,7 +15,8 @@
   "artifacts": [
     {
       "platform": "any",
-      "path": "picoclaw-0.3.1.fpk"
+      "path": "picoclaw-0.3.1.fpk",
+      "split": true
     }
   ],
   "category": "ai"
