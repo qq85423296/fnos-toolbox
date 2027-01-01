@@ -7,8 +7,6 @@
 | 项目主页 | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 远程应用源（目录） | https://github.com/qq85423296/fnos-toolbox | https://gitee.com/zhpjuyun/fnos-toolbox |
 | 更新元数据 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/latest.json | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/latest.json |
-| 统一高级版 5.9.5（x86） | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk |
-| 统一高级版 5.9.5（ARM） | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk |
 | 飞牛商城初始版 5.9.2 | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.2-standard-all.fpk |
 | 5.9.5 标准版（x86 普通权限包） | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-standard-x86.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-standard-x86.fpk |
 | 5.9.5 标准版（ARM 普通权限包） | https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-standard-arm.fpk | https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-standard-arm.fpk |
@@ -47,7 +45,7 @@ GitHub raw/API 失败时，官方源可回退同源 Gitee 镜像；第三方源�
 
 - `version`（当前发布最高版本，6.1.0）、`releasedAt`、`notes`、`changelogUrl`、`releaseUrl`、`installSupported: true`；
 - `editions.standard`：6.1.0 标准版，`available: true`，说明标准版无需 root、内置应用内自动更新并列出高级版才提供的功能；
-- `editions.advanced`：5.9.5 高级版，`available: true`；
+- `editions.advanced`：已停止发布，`available: false`，不再提供升级包；
 - `packages.x86` / `packages.arm`：6.1.0 标准版分架构包（`platform: x86` / `arm`、`privilege: package`、`edition: standard`），地址 `fn-port-relay-6.1.0-standard-{x86,arm}.fpk`；
 - `packages.root-x86` / `packages.root-arm`：5.9.5 高级版 x86/ARM 包（`privilege: root`、`edition: advanced`），地址 `fn-port-relay-5.9.5-advanced-{x86,arm}.fpk`。
 - 仓库 `update/packages/` 保留 5.9.2 商城初始版、6.1.0 标准版 x86/ARM 包、5.9.5 标准版 x86/ARM 包和 5.9.5 高级版 x86/ARM 包，校验值见 `update/packages/SHA256SUMS.txt`。

@@ -20,11 +20,9 @@
     },
     "advanced": {
       "version": "5.9.5",
-      "available": true,
+      "available": false,
       "notes": [
-        "应用岛 5.9.5 统一高级版：启用受控 root 采集进程，开放端口扫描、存储分析、硬盘 SMART、完整系统工具与应用列表。",
-        "网页服务仍以普通用户运行，第三方应用不继承高级版权限；已有端口映射与应用数据会保留。",
-        "后续只发布高级版，不再发布基础版；更新通过飞牛应用中心确认并安装。"
+        "高级版已停止发布，后续统一发布标准版。"
       ]
     }
   },
@@ -50,28 +48,6 @@
       "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.0-standard-arm.fpk",
       "size": 466197,
       "sha256": "360c99dfa7ad619f3e946884e1d49a01c1f953272d070395bc809de9680bda3d"
-    },
-    "root-x86": {
-      "edition": "advanced",
-      "version": "5.9.5",
-      "platform": "x86",
-      "appname": "fn-port-relay",
-      "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk",
-      "size": 445937,
-      "sha256": "370a48f0a8197a9aad41c2baca1f95a00737d9b9d444fd58e7fbb0900defa353"
-    },
-    "root-arm": {
-      "edition": "advanced",
-      "version": "5.9.5",
-      "platform": "arm",
-      "appname": "fn-port-relay",
-      "privilege": "root",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk",
-      "size": 445953,
-      "sha256": "e01e8c8155ae2b743796b01640d4390822a423949d14a57f931f613838d5d861"
     }
   }
 }
