@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
-  "version": "6.1.2",
-  "releasedAt": "2027-01-01T14:40:00.000Z",
+  "version": "6.1.3",
+  "releasedAt": "2027-01-01T15:30:00.000Z",
   "notes": [
-    "应用岛 6.1.2 标准版：内置默认官方应用源（飞牛工具箱官方应用源），首次启动无需手动添加即可看到官方第三方应用，包括 T3 影视桥等；应用源仍支持手动刷新、暂停和移除。",
-    "应用与更新文件按当前设备架构自动选择 x86 或 ARM 版本；更新完成后立即关闭弹窗并刷新页面。"
+    "应用岛 6.1.3 标准版：更新内置默认官方应用源快照到最新目录（T3 影视桥 1.1.6 同时提供 x86 与 ARM 安装包，按设备架构自动选择）。",
+    "内置默认源无需手动添加；应用和更新文件按当前架构自动选择。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.1.2",
+      "version": "6.1.3",
       "available": true,
       "notes": [
-        "应用岛 6.1.2 标准版：内置默认官方应用源（飞牛工具箱官方应用源），首次启动无需手动添加即可看到官方第三方应用，包括 T3 影视桥等；应用源仍支持手动刷新、暂停和移除。",
-        "应用与更新文件按当前设备架构自动选择 x86 或 ARM 版本；更新完成后立即关闭弹窗并刷新页面。"
+        "应用岛 6.1.3 标准版：更新内置默认官方应用源快照到最新目录（T3 影视桥 1.1.6 同时提供 x86 与 ARM 安装包，按设备架构自动选择）。",
+        "内置默认源无需手动添加；应用和更新文件按当前架构自动选择。"
       ]
     },
     "advanced": {
@@ -29,25 +29,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.1.2",
+      "version": "6.1.3",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.2-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.2-standard-x86.fpk",
-      "size": 470098,
-      "sha256": "60afbab3095d1e40ca02fd3e61bf23ce074918aa6937630710a5bb34954f3036"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.3-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.3-standard-x86.fpk",
+      "size": 470125,
+      "sha256": "96fe62a7c26d32977cd84c682c2b9ec800488ca75600e7af9c4060ee92eebe6e"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.1.2",
+      "version": "6.1.3",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.2-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.2-standard-arm.fpk",
-      "size": 470091,
-      "sha256": "ee74d23e611e9e3fd428a4168ceae98b986de45cfbc6c6d829831b55eba01663"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.3-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.3-standard-arm.fpk",
+      "size": 470118,
+      "sha256": "83350da882ff0ac3de6d7987a1bf83ca534abb1e727db250cad05294b6e1b4fd"
     }
   }
 }
