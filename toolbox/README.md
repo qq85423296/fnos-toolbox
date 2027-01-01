@@ -40,4 +40,5 @@
 - **界面设置**由工具箱提供。开发者声明分类、名称和图标。用户可设置工具箱首页和左侧菜单的显示与排序、首页快捷指标或自定义图标（PNG/JPEG/WebP，最大 256 KB）。应用列表独立切换卡片、列表和紧凑视图。飞牛系统桌面图标由飞牛管理。
 - **声明式限制**：仅 `app.json / view.json / LICENSE / icon.png`；后台固定关闭；只读能力白名单 `metrics.memory.read / metrics.cpu.read / metrics.storage.read / metrics.network.read`。
 - **外部 FPK**：必须声明 `appname/displayName/kind/privilege/artifacts`，与包内 manifest 一致；禁止发布 `fn-port-relay`；由飞牛应用中心安装。
+- **大文件分片（强制）**：单个外部 FPK 超过 8 MiB 必须拆分为不超过 8 MiB 的分片，`release.json` 使用 `artifacts[].parts` 记录每片路径、大小与 SHA-256；构建脚本会自动切片，不能发布依赖 Gitee 登录才能下载的大文件。
 - **安全/合规**：首次来源指纹 TOFU 确认；指纹变化必须重新预览确认；不得提权、绕过管理员确认、冒用发布者或携带脚本/远程资源；违反规则来源会被移除或暂停。

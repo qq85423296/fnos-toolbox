@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
-  "version": "6.3.4",
-  "releasedAt": "2027-01-01T22:30:00.000Z",
+  "version": "6.3.5",
+  "releasedAt": "2027-01-01T23:00:00.000Z",
   "notes": [
-    "应用岛 6.3.4 标准版：修复 Gitee raw 对超过限制的大文件返回 403 导致 FntermX 等大应用更新失败；大 FPK 改为 8MB 分片下载并合并校验，支持下载进度、大小和速度显示。",
-    "优化外部应用获取错误提示；更新/安装进度弹窗显示下载进度、分片、速度与当前阶段。"
+    "应用岛 6.3.5 标准版：修复 6.3.4 点击安装/更新后因忙碌状态重复判断而立即显示“已取消安装”的问题；现在会进入飞牛安装向导并继续安装。",
+    "大 FPK 分片规则固化：超过 8MiB 的外部安装包自动按 8MiB 切片发布，下载逐片校验并合并；文档已记录该规则。"
   ],
   "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.3.4",
+      "version": "6.3.5",
       "available": true,
       "notes": [
-        "应用岛 6.3.4 标准版：修复 Gitee raw 对超过限制的大文件返回 403 导致 FntermX 等大应用更新失败；大 FPK 改为 8MB 分片下载并合并校验，支持下载进度、大小和速度显示。",
-        "优化外部应用获取错误提示；更新/安装进度弹窗显示下载进度、分片、速度与当前阶段。"
+        "应用岛 6.3.5 标准版：修复 6.3.4 点击安装/更新后因忙碌状态重复判断而立即显示“已取消安装”的问题；现在会进入飞牛安装向导并继续安装。",
+        "大 FPK 分片规则固化：超过 8MiB 的外部安装包自动按 8MiB 切片发布，下载逐片校验并合并；文档已记录该规则。"
       ]
     },
     "advanced": {
@@ -29,25 +29,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.3.4",
+      "version": "6.3.5",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.4-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.4-standard-x86.fpk",
-      "size": 480163,
-      "sha256": "260fe1db895802bd725f4180dc1b17d40100cb101bee31450d6440ca97c277f9"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.5-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.5-standard-x86.fpk",
+      "size": 480279,
+      "sha256": "03d5df85aa8daef8ea1964d1996fc067d8071133bb470195a84824d6c5255b8f"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.3.4",
+      "version": "6.3.5",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.4-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.4-standard-arm.fpk",
-      "size": 480129,
-      "sha256": "77c99cc753dd377cadc8d94439ed64f5a48af30644db9133ab0fda6648ed649c"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.5-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.5-standard-arm.fpk",
+      "size": 480280,
+      "sha256": "08c83cbdf4a100751268ea626a67b99d4d543624704fc4dd9716a654154fe9aa"
     }
   }
 }
