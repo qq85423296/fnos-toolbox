@@ -12,6 +12,9 @@ import sys
 stage = Path(sys.argv[1])
 repo = Path(__file__).resolve().parent.parent
 version = sys.argv[2]
+platform = sys.argv[3] if len(sys.argv) > 3 else 'x86'
+if platform not in ('x86', 'arm'):
+    raise SystemExit(f'Invalid standard platform: {platform}')
 
 priv = stage / 'config/privilege'
 data = json.loads(priv.read_text())
@@ -27,7 +30,7 @@ fields = {
     'version': version,
     'desc': '应用岛标准版（普通权限）：不需要 root，提供应用列表、第三方应用源、在线安装应用、端口映射、网络诊断与系统监控。',
     'changelog': f'{version}：提供普通权限完整版，支持应用列表、第三方应用源与自动安装应用。',
-    'platform': 'all',
+    'platform': platform,
 }
 lines = []
 for line in manifest.read_text().splitlines():

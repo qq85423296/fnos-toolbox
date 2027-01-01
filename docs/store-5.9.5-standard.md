@@ -6,13 +6,12 @@
 |---|---|
 | 应用包名 | `fn-port-relay` |
 | 版本 | **5.9.5** |
-| 平台 | `all`（x86 / ARM 通用） |
+| 平台 | 分架构：x86 包 `platform=x86`，ARM 包 `platform=arm` |
 | 运行权限 | `run-as=package`（专用用户 `fn-port-relay`，无 root） |
 | 后台采集进程 | 无；包内不包含 `scanner-worker.mjs` |
 | 模式 | 独立正常模式（`TOOLBOX_EDITION=standard`、`TOOLBOX_STORE_MODE=off`），不依赖会过期的商店功能策略 |
-| 包大小 | 443370 字节 |
-| SHA-256 | `e866cbce178475e3e3fb7a3223f6131fdbb7d17f3c4f4fde5ba7bb9f52cf1a2e` |
-| 下载 | [Gitee](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-standard-all.fpk) / [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-standard-all.fpk) |
+| x86 包 | 443455 字节，SHA-256 `a3b20f18c363b933c87b447404c788ae073867d331c7a1367c0156b12df771dd`，[Gitee](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-standard-x86.fpk) / [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-standard-x86.fpk) |
+| ARM 包 | 443447 字节，SHA-256 `b854a630a1c8decac357b1bec51adc89e4e248b58a244d06bb2500f7485ea230`，[Gitee](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-standard-arm.fpk) / [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-standard-arm.fpk) |
 
 ## 已支持的功能
 
@@ -32,4 +31,4 @@
 - 硬盘 SMART 健康与温度采集；
 - 网络诊断中的 Ping、Traceroute 与局域网主动扫描。
 
-5.9.5 标准版不申请 root 权限，安装时飞牛应用中心显示普通权限。首次从飞牛商城 5.9.2 迁移仍需在应用中心卸载时选择「保留应用数据（推荐）」，再手动安装本安装包；迁移后可继续使用原数据目录。
+5.9.5 标准版不申请 root 权限，安装时飞牛应用中心显示普通权限。首次从飞牛商城 5.9.2 迁移仍需在应用中心卸载时选择「保留应用数据（推荐）」，再手动安装本安装包（选择对应架构）；迁移后可继续使用原数据目录。更新时 `update/latest.json` 中的标准版包按 `x86`/`arm` 分架构声明，避免旧版更新器报“架构不一致”。

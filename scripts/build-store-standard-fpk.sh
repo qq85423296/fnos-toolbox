@@ -22,10 +22,15 @@ VERSION="${TOOLBOX_STORE_STANDARD_VERSION:-5.9.5}"
 [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
   echo "Invalid standard version: $VERSION" >&2; exit 1
 }
-OUT_DIR="${OUT_BASE}/store-standard/all"
+PLATFORM="${TOOLBOX_STANDARD_PLATFORM:-x86}"
+case "$PLATFORM" in
+  x86|arm) ;;
+  *) echo "Invalid standard platform: $PLATFORM (expected x86 or arm)" >&2; exit 1 ;;
+    esac
+OUT_DIR="${OUT_BASE}/store-standard/${PLATFORM}"
 mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
-OUTPUT="${OUT_DIR}/fn-port-relay-${VERSION}-standard-all.fpk"
+OUTPUT="${OUT_DIR}/fn-port-relay-${VERSION}-standard-${PLATFORM}.fpk"
 if [ -e "$OUTPUT" ] || [ -e "${OUTPUT}.sha256" ]; then
   echo "Refusing to overwrite existing standard artifact: $OUTPUT" >&2
   exit 1
@@ -35,7 +40,7 @@ trap 'rm -rf "$STAGE"' EXIT
 cp "${ROOT}/manifest" "${ROOT}/ICON.PNG" "${ROOT}/ICON_256.PNG" "${ROOT}/LICENSE" "$STAGE/"
 cp -R "${ROOT}/app" "${ROOT}/cmd" "${ROOT}/config" "${ROOT}/wizard" "$STAGE/"
 if find "$STAGE" -type l | grep -q .; then echo "Refusing to package symbolic links" >&2; exit 1; fi
-python3 "$ROOT/scripts/prepare-store-standard.py" "$STAGE" "$VERSION"
+python3 "$ROOT/scripts/prepare-store-standard.py" "$STAGE" "$VERSION" "$PLATFORM"
 grep -q '"run-as": "package"' "$STAGE/config/privilege" || { echo "standard package must be run-as=package" >&2; exit 1; }
 [ ! -e "$STAGE/app/scripts/scanner-worker.mjs" ] || { echo "standard package must not include scanner-worker" >&2; exit 1; }
 find "$STAGE" -type d -exec chmod 755 {} +
@@ -45,5 +50,5 @@ find "$STAGE/cmd" -maxdepth 1 -type f -exec chmod 755 {} +
 [ -e "$STAGE/fn-port-relay.fpk" ] || { echo "fnpack did not produce expected package" >&2; exit 1; }
 mv -f "${STAGE}/fn-port-relay.fpk" "$OUTPUT"
 (cd "$OUT_DIR" && sha256sum "$(basename "$OUTPUT")" >"$(basename "$OUTPUT").sha256")
-node "${ROOT}/scripts/verify-fpk.mjs" "$OUTPUT" --edition standard --version "$VERSION" --platform all >/dev/null
+node "${ROOT}/scripts/verify-fpk.mjs" "$OUTPUT" --edition standard --version "$VERSION" --platform "$PLATFORM" >/dev/null
 printf '%s\n' "$OUTPUT"

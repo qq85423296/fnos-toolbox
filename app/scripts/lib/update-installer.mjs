@@ -40,7 +40,7 @@ export function resolveUpdateTarget(metadata, {
   if (pkg.manifestVersion && pkg.manifestVersion !== version) {
     throw installerError('更新包 manifest 版本与版本信息不一致', 502, 'UPDATE_METADATA_INVALID')
   }
-  if (pkg.platform && pkg.platform !== platform) {
+  if (pkg.platform && pkg.platform !== platform && !(targetEdition === 'standard' && pkg.platform === 'all')) {
     throw installerError('更新包架构与当前设备不一致', 502, 'UPDATE_METADATA_INVALID')
   }
   if (pkg.edition && pkg.edition !== targetEdition) {
@@ -118,7 +118,7 @@ export async function stageUpdatePackage({
   const verified = verifyUpdatePackage(body, {
     edition: targetEdition,
     version: target.version,
-    platform,
+    platform: target.package.platform === 'all' ? 'all' : platform,
     expectedSha256: target.package.sha256,
     expectedSize: target.package.size,
     appname: target.appname,
