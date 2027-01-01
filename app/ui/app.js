@@ -1,7 +1,9 @@
-import { initNetdiag } from './tools/netdiag.js?v=5.3.1'
-import { initMonitor } from './tools/monitor.js?v=5.3.1'
-import { initStorage } from './tools/storage.js?v=5.3.1'
-import { createAppsController } from './apps.js?v=5.3.1'
+import { setupUpdatePolicy } from './update-policy.js?v=5.8.8'
+import { initNetdiag } from './tools/netdiag.js?v=5.8.8'
+import { initMonitor } from './tools/monitor.js?v=5.8.8'
+import { initStorage } from './tools/storage.js?v=5.8.8'
+import { createHomeWidgets } from './widgets.js?v=5.8.8'
+import { createAppsController, launcherIcon } from './apps.js?v=5.8.8'
 
 const TYPE_LABELS = {
   fnos_app: '飞牛应用',
@@ -40,6 +42,7 @@ const scanScrollButtons = [...document.querySelectorAll('.type-scroll')]
 const mappingCountElement = document.querySelector('#mapping-count')
 const scanCountElement = document.querySelector('#scan-count')
 const settingsForm = document.querySelector('#settings-form')
+const renderUpdatePolicy = setupUpdatePolicy(api, showToast)
 const settingsError = document.querySelector('#settings-error')
 const topbarTitle = document.querySelector('#topbar-title')
 const metricMappings = document.querySelector('#metric-mappings')
@@ -77,6 +80,7 @@ let sdkInstance = null
 let currentView = 'home'
 let storeReviewMode = false
 let storeReviewModeKnown = false
+let appConfigState = null
 let activeScanType = 'all'
 let settings = { portOpenMode: 'domain', enabledTools: ['netdiag', 'monitor'] }
 let settingsSaving = false
@@ -205,8 +209,12 @@ function typeBadge(type) {
 function scanItemForPort(port) {
   return scanItems.find(item => item.port === port) || null
 }
+function mappingOpenMode() {
+  const mode = appsController?.advancedOptions('fn.toolbox.mappings').portMode
+  return mode && mode !== 'default' ? mode : settings.portOpenMode
+}
 function mappingPortUrl(item) {
-  return settings.portOpenMode === 'ip' ? item.serviceUrl : item.relayUrl
+  return mappingOpenMode() === 'ip' ? item.serviceUrl : item.relayUrl
 }
 function mappingOpenUrl(item) {
   return item.openUrl || item.relayUrl
@@ -240,15 +248,16 @@ function portCard(item) {
   row.className = 'port-row'
   const main = document.createElement('div')
   main.className = 'port-main'
-  const fallbackIcon = 'images/service-default.svg'
-  const icon = document.createElement('img')
-  icon.className = 'port-icon'
-  icon.src = scanned?.owner?.iconUrl || fallbackIcon
-  icon.alt = ''
-  icon.loading = 'lazy'
-  icon.addEventListener('error', () => {
-    if (!icon.src.endsWith(fallbackIcon)) icon.src = fallbackIcon
-  }, { once: true })
+  const owner = scanned?.owner
+  const icon = launcherIcon({
+    key: owner?.appName || owner?.name || `port-${item.port}`,
+    name: owner?.name || item.name || '端口',
+    app: { builtin: true },
+    view: 'mappings',
+    iconUrl: owner?.iconUrl || '',
+    showIcon: true,
+  })
+  icon.classList.add('port-icon')
   const title = document.createElement('h3')
   title.className = 'port-title'
   title.textContent = item.name
@@ -259,7 +268,7 @@ function portCard(item) {
   portLink.rel = 'noopener noreferrer'
   portLink.dataset.external = '1'
   portLink.textContent = String(item.port)
-  portLink.title = `点击打开${settings.portOpenMode === 'ip' ? ' IP 直连' : '域名中转'}地址`
+  portLink.title = `点击打开${mappingOpenMode() === 'ip' ? ' IP 直连' : '域名中转'}地址`
   const [healthText, healthClass] = healthLabel(item)
   const health = document.createElement('span')
   health.className = `port-health${healthClass ? ` ${healthClass}` : ''}`
@@ -396,37 +405,7 @@ const navTiles = document.querySelector('#nav-groups')
 const navFilters = document.querySelector('#nav-filters')
 let navCategory = 'all'
 let navEntries = new Map()
-let overviewMetricCache = { monitor: null, storage: null, netdiag: null, updatedAt: 0, loading: false }
-
-function metricValue(entry, metric) {
-  if (metric === 'cpu') {
-    const value = overviewMetricCache.monitor?.cpu?.usagePercent
-    return Number.isFinite(value) ? `${Math.round(value)}%` : '—'
-  }
-  if (metric === 'memory') {
-    const value = overviewMetricCache.monitor?.memory?.usedPercent
-    return Number.isFinite(value) ? `${Math.round(value)}%` : '—'
-  }
-  if (metric === 'temp') {
-    const value = overviewMetricCache.monitor?.temperature?.cpu?.currentC
-    return Number.isFinite(value) ? `${Math.round(value)}°C` : '—'
-  }
-  if (metric === 'mappings') return String(allItems.length || 0)
-  if (metric === 'scan') return String(scanCounts.total || scanItems.length || 0)
-  if (metric === 'storage') {
-    return storageTool?.summary?.().text || (overviewMetricCache.storage?.lastScan ? '已分析' : '尚未扫描')
-  }
-  if (metric === 'netdiag') return netdiagTool?.summary?.().text || overviewMetricCache.netdiag || '尚未体检'
-  if (metric === 'version') return entry.version ? `v${entry.version}` : '—'
-  if (metric === 'status') {
-    if (entry.ext) return entry.ext.status === 'running' ? '运行中' : (entry.ext?.status ? '已安装' : '—')
-    return entry.app?.installed ? '已安装' : '—'
-  }
-  return '—'
-}
-function metricLabel(metric) {
-  return ({ cpu: 'CPU', memory: '内存', temp: '温度', mappings: '映射', scan: '端口', storage: '存储', netdiag: '诊断', status: '状态', version: '版本' })[metric] || metric
-}
+let homeWidgets
 function updateNavClock() {
   const clock = document.querySelector('#nav-clock')
   const date = document.querySelector('#nav-date')
@@ -465,22 +444,7 @@ function createNavTile(entry) {
   name.className = 'nav-tile-name'
   name.textContent = entry.name
   tile.append(appsController.launcherIcon(entry), name)
-  for (const metric of entry.metrics) {
-    const row = document.createElement('span')
-    row.className = 'nav-tile-metric'
-    row.dataset.metric = metric
-    tile.append(row)
-  }
   return tile
-}
-function updateTileMetrics() {
-  for (const row of navTiles.querySelectorAll('[data-metric]')) {
-    const entry = navEntries.get(row.parentElement.dataset.navKey)
-    const metric = row.dataset.metric
-    const value = metricValue(entry, metric)
-    row.textContent = ['version', 'status'].includes(metric) ? value : `${metricLabel(metric)} ${value}`
-    row.title = row.textContent
-  }
 }
 
 function renderOverview() {
@@ -501,7 +465,7 @@ function renderOverview() {
     const old = previous.get(entry.key)
     const tile = navTiles.children[index]
     if (tile?.dataset.navKey !== entry.key || !old || old.name !== entry.name || old.iconUrl !== entry.iconUrl ||
-        old.showIcon !== entry.showIcon || old.metrics.join() !== entry.metrics.join()) {
+        old.showIcon !== entry.showIcon) {
       const next = createNavTile(entry)
       if (tile) tile.replaceWith(next)
       else navTiles.append(next)
@@ -509,35 +473,16 @@ function renderOverview() {
     index++
   }
   while (navTiles.children.length > entries.length) navTiles.lastElementChild.remove()
-  updateTileMetrics()
+  homeWidgets?.render()
   homeToolsEmpty.hidden = entries.length > 0
   if (!entries.length) {
     const searching = Boolean(query)
     homeToolsEmpty.querySelector('h3').textContent = searching ? '没有找到匹配的应用' : '首页还没有应用'
     document.querySelector('#home-tools-empty-text').textContent = searching
       ? '试试应用名称或分类。'
-      : storeReviewMode ? '当前没有可显示的工具。' : '在应用列表中安装应用，或开启已安装应用的首页入口。'
+      : storeReviewMode ? '当前没有可显示的工具。' : '在应用列表中安装并启动应用，或开启可用应用的首页入口。'
     document.querySelector('#home-clear-search').hidden = !searching
     document.querySelector('#home-tool-manage-button').hidden = searching || storeReviewMode
-  }
-}
-async function refreshOverviewMetrics() {
-  if (overviewMetricCache.loading) return
-  overviewMetricCache.loading = true
-  try {
-    const tasks = []
-    const selected = new Set([...navEntries.values()].flatMap(entry => entry.metrics))
-    if (['cpu', 'memory', 'temp'].some(key => selected.has(key)) && appsController?.isInstalled?.('fn.toolbox.monitor') && isToolEnabled('monitor')) {
-      tasks.push(api('api/monitor/overview').then(data => { overviewMetricCache.monitor = data }).catch(() => {}))
-    }
-    if (selected.has('storage') && appsController?.isInstalled?.('fn.toolbox.storage') && isToolEnabled('storage')) {
-      tasks.push(api('api/storage/overview').then(data => { overviewMetricCache.storage = data }).catch(() => {}))
-    }
-    await Promise.all(tasks)
-    overviewMetricCache.updatedAt = Date.now()
-    if (currentView === 'home') updateTileMetrics()
-  } finally {
-    overviewMetricCache.loading = false
   }
 }
 function scanDisplayName(item) {
@@ -672,6 +617,7 @@ function populateSettingsForm() {
 async function loadSettings() {
   try {
     const data = await api('api/settings')
+    if (!storeReviewMode) renderUpdatePolicy(data)
     applySettingsState(data)
   } catch {
     // Keep the defaults (both tools enabled, domain mode) when settings cannot be loaded.
@@ -847,16 +793,22 @@ function setView(view, updateHash = true) {
       ? (appsController?.titleForView(currentView) || '应用')
       : (VIEW_TITLES[currentView] || '')
   }
-  if (currentView === 'netdiag') ensureNetdiag()
+  const options = appsController?.advancedOptions('fn.toolbox.' + currentView) || {}
+  if (currentView === 'netdiag') {
+    ensureNetdiag()
+    if (options.tab && options.tab !== 'default') netdiagTool?.setTab(options.tab)
+  }
+  if (currentView === 'mappings') renderPorts()
+  if (currentView === 'scan' && options.filter && options.filter !== 'default') setScanType(options.filter)
   if (currentView === 'monitor') {
     ensureMonitor()
-    monitorTool?.start?.()
+    monitorTool?.start?.(options.range)
   } else {
     monitorTool?.stop?.()
   }
   if (currentView === 'storage') {
     ensureStorage()
-    storageTool?.start?.()
+    storageTool?.start?.(options.chart)
   } else {
     storageTool?.stop?.()
   }
@@ -865,7 +817,8 @@ function setView(view, updateHash = true) {
   } else if (wasDeclarative) {
     appsController?.closeAppView()
   }
-  if (currentView === 'apps') appsController?.renderAppsView()
+  if (currentView === 'apps') appsController?.showCatalog()
+  if (currentView === 'home' || currentView === 'apps') appsController?.checkHomeStatus()
   if (currentView === 'settings') populateSettingsForm()
   if (updateHash || blocked) {
     try {
@@ -876,7 +829,7 @@ function setView(view, updateHash = true) {
   }
   updateTypeScrollButtons()
   renderOverview()
-  if (currentView === 'home') void refreshOverviewMetrics()
+  if (currentView === 'home') void homeWidgets?.refresh()
   closeMobileMenu()
 }
 function syncViewFromHash() {
@@ -1041,6 +994,45 @@ function waitWithTimeout(promise, milliseconds) {
     new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), milliseconds)),
   ])
 }
+async function pickFnosFile(options) {
+  if (window.parent === window && !isFnosMobileApp()) throw new Error('没有飞牛宿主')
+  const sdk = await loadTrimSdk()
+  if (!sdk?.pickFile) throw new Error('文件选择器不可用')
+  await waitWithTimeout(sdk.initPromise, 3000)
+  return sdk.pickFile({ ...options, multiple: false,
+    sidebarGroup: ['myFiles', 'team', 'storage', 'external', 'remote'] })
+}
+// openAppSetting() is scoped to our own package. Other apps use fnOS page routes.
+async function openFnosPage(anchor) {
+  if (window.parent === window && !isFnosMobileApp()) return false
+  try {
+    const sdk = await loadTrimSdk()
+    if (!sdk?.openApp) return false
+    await waitWithTimeout(sdk.initPromise, 3000)
+    const result = await waitWithTimeout(sdk.openApp(anchor), 4000)
+    return result !== null && result !== false
+  } catch {
+    return false
+  }
+}
+
+document.querySelector('#toolbox-system-settings').addEventListener('click', async event => {
+  const button = event.currentTarget
+  button.disabled = true
+  try {
+    if (window.parent === window && !isFnosMobileApp()) throw new Error('没有飞牛宿主')
+    const sdk = await loadTrimSdk()
+    if (!sdk?.openAppSetting) throw new Error('宿主不支持应用设置')
+    await waitWithTimeout(sdk.initPromise, 2500)
+    const result = await waitWithTimeout(sdk.openAppSetting(), 3000)
+    if (result === null) throw new Error('宿主没有打开设置')
+  } catch {
+    showToast('请在飞牛应用中心 → 已安装 → 应用岛中打开设置')
+  } finally {
+    button.disabled = false
+  }
+})
+
 async function openExternal(url) {
   if (!isFnosMobileApp()) {
     const opened = window.open(url, '_blank')
@@ -1197,12 +1189,14 @@ function applyStoreReviewMode(enabled, { reloadOnChange = true } = {}) {
   storeReviewMode = next
   document.body.classList.toggle('store-review-mode', next)
   const appListLink = document.querySelector('#nav-apps-link')
-  if (appListLink) appListLink.hidden = next
+  if (appListLink) appListLink.hidden = next || appConfigState?.menuApps === false
   const description = document.querySelector('#about-description')
   if (description) {
-    description.textContent = next
-      ? '飞牛工具箱：面向飞牛 NAS 的常用工具集合，数据与配置保存在本机应用数据目录。'
-      : '飞牛工具箱：以应用壳统一管理官方与第三方工具，按需安装、卸载与生成菜单，数据与配置保存在本机应用数据目录。'
+    description.textContent = document.body.hasAttribute('data-store-features')
+      ? '应用岛商店版使用普通权限。数据与配置保存在本机。'
+      : next
+      ? '应用岛提供飞牛 NAS 常用工具，数据与配置保存在本机。'
+      : '在应用岛，你可以发现、安装和管理官方与第三方应用，自定义首页和菜单。数据与配置保存在本机。'
   }
   if (next) {
     for (const id of ['source-dialog', 'update-dialog', 'app-action-dialog']) {
@@ -1213,13 +1207,47 @@ function applyStoreReviewMode(enabled, { reloadOnChange = true } = {}) {
   }
 }
 
+function applyAppConfig(config) {
+  const next = {
+    revision: Number.isInteger(config?.revision) ? config.revision : 0,
+    menuApps: config?.menu?.apps !== false,
+    updateEnabled: config?.update?.enabled !== false,
+  }
+  const previous = appConfigState
+  appConfigState = next
+  const appListLink = document.querySelector('#nav-apps-link')
+  if (appListLink) appListLink.hidden = !next.menuApps || storeReviewMode
+  for (const selector of ['.sidebar-version-actions', '#about-update-row', '.about-update-actions']) {
+    for (const node of document.querySelectorAll(selector)) node.hidden = !next.updateEnabled
+  }
+  if (!next.updateEnabled) {
+    const dialog = document.querySelector('#update-dialog')
+    if (dialog?.open) dialog.close?.()
+  }
+  if (!next.menuApps && (currentView === 'apps' || currentView === 'app' || (typeof currentView === 'string' && currentView.startsWith('app/')))) {
+    setView('home', false)
+  }
+  if (previous && !previous.updateEnabled && next.updateEnabled) appsController?.autoCheckUpdate?.()
+}
+
 appsController = createAppsController({
   api,
+  openFnosPage,
+  pickFnosFile,
   setView,
+  isToolEnabled,
   getCurrentView: () => currentView,
+  updateEnabled: () => appConfigState?.updateEnabled !== false,
   onAppsChanged: refreshAfterAppsChange,
   onOverviewChanged: renderOverview,
   showToast,
+})
+homeWidgets = createHomeWidgets({
+  apps: appsController, api, showToast,
+  active: () => currentView === 'home' && !document.hidden,
+  enabled: isToolEnabled,
+  mappings: () => allItems.length,
+  ports: () => scanCounts.total ?? scanItems.length,
 })
 async function loadVersion() {
   try {
@@ -1241,7 +1269,6 @@ function setupSidebarCollapse() {
   const apply = collapsed => {
     document.body.classList.toggle('sidebar-collapsed', collapsed)
     if (toggle) {
-      toggle.textContent = collapsed ? '»' : '«'
       toggle.title = collapsed ? '展开侧栏' : '收起侧栏'
       toggle.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏')
       toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
@@ -1294,7 +1321,7 @@ updateNavClock()
 setInterval(updateNavClock, 30000)
 navTiles.addEventListener('click', event => {
   const entry = navEntries.get(event.target.closest('.nav-tile')?.dataset.navKey)
-  if (entry) void appsController.openOverviewEntry(entry)
+  if (entry) appsController.openOverviewEntry(entry, { fromTile: true })
 })
 navFilters.addEventListener('click', event => {
   const button = event.target.closest('button[data-category]')
@@ -1302,7 +1329,6 @@ navFilters.addEventListener('click', event => {
   navCategory = button.dataset.category
   navSearch.value = ''
   renderOverview()
-  void refreshOverviewMetrics()
 })
 function clearNavSearch() {
   navSearch.value = ''
@@ -1333,12 +1359,12 @@ void (async () => {
     initialAbout = null
   }
   applyStoreReviewMode(Boolean(initialAbout?.storeReviewMode), { reloadOnChange: false })
+  applyAppConfig(initialAbout?.appConfig)
   appsController.setStoreReviewMode?.(Boolean(initialAbout?.storeReviewMode))
   if (initialAbout?.feedbackUrl) feedbackController?.applyUrl?.(initialAbout.feedbackUrl)
   await appsController.loadAll()
   await loadSettings()
   renderOverview()
-  void refreshOverviewMetrics()
   const initialHash = location.hash.slice(1)
   setView(Object.hasOwn(VIEW_TITLES, initialHash) || initialHash.startsWith('app/') ? initialHash : 'home', false)
   renderOverview()
@@ -1347,20 +1373,27 @@ void (async () => {
   if (isToolEnabled('scan')) tasks.push(loadScan())
   await Promise.all(tasks)
   renderOverview()
-  if (!storeReviewMode) appsController.autoCheckUpdate()
+  appsController.autoCheckUpdate()
 })()
 setInterval(async () => {
   if (document.hidden) return
   try {
     const about = await api('api/about')
     if (about?.feedbackUrl) feedbackController?.applyUrl?.(about.feedbackUrl)
+    if (Number.isInteger(about?.storeRevision) && about.storeRevision !== Number(document.body.dataset.storeRevision)) {
+      window.location.reload()
+      return
+    }
     if (typeof about?.storeReviewMode === 'boolean' && about.storeReviewMode !== storeReviewMode) window.location.reload()
+    if (about?.appConfig) applyAppConfig(about.appConfig)
   } catch {
     // Remote policy polling is best-effort; the current UI state remains.
   }
 }, 15000)
 setInterval(() => {
   if (document.hidden) return
+  appsController.checkHomeStatus()
   if (isToolEnabled('mappings')) void loadStatus()
-  if (currentView === 'home') { void refreshOverviewMetrics(); renderOverview() }
+  if (currentView === 'home') void homeWidgets.refresh()
 }, 15000)
+document.addEventListener('visibilitychange', appsController.checkHomeStatus)

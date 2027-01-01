@@ -34,8 +34,8 @@ main.write_text(main_text)
 manifest = stage / 'manifest'
 fields = {
     'version': version,
-    'desc': '应用岛 6.0.0 标准版（普通权限）：无需 root，支持应用列表、第三方应用源、在线安装应用、应用内自动更新、端口映射、网络诊断与系统监控。',
-    'changelog': f'{version}：标准版内置应用内自动更新，支持应用列表、第三方应用源与在线安装应用。',
+    'desc': f'应用岛 {version} 标准版（普通权限）：无需 root，支持应用列表、第三方应用源、在线安装应用、应用内自动更新、远程菜单/更新开关、端口映射、网络诊断与系统监控。',
+    'changelog': f'{version}：支持签名静态配置控制应用列表与更新入口；内置应用内自动更新、第三方应用安装与应用列表。',
     'platform': platform,
 }
 lines = []
@@ -99,7 +99,7 @@ s = s.replace("import { chmod, lstat, mkdir, readdir, readFile, stat, unlink, wr
 s = s.replace("import { fileURLToPath } from 'node:url'",
               "import { fileURLToPath } from 'node:url'\nimport { spawn } from 'node:child_process'\nimport { existsSync } from 'node:fs'")
 s = s.replace("import { stageUpdatePackage } from './lib/update-installer.mjs'",
-              "import { stageUpdatePackage } from './lib/update-installer.mjs'\nimport {\n  STORE_UPDATE_KEYS_FILE,\n  STORE_UPDATE_STATUS_FILE,\n  createStoreUpdateChecker,\n  createUpdateStatusStore,\n  stageStoreUpdateFiles,\n  swapStagedStoreUpdate,\n  finalizeTargetDirectories,\n  rollbackTargetDirectories,\n  stageStoreUpdatePackage,\n  storeUpdateUrlsFor,\n  validateUpdateKeys,\n} from './lib/self-update.mjs'")
+              "import { stageUpdatePackage } from './lib/update-installer.mjs'\nimport { createAppConfigGate } from './lib/app-config.mjs'\nimport {\n  STORE_UPDATE_KEYS_FILE,\n  STORE_UPDATE_STATUS_FILE,\n  createStoreUpdateChecker,\n  createUpdateStatusStore,\n  stageStoreUpdateFiles,\n  swapStagedStoreUpdate,\n  finalizeTargetDirectories,\n  rollbackTargetDirectories,\n  stageStoreUpdatePackage,\n  storeUpdateUrlsFor,\n  validateUpdateKeys,\n} from './lib/self-update.mjs'")
 # Version from package version.json; keep store marker compatibility comment
 old_appver = "const APP_VERSION = process.env.TRIM_APPVER || '5.8.8'"
 new_appver = """let APP_VERSION = process.env.TRIM_APPVER || '6.0.0'
@@ -172,6 +172,17 @@ if (ACTIVE_UPDATE_PHASES.has(startupStatus.phase)) {
 let updateBusy = false
 let preparedRecord = null
 let preparedMeta = null
+const appConfig = createAppConfigGate({
+  cacheFile: path.join(SCAN_DIR, 'app_config.json'),
+  keys: updateKeys,
+  version: APP_VERSION,
+  fetchImpl: globalThis.fetch,
+  ttlMs: 30000,
+  timeoutMs: 8000,
+})
+await appConfig.loadCache()
+void appConfig.refresh({ force: true }).catch(() => {})
+appConfig.start({ intervalMs: 30000 })
 
 function findCmdMain() {
   const candidates = []
@@ -368,6 +379,7 @@ new_about = """      const status = updateChecker.status()
         ...status,
         arch: currentPlatform(),
         storeReviewMode: false,
+        appConfig: appConfig.snapshot(),
         feedbackUrl: storeMode.current().feedbackUrl,
       })"""
 assert old_about in s
@@ -378,6 +390,14 @@ route_start = store_server.index("    if (pathname === '/api/update/status' && r
 route_end = store_server.index("    if (pathname === '/api/netdiag' && req.method === 'GET') {", route_start)
 update_routes = store_server[route_start:route_end]
 update_routes = update_routes.replace("      if (!requireStoreUpdateFeature(res)) return\n", "")
+for marker in [
+    "    if (pathname === '/api/update/check' && req.method === 'POST') {",
+    "    if (pathname === '/api/update/prepare' && req.method === 'POST') {",
+    "    if (pathname === '/api/update/apply' && req.method === 'POST') {",
+]:
+    gate = marker + "\n      if (!appConfig.updateEnabled()) {\n        json(res, 403, { error: '更新已关闭。', code: 'UPDATE_DISABLED' })\n        return\n      }"
+    assert marker in update_routes, marker
+    update_routes = update_routes.replace(marker, gate, 1)
 full_route_start = s.index("    if (pathname === '/api/update/check' && req.method === 'POST') {")
 full_route_end = s.index("    if (pathname === '/api/navigation' && req.method === 'GET') {", full_route_start)
 s = s[:full_route_start] + update_routes + s[full_route_end:]

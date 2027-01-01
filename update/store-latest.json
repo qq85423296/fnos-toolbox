@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
-  "version": "6.0.2",
-  "releasedAt": "2027-01-01T11:15:00.000Z",
+  "version": "6.1.0",
+  "releasedAt": "2027-01-01T12:00:00.000Z",
   "notes": [
-    "应用岛 6.0.2 标准版：修复依赖检查，飞牛标记为已安装且版本匹配的运行库依赖（如 nodejs_v24，状态 nostart）不再被误判为未运行；缺失或版本不匹配的依赖仍阻止安装。",
-    "6.0.0/6.0.1 标准版可通过应用内自更新在线升级到 6.0.2；应用列表、第三方应用源、外部 FPK 自动调用飞牛应用中心安装、应用内自动更新保持可用，无需 root。"
+    "应用岛 6.1.0 标准版：新增签名静态配置 config/app-island.json，可远程控制“应用列表”菜单和检测更新/更新入口是否显示；配置不可用、无效或过期时默认全部开启。",
+    "应用内自更新、完整应用列表、第三方应用源、外部 FPK 自动调用飞牛应用中心安装保持可用；6.0.x 可在线自动升级到 6.1.0，5.9.2 商城版也可通过 store-latest.json 在线升级。"
   ],
   "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.0.2",
+      "version": "6.1.0",
       "available": true,
       "notes": [
-        "应用岛 6.0.2 标准版：修复依赖检查，飞牛标记为已安装且版本匹配的运行库依赖（如 nodejs_v24，状态 nostart）不再被误判为未运行；缺失或版本不匹配的依赖仍阻止安装。",
-        "6.0.0/6.0.1 标准版可通过应用内自更新在线升级到 6.0.2；应用列表、第三方应用源、外部 FPK 自动调用飞牛应用中心安装、应用内自动更新保持可用，无需 root。"
+        "应用岛 6.1.0 标准版：新增签名静态配置 config/app-island.json，可远程控制“应用列表”菜单和检测更新/更新入口是否显示；配置不可用、无效或过期时默认全部开启。",
+        "应用内自更新、完整应用列表、第三方应用源、外部 FPK 自动调用飞牛应用中心安装保持可用；6.0.x 可在线自动升级到 6.1.0，5.9.2 商城版也可通过 store-latest.json 在线升级。"
       ]
     },
     "advanced": {
@@ -31,25 +31,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.0.2",
+      "version": "6.1.0",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.2-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.2-standard-x86.fpk",
-      "size": 462141,
-      "sha256": "32cc3a9dc6747684cac904b65d33ba2f007ab79c0a0fbb2bf26a9d5202677649"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.0-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.0-standard-x86.fpk",
+      "size": 466200,
+      "sha256": "93f0542d89947ec33cdf569e5fdfc06bf6e6438534c4ba7cde089bb750900465"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.0.2",
+      "version": "6.1.0",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.2-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.2-standard-arm.fpk",
-      "size": 462141,
-      "sha256": "ea82dd9d013894452aff6121704e41c712598423fa79772852973e2428d229de"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.0-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.0-standard-arm.fpk",
+      "size": 466197,
+      "sha256": "360c99dfa7ad619f3e946884e1d49a01c1f953272d070395bc809de9680bda3d"
     },
     "root-x86": {
       "edition": "advanced",

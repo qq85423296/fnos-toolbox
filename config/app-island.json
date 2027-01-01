@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "app": "fn-port-relay",
+  "channel": "release",
+  "minAppVersion": "6.1.0",
+  "sequence": 1,
+  "issuedAt": "2027-01-01T11:30:00.000Z",
+  "expiresAt": "2027-04-01T11:30:00.000Z",
+  "menu": {
+    "apps": true
+  },
+  "update": {
+    "enabled": true
+  }
+}
