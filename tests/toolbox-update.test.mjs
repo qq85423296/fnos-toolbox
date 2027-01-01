@@ -64,7 +64,7 @@ function createFpk({
     ...(includeScanner ? { 'scripts/scanner-worker.mjs': '#!/usr/bin/env node\n' } : {}),
     ...extraInner,
   })
-  const manifest = manifestOverride || `appname = ${appname}\nversion = ${version}\nplatform = ${platform}\ndisplay_name = 飞牛工具箱\n`
+  const manifest = manifestOverride || `appname = ${appname}\nversion = ${version}\nplatform = ${platform}\ndisplay_name = 应用岛\n`
   const outer = createTar({
     manifest,
     'config/privilege': privilegeJson,
@@ -211,7 +211,7 @@ test('更新检查按当前版本类型选择最新版本与切换选项', async
   })
   const same = await sameChecker.check({ force: true })
   assert.equal(same.available, false)
-  assert.equal(same.switchOptions.canSwitchToAdvanced, true)
+  assert.equal(same.switchOptions.canSwitchToAdvanced, false)
 })
 
 test('FPK 校验解析 manifest/privilege/edition 并拒绝错包', () => {
@@ -232,17 +232,17 @@ test('FPK 校验解析 manifest/privilege/edition 并拒绝错包', () => {
   assert.throws(() => verifyUpdatePackage(adv, { edition: 'standard', version: '3.0.2', platform: 'x86' }), /权限类型不符|标准版/)
   assert.throws(() => verifyUpdatePackage(std, { edition: 'standard', version: '3.0.2', platform: 'x86' }), /版本不符/)
   assert.throws(() => verifyUpdatePackage(std, { edition: 'standard', version: '3.0.1', platform: 'arm' }), /架构不符/)
-  assert.throws(() => verifyUpdatePackage(std, { edition: 'standard', version: '3.0.1', platform: 'x86', expectedSha256: '0'.repeat(64) }), /SHA-256/)
+  assert.throws(() => verifyUpdatePackage(std, { edition: 'standard', version: '3.0.1', platform: 'x86', expectedSha256: '0'.repeat(64) }), /摘要不符/)
   assert.throws(() => verifyUpdatePackage(std, { edition: 'standard', version: '3.0.1', platform: 'x86', expectedSize: std.length + 1 }), /大小不符/)
   const badPriv = createFpk({ version: '3.0.1', edition: 'standard', privilege: 'root', includeScanner: false, marker: 'TOOLBOX_EDITION=standard' })
   assert.throws(() => verifyUpdatePackage(badPriv, { edition: 'standard', version: '3.0.1', platform: 'x86' }), /权限类型不符/)
   const badMarker = createFpk({ version: '3.0.1', edition: 'standard', marker: 'TOOLBOX_EDITION=advanced' })
-  assert.throws(() => verifyUpdatePackage(badMarker, { edition: 'standard', version: '3.0.1', platform: 'x86' }), /版本类型标记/)
+  assert.throws(() => verifyUpdatePackage(badMarker, { edition: 'standard', version: '3.0.1', platform: 'x86' }), /类型标记/)
   const stdWithScanner = createFpk({ version: '3.0.1', edition: 'standard', includeScanner: true })
-  assert.throws(() => verifyUpdatePackage(stdWithScanner, { edition: 'standard', version: '3.0.1', platform: 'x86' }), /不应包含 root 采集进程/)
+  assert.throws(() => verifyUpdatePackage(stdWithScanner, { edition: 'standard', version: '3.0.1', platform: 'x86' }), /不应包含后台采集进程/)
   const wrongApp = createFpk({ version: '3.0.1', edition: 'standard', appname: 'other-app' })
   assert.throws(() => verifyUpdatePackage(wrongApp, { edition: 'standard', version: '3.0.1', platform: 'x86' }), /应用标识不符/)
-  assert.throws(() => inspectFpk(Buffer.from('not fpk')), /FPK|gzip|过小/)
+  assert.throws(() => inspectFpk(Buffer.from('not fpk')), /安装包|gzip|过小/)
 })
 
 test('更新准备：选择目标包、校验 SHA-256/FPK、镜像回退与拒绝错包', async t => {
@@ -415,10 +415,12 @@ test('仓库 update/latest.json 与发布包一致且通过 schema 2 与 FPK 校
   const root = path.resolve(import.meta.dirname, '..')
   const metadata = validateUpdateMetadata(JSON.parse(await readFile(path.join(root, 'update/latest.json'), 'utf8')))
   assert.equal(metadata.schemaVersion, 2)
-  assert.equal(metadata.version, '5.3.1')
-  assert.equal(metadata.editions.standard.version, '5.3.0')
-  assert.equal(metadata.editions.advanced.version, '5.3.1')
-  for (const [key, edition] of [['x86', 'standard'], ['root-x86', 'advanced']]) {
+  assert.equal(metadata.version, '6.0.0')
+  assert.equal(metadata.editions.standard.version, '6.0.0')
+  assert.equal(metadata.editions.standard.available, true)
+  assert.equal(metadata.editions.advanced.version, '5.9.5')
+  assert.equal(metadata.editions.advanced.available, true)
+  for (const [key, edition] of [['x86', 'standard'], ['arm', 'standard'], ['root-x86', 'advanced'], ['root-arm', 'advanced']]) {
     const pkg = metadata.packages[key]
     assert.equal(pkg.edition, edition)
     const filename = pkg.url.split('/').pop()
@@ -431,14 +433,12 @@ test('仓库 update/latest.json 与发布包一致且通过 schema 2 与 FPK 校
   }
 })
 
-test('侧栏滚动条与在线更新前端静态规则为深色且包含应用中心流程', async () => {
+test('侧栏滚动轨道透明、滑块可见，并保留应用中心更新流程', async () => {
   const root = path.resolve(import.meta.dirname, '..')
   const style = await readFile(path.join(root, 'app/ui/style.css'), 'utf8')
-  assert.match(style, /scrollbar-color:\s*#475569\s+#0f172a/)
-  assert.match(style, /\.side-nav::-webkit-scrollbar-track\s*\{\s*background:\s*#0f172a/)
-  assert.match(style, /\.sidebar::-webkit-scrollbar-track\s*\{\s*background:\s*#0f172a/)
-  assert.ok(!/\.side-nav::-webkit-scrollbar-track\s*\{[^}]*(#fff|white)/i.test(style))
-  assert.ok(!/\.sidebar::-webkit-scrollbar-track\s*\{[^}]*(#fff|white)/i.test(style))
+  assert.match(style, /scrollbar-color:\s*#8baacb\s+transparent/)
+  assert.match(style, /\.sidebar::-webkit-scrollbar-track, \.side-nav::-webkit-scrollbar-track\s*\{\s*background:\s*transparent/)
+  assert.match(style, /\.sidebar::-webkit-scrollbar-thumb, \.side-nav::-webkit-scrollbar-thumb\s*\{\s*background:\s*#8baacb/)
   const apps = await readFile(path.join(root, 'app/ui/apps.js'), 'utf8')
   for (const marker of [
     '/app-center/v1/download/task',
@@ -447,8 +447,9 @@ test('侧栏滚动条与在线更新前端静态规则为深色且包含应用�
     '/app-center/v1/update/task',
     '/app-center/v1/update/status',
     'api/update/prepare',
-    '确认升级到高级版',
+    '立即更新',
     'canSwitchToAdvanced',
-    'manualPath',
+    'start-update',
+    'selfUpdate: true',
   ]) assert.ok(apps.includes(marker), `apps.js 缺少 ${marker}`)
 })
