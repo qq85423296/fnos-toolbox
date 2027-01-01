@@ -24,7 +24,7 @@
 - `releases/<appId>/<version>/release.json` + `.sig` + `app.zip`：声明式应用发布描述、签名与白名单包；
 - 外部 FPK 条目使用 `release.json` + `.sig` + 平台 `.fpk` 制品（`type: "external"`），由飞牛应用中心负责实际安装、卸载与权限确认。
 
-应用源只展示与安装声明式应用，不执行任意脚本；能力、权限与视图字段约束见 [应用与软件源规范 v1](../docs/APP_SPEC_V1.md)。
+应用源只展示与安装声明式应用，不执行任意脚本；能力、权限与视图字段约束见[第三方应用提交规范](../docs/SUBMIT_APP.md)。
 
 ## 第三方应用提交
 

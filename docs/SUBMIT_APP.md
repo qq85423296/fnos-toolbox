@@ -87,18 +87,14 @@ FPK 包要求：
 
 1. **提交**：在 GitHub 或 Gitee 向 `main` 分支提交 Pull Request（或先开 Issue 说明意向）。
 2. **审核**：维护者检查应用类型、目录结构、字段/权限是否符合规范、分类与描述是否准确、图标/许可证是否合规、是否存在脚本/越权/冒名/隐私风险、FPK 元数据与签名是否匹配。
-3. **合并与签名**：审核通过后合并到 `main`，维护者运行 `scripts/build-toolbox-source.mjs`（使用受控私钥，私钥不入库）重建并签名以下产物：
-   - `toolbox/index.json`、`toolbox/index.json.sig`（递增目录序号）
-   - `toolbox/releases/<应用ID>/<版本号>/release.json`、`release.json.sig`
-   - 声明式应用：`app.zip`；外部 FPK 应用：对应 `.fpk`
-   未通过审核或直接修改 `toolbox/` 下生成文件的 PR 不会合并。
+3. **合并与上架**：审核通过后合并到 `main`，由维护者将应用发布到官方应用目录 `toolbox/` 并生成对应的应用目录、发布文件与制品。未通过审核或直接修改 `toolbox/` 下生成文件的 PR 不会合并。
 4. **用户可见**：用户打开应用岛「应用列表 → 应用源」刷新官方 GitHub/Gitee 源后，应用出现在“应用列表”，可查看详情、查看权限并安装；声明式应用安装后自动进入“我的应用”菜单，外部 FPK 应用安装后由应用中心管理生命周期。
 5. **后续更新**：发布新版本时新增 `toolbox-src/releases/<应用ID>/<新版本>/` 并再次提交 PR。声明式应用新增权限时用户需要在应用岛重新确认；外部 FPK 升级由飞牛应用中心处理权限确认。
-6. **下架/撤销**：违规或存在安全问题的应用可由维护者从目录撤销/暂停，已安装应用保留但冻结更新；详情见 [APP_SPEC_V1.md](APP_SPEC_V1.md)。
+6. **下架/撤销**：违规或存在安全问题的应用可由维护者从目录撤销/暂停，已安装应用保留但冻结更新。
 
 ## 5. 不想提交官方目录？
 
-开发者也可以自行托管一个包含 `toolbox/` 目录的 GitHub/Gitee 仓库，按 [APP_SPEC_V1.md](APP_SPEC_V1.md) 生成自己的 `source.json`、签名 `index.json`、`release.json`/`.sig` 和制品，然后由用户在应用岛「应用列表 → 应用源」粘贴仓库地址添加为第三方源。第三方源同样需要管理员首次确认来源指纹，规则和校验与官方源一致。
+开发者也可以自行托管一个包含 `toolbox/` 目录的 GitHub/Gitee 仓库，生成自己的 `source.json`、签名 `index.json`、`release.json`/`.sig` 和制品，然后由用户在应用岛「应用列表 → 应用源」粘贴仓库地址添加为第三方源。第三方源同样需要管理员首次确认来源指纹。
 
 ## 6. 官方现有应用示例
 
@@ -106,4 +102,4 @@ FPK 包要求：
 - 声明式示例：`fn.toolbox.memory`、`fn.toolbox.cpu`、`fn.toolbox.capacity`、`fn.toolbox.traffic`
 - 外部 FPK 示例：`fn.toolbox.editor`、`fn.toolbox.media-bridge`
 
-更完整的字段、安全边界和能力说明见 [APP_SPEC_V1.md](APP_SPEC_V1.md)，远程源签名结构见 [REMOTE_SOURCE.md](REMOTE_SOURCE.md)。
+提交前请确认应用字段、权限、许可证和制品信息完整，且不包含脚本、远程资源、越权能力或冒用发布者的内容。
