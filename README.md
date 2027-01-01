@@ -1,13 +1,13 @@
 # 应用岛
 
-**应用岛 6.0.0** 提供无需 root 的**标准版**（普通权限 `run-as=package`）和含受控 root 采集进程的**高级版**。6.0.0 标准版内置应用内自动更新：从 5.9.2 或 5.9.5 标准版可在线下载、校验并替换脚本/页面，失败自动回滚，不再依赖飞牛应用中心本地 FPK 更新入口。标准版提供应用列表、第三方应用源、首页导航、端口映射、网络诊断、系统监控；应用列表支持点击安装第三方应用（声明式应用由应用岛安装，外部 FPK 应用自动调用飞牛应用中心本地安装接口）。高级版另外提供端口扫描、存储空间分析与硬盘 SMART 等 root 能力。
+**应用岛 6.0.1** 提供无需 root 的**标准版**（普通权限 `run-as=package`）和含受控 root 采集进程的**高级版**。6.0.1 标准版内置应用内自动更新：从 5.9.2 或 5.9.5 标准版可在线下载、校验并替换脚本/页面，失败自动回滚，不再依赖飞牛应用中心本地 FPK 更新入口。标准版提供应用列表、第三方应用源、首页导航、端口映射、网络诊断、系统监控；应用列表支持点击安装第三方应用（声明式应用由应用岛安装，外部 FPK 应用自动调用飞牛应用中心本地安装接口）。高级版另外提供端口扫描、存储空间分析与硬盘 SMART 等 root 能力。
 
 | 设备架构 | 标准版（无需 root） | 高级版（含 root 采集） |
 |---|---|---|
-| x86-64（Intel、AMD） | [6.0.0 标准版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.0-standard-x86.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.0-standard-x86.fpk) | [5.9.5 高级版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) |
-| ARM64 | [6.0.0 标准版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.0-standard-arm.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.0-standard-arm.fpk) | [5.9.5 高级版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) |
+| x86-64（Intel、AMD） | [6.0.1 标准版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.1-standard-x86.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.1-standard-x86.fpk) | [5.9.5 高级版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-x86.fpk) |
+| ARM64 | [6.0.1 标准版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.1-standard-arm.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.1-standard-arm.fpk) | [5.9.5 高级版](https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) · [GitHub](https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-5.9.5-advanced-arm.fpk) |
 
-6.0.0 标准版为分架构签名包，高级版为 5.9.5 分架构签名包。下载后可对照 [SHA-256 校验值](update/packages/SHA256SUMS.txt)。6.0.0 标准版说明见 [docs/store-6.0.0.md](docs/store-6.0.0.md)；5.9.5 标准版说明见 [docs/store-5.9.5-standard.md](docs/store-5.9.5-standard.md)。
+6.0.1 标准版为分架构签名包，高级版为 5.9.5 分架构签名包。下载后可对照 [SHA-256 校验值](update/packages/SHA256SUMS.txt)。6.0.1 标准版说明见 [docs/store-6.0.1.md](docs/store-6.0.1.md)；5.9.5 标准版说明见 [docs/store-5.9.5-standard.md](docs/store-5.9.5-standard.md)。
 
 ### 飞牛商城初始版本（5.9.2）与统一高级版升级说明
 
@@ -21,12 +21,12 @@
 - 5.9.2 的“检测更新”只显示迁移说明，不再提供 5.9.2 基础版更新；5.9.2 商城初始包仍保存在 `update/packages/fn-port-relay-5.9.2-standard-all.fpk`，仅作商城首次安装入口。
 - **5.9.5 标准版**以普通用户运行，不包含 `scanner-worker.mjs`；应用列表、第三方应用源、点击安装声明式应用和自动调用飞牛应用中心安装外部 FPK 均可用，无需 root 权限。端口扫描、存储空间分析/清理、硬盘 SMART、Ping/Traceroute/局域网主动扫描仍需高级版。
 
-### 5.9.2 在线升级到 6.0.0（已验证契约）
+### 5.9.2 在线升级到 6.0.1（已验证契约）
 
-- 飞牛商城初始版 5.9.2 内置应用内自更新，读取 `update/store-latest.json`；该清单的标准版目标现为 **6.0.0**，包为 `update/packages/fn-port-relay-6.0.0-standard-{x86,arm}.fpk`。
+- 飞牛商城初始版 5.9.2 内置应用内自更新，读取 `update/store-latest.json`；该清单的标准版目标现为 **6.0.1**，包为 `update/packages/fn-port-relay-6.0.1-standard-{x86,arm}.fpk`。
 - 5.9.2 点击更新后自行下载、校验（SHA-256、Ed25519 清单签名、FPK manifest/权限/商店格式标记）并替换 `scripts/ui`，由守护进程重启；不需要飞牛应用中心本地 FPK 更新（也不再受 10371 限制）。
-- 6.0.0 运行后 `version=6.0.0`、`edition=standard`，包含完整应用列表、第三方应用源、声明式应用安装、外部 FPK 自动调用飞牛应用中心本地安装接口；根工具不包含（无扫描/存储分析/SMART）。
-- 6.0.0 起自身继续使用同一套应用内自更新（`update/store-latest.json`、`scripts/lib/self-update.mjs`、`self-update-helper.mjs`，替换 `scripts/ui` 并支持启动失败回滚）。
+- 6.0.1 运行后 `version=6.0.1`、`edition=standard`，包含完整应用列表、第三方应用源、声明式应用安装、外部 FPK 自动调用飞牛应用中心本地安装接口；根工具不包含（无扫描/存储分析/SMART）。
+- 6.0.1 起自身继续使用同一套应用内自更新（`update/store-latest.json`、`scripts/lib/self-update.mjs`、`self-update-helper.mjs`，替换 `scripts/ui` 并支持启动失败回滚）。
 
 ### 第三方应用提交与上架（重点）
 
@@ -67,13 +67,13 @@
 - GitHub：<https://github.com/qq85423296/fnos-toolbox>
 - Gitee：<https://gitee.com/zhpjuyun/fnos-toolbox>
 - 远程应用源：应用列表 → 应用源 → 添加 GitHub/Gitee 官方源（仓库默认分支 `toolbox/`，Ed25519 签名目录）
-- 在线更新配置：`update/store-latest.json` 的标准版目标为 6.0.0（供 5.9.2/6.0.0 标准版应用内自更新）；`update/latest.json` 同时发布 6.0.0 标准版（x86/arm 分架构普通权限包）与 5.9.5 高级版（x86/arm root 包）
-- 仓库 `update/packages/` 保留：`fn-port-relay-5.9.2-standard-all.fpk`（商城初始版）、`fn-port-relay-6.0.0-standard-{x86,arm}.fpk`（6.0.0 标准版）、`fn-port-relay-5.9.5-standard-{x86,arm}.fpk`（5.9.5 标准版）与 `fn-port-relay-5.9.5-advanced-{x86,arm}.fpk`（5.9.5 高级版）；校验值见 [update/packages/SHA256SUMS.txt](update/packages/SHA256SUMS.txt)
-- 6.0.0 标准版：应用内自动更新（`self-update.mjs` + `self-update-helper.mjs`）、应用列表/第三方源/自动调用飞牛应用中心安装；普通权限无 root；
+- 在线更新配置：`update/store-latest.json` 的标准版目标为 6.0.1（供 5.9.2/6.0.1 标准版应用内自更新）；`update/latest.json` 同时发布 6.0.1 标准版（x86/arm 分架构普通权限包）与 5.9.5 高级版（x86/arm root 包）
+- 仓库 `update/packages/` 保留：`fn-port-relay-5.9.2-standard-all.fpk`（商城初始版）、`fn-port-relay-6.0.1-standard-{x86,arm}.fpk`（6.0.1 标准版）、`fn-port-relay-5.9.5-standard-{x86,arm}.fpk`（5.9.5 标准版）与 `fn-port-relay-5.9.5-advanced-{x86,arm}.fpk`（5.9.5 高级版）；校验值见 [update/packages/SHA256SUMS.txt](update/packages/SHA256SUMS.txt)
+- 6.0.1 标准版：应用内自动更新（`self-update.mjs` + `self-update-helper.mjs`）、应用列表/第三方源/自动调用飞牛应用中心安装；普通权限无 root；
 - 5.9.5 标准版：`run-as=package`，不包含/不启动 `scanner-worker.mjs`，不需要 root，也不依赖会过期的商店功能策略；支持应用列表、第三方应用源、自动调用飞牛应用中心安装外部 FPK、声明式应用安装、端口映射、基础网络诊断与系统监控
 - 5.9.5 高级版：`run-as=root`，包含 root 受控采集进程 `scanner-worker.mjs`；Web 服务降权为 `fn-port-relay` 用户运行；第三方应用不继承高级版权限
 - 在线更新流程：`POST /api/update/prepare` 从 GitHub/Gitee 官方源下载目标包，校验大小、SHA-256、FPK 内 manifest、`config/privilege` 的 `run-as`、`TOOLBOX_EDITION` 标记与 `scanner-worker.mjs`，保存到应用数据目录 `updates/`；管理员确认后由浏览器同源调用飞牛应用中心接口完成安装。飞牛应用中心拒绝更新（如商城安装版本地包更新 `canUpgrade=false`/`10371`）时保留当前版本并提示手动安装
-- 构建：5.9.5 高级版由 `scripts/build-root-fpk.sh` 构建；5.9.5 标准版由 `scripts/build-store-standard-fpk.sh` 构建；6.0.0 标准版由 `scripts/build-store-600-fpk.sh` 构建（普通权限、无 scanner-worker、内置 5.9.2 兼容标记与应用内自更新）；三者均经 `scripts/verify-fpk.mjs` 复核。`scripts/build-store-review-fpk.sh` 保留用于 5.9.2 商城初始版本历史构建。官方应用源由 `scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
+- 构建：5.9.5 高级版由 `scripts/build-root-fpk.sh` 构建；5.9.5 标准版由 `scripts/build-store-standard-fpk.sh` 构建；6.0.1 标准版由 `scripts/build-store-600-fpk.sh` 构建（普通权限、无 scanner-worker、内置 5.9.2 兼容标记与应用内自更新）；三者均经 `scripts/verify-fpk.mjs` 复核。`scripts/build-store-review-fpk.sh` 保留用于 5.9.2 商城初始版本历史构建。官方应用源由 `scripts/build-toolbox-source.mjs` 从 `toolbox-src/` 生成并签名（私钥通过 `TOOLBOX_SOURCE_KEY_FILE` 或 `--key` 传入，不入库）。
 
 远程应用源与更新元数据的字段说明见 [docs/REMOTE_SOURCE.md](docs/REMOTE_SOURCE.md)，第三方提交见 [docs/SUBMIT_APP.md](docs/SUBMIT_APP.md)，应用与软件源约束见 [docs/APP_SPEC_V1.md](docs/APP_SPEC_V1.md) 与 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 

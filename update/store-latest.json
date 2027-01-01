@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "version": "6.0.0",
-  "releasedAt": "2027-01-01T10:30:00.000Z",
+  "version": "6.0.1",
+  "releasedAt": "2027-01-01T10:55:00.000Z",
   "notes": [
-    "应用岛 6.0.0 标准版：无需 root，提供应用列表、第三方应用源、应用内自动更新、端口映射、网络诊断与系统监控。",
-    "应用内自动更新使用签名更新清单，下载校验后本地替换脚本和页面并由守护进程重启，失败自动回滚；不再依赖飞牛应用中心本地 FPK 更新入口。",
-    "应用列表点击安装第三方应用：声明式应用由应用岛直接安装；外部 FPK 应用自动校验暂存并调用飞牛应用中心本地安装接口完成安装。"
+    "应用岛 6.0.1 标准版：应用列表安装外部 FPK 时，按飞牛应用中心返回的证书校验结果提示并允许管理员核对指纹后确认安装（包括 certificate_rejected/未验证签名），不再直接阻止官方签名但证书未受信任的第三方应用。",
+    "6.0.0 标准版可通过应用内自更新在线升级到 6.0.1：读取 store-latest.json、校验签名与 FPK 后本地替换 scripts/ui 并重启，失败自动回滚。",
+    "应用列表、第三方应用源、声明式应用安装、外部 FPK 自动调用飞牛应用中心本地安装接口、端口映射、基础网络诊断与系统监控保持可用；无需 root。"
   ],
   "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.0.0",
+      "version": "6.0.1",
       "available": true,
       "notes": [
-        "应用岛 6.0.0 标准版：无需 root，提供应用列表、第三方应用源、应用内自动更新、端口映射、网络诊断与系统监控。",
-        "应用内自动更新使用签名更新清单，下载校验后本地替换脚本和页面并由守护进程重启，失败自动回滚；不再依赖飞牛应用中心本地 FPK 更新入口。",
-        "应用列表点击安装第三方应用：声明式应用由应用岛直接安装；外部 FPK 应用自动校验暂存并调用飞牛应用中心本地安装接口完成安装。"
+        "应用岛 6.0.1 标准版：应用列表安装外部 FPK 时，按飞牛应用中心返回的证书校验结果提示并允许管理员核对指纹后确认安装（包括 certificate_rejected/未验证签名），不再直接阻止官方签名但证书未受信任的第三方应用。",
+        "6.0.0 标准版可通过应用内自更新在线升级到 6.0.1：读取 store-latest.json、校验签名与 FPK 后本地替换 scripts/ui 并重启，失败自动回滚。",
+        "应用列表、第三方应用源、声明式应用安装、外部 FPK 自动调用飞牛应用中心本地安装接口、端口映射、基础网络诊断与系统监控保持可用；无需 root。"
       ]
     },
     "advanced": {
@@ -33,25 +33,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.0.0",
+      "version": "6.0.1",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.0-standard-x86.fpk",
-      "size": 462003,
-      "sha256": "1f686bbec70a96f5f6e7e17897e41d8a93f850d036e5349af2c99aea94ecda18"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.1-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.1-standard-x86.fpk",
+      "size": 462055,
+      "sha256": "405e49c3ee392e56c3014db01479c337e1e4b6f8d024e5700aeacf590628849f"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.0.0",
+      "version": "6.0.1",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.0-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.0-standard-arm.fpk",
-      "size": 462001,
-      "sha256": "6a6257a9fceb29f2f3562abac16955c7de050e22fef6ce980e5398854f0cbdfe"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.0.1-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.0.1-standard-arm.fpk",
+      "size": 462052,
+      "sha256": "7330763182b6296cd6e4f0507a759d0f7e9880726feb4affb6dda04f33a889d8"
     },
     "root-x86": {
       "edition": "advanced",
