@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 13,
-  "issuedAt": "2027-01-01T11:36:31.932Z",
-  "expiresAt": "2027-01-31T11:37:31.932Z",
+  "sequence": 14,
+  "issuedAt": "2027-01-01T12:33:37.253Z",
+  "expiresAt": "2027-01-31T12:34:37.253Z",
   "entries": [
     {
       "id": "com.fndepot.fntermx",
@@ -19,7 +19,7 @@
       "version": "1.1.9",
       "channel": "stable",
       "release": "releases/com.fndepot.fntermx/1.1.9/release.json",
-      "releaseSha256": "6657e4f3e78f85636398a420d71ea348078247515d323cf99a237f4a6dc8555a"
+      "releaseSha256": "1d20400eb0b6dbea56231298b09aceed5d8862224696e27bf9e8043c13c5f737"
     },
     {
       "id": "com.fndepot.picoclaw",
@@ -35,7 +35,7 @@
       "version": "0.3.1",
       "channel": "stable",
       "release": "releases/com.fndepot.picoclaw/0.3.1/release.json",
-      "releaseSha256": "bc5ddab9545c39f8eff0c952342ba93b32a6cd9d62694ea52db1923eccf9c569"
+      "releaseSha256": "f7344d17ae408f6c2eb2fa116ca51f62f78060b515907a2d0245dd95bde95d54"
     },
     {
       "id": "fn.toolbox.editor",
@@ -51,7 +51,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "286f8c096d349e3794ff1e20f08d06f98d9f6257791ab6ce66b74fd1abf438df"
+      "releaseSha256": "2517303345a9e6b6a98f71cc5407e6927dac6daa7500d5105a9bd5b9dec94508"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -67,7 +67,7 @@
       "version": "1.1.7",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.7/release.json",
-      "releaseSha256": "9c4213642ffaac908ccd4b7003a9f2c6064966b68b04c4882d4ae49da63ab532"
+      "releaseSha256": "4dbb060933a415adb2226881faa2bc64a56f3b6510780bf5d01d54f02d44aae0"
     },
     {
       "id": "fn.toolbox.portscan",
@@ -80,10 +80,10 @@
       "appname": "fn-toolbox-portscan",
       "kind": "native",
       "privilege": "root",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "channel": "stable",
-      "release": "releases/fn.toolbox.portscan/1.0.0/release.json",
-      "releaseSha256": "03e10720ee74d6ec600070f419ed05bffad2cbe11966390681b33a1395c313a9"
+      "release": "releases/fn.toolbox.portscan/1.0.1/release.json",
+      "releaseSha256": "84d3283abde9c763ac4a6d4122467b2735061d8139c4493b0bc24223573ae270"
     }
   ],
   "revocations": []
