@@ -1,35 +1,25 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 8,
-  "issuedAt": "2027-01-01T04:37:11.000Z",
-  "expiresAt": "2027-12-20T00:00:00.000Z",
+  "sequence": 9,
+  "issuedAt": "2027-01-01T07:12:57.324Z",
+  "expiresAt": "2027-01-31T07:13:57.325Z",
   "entries": [
     {
-      "id": "fn.toolbox.capacity",
-      "publisherId": "fn.toolbox",
+      "id": "com.fndepot.picoclaw",
+      "publisherId": "com.fndepot",
       "publisherKeyId": "toolbox-official-2026-1",
-      "name": "卷容量看板",
-      "summary": "汇总本地存储卷容量、已用与可用空间，不枚举用户文件",
-      "category": "system",
-      "type": "declarative",
-      "version": "1.0.1",
+      "name": "PicoClaw",
+      "summary": "超轻量级个人 AI 助手，支持多种 LLM 提供商，内置 Web 控制台",
+      "category": "ai",
+      "type": "external",
+      "appname": "picoclaw",
+      "kind": "native",
+      "privilege": "package",
+      "version": "0.3.1",
       "channel": "stable",
-      "release": "releases/fn.toolbox.capacity/1.0.1/release.json",
-      "releaseSha256": "976b1519030a8f146589dca22d2a40650fce4e9bca6a1e826641f70d3e5b47e1"
-    },
-    {
-      "id": "fn.toolbox.cpu",
-      "publisherId": "fn.toolbox",
-      "publisherKeyId": "toolbox-official-2026-1",
-      "name": "CPU 负载",
-      "summary": "打开时读取一次 CPU 使用率与 1/5 分钟系统平均负载",
-      "category": "system",
-      "type": "declarative",
-      "version": "1.0.1",
-      "channel": "stable",
-      "release": "releases/fn.toolbox.cpu/1.0.1/release.json",
-      "releaseSha256": "faa347be4648b1dd0eb6f3b928ace211e9e10048dd75392eb17bd77165d8f8e1"
+      "release": "releases/com.fndepot.picoclaw/0.3.1/release.json",
+      "releaseSha256": "a420e05fb39c54c28e353e946ece8f35deda85d7c6c75ef6759d3557fc9c01f3"
     },
     {
       "id": "fn.toolbox.editor",
@@ -45,7 +35,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "b9781ffeb1092401fe1afa2bf4ee621a6d11cb849171c446fd8056c6686671ce"
+      "releaseSha256": "25a39d418e484028312b79940439f88ec4a5ddde01c4e7cda4540020286aa6ce"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -61,33 +51,7 @@
       "version": "1.1.6",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.6/release.json",
-      "releaseSha256": "c231ba58e3b3e20dbb393e830019d389e6424593da462a6a35a82acb6f5ca80f"
-    },
-    {
-      "id": "fn.toolbox.memory",
-      "publisherId": "fn.toolbox",
-      "publisherKeyId": "toolbox-official-2026-1",
-      "name": "内存仪表",
-      "summary": "打开时读取一次本机内存使用率，由壳执行只读能力并安全渲染",
-      "category": "system",
-      "type": "declarative",
-      "version": "1.0.0",
-      "channel": "stable",
-      "release": "releases/fn.toolbox.memory/1.0.0/release.json",
-      "releaseSha256": "ca4921836f5c17c6e8672174e2242b09dc3a5f8fc9e5cc0a2e0ab7b6c5be665a"
-    },
-    {
-      "id": "fn.toolbox.traffic",
-      "publisherId": "fn.toolbox",
-      "publisherKeyId": "toolbox-official-2026-1",
-      "name": "网络吞吐",
-      "summary": "聚合非回环网卡的吞吐计数与实时速率，不返回地址或流量内容",
-      "category": "system",
-      "type": "declarative",
-      "version": "1.0.1",
-      "channel": "stable",
-      "release": "releases/fn.toolbox.traffic/1.0.1/release.json",
-      "releaseSha256": "9a7689a11a98a4c28fa848bf3d8c46196518c181da6fa2f5f013493f58fa6f9c"
+      "releaseSha256": "f747f1a3dcf7fa249e9c06bc79f52b0bc8236633c8f945bd3cdf0e5f13934149"
     }
   ],
   "revocations": []

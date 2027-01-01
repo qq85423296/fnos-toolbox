@@ -1,0 +1,28 @@
+{
+  "id": "com.fndepot.picoclaw",
+  "publisherId": "com.fndepot",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "external",
+  "channel": "stable",
+  "version": "0.3.1",
+  "releasedAt": "2027-01-01T07:12:57.324Z",
+  "notes": [
+    "来源：FnDepot 收录版本，上游项目 sipeed/picoclaw（MIT License）",
+    "支持 x86_64 与 ARM64（FPK platform=all）",
+    "首次打开 Web 控制台需设置登录密码；默认监听端口 18800（Web）和 18790（Gateway）",
+    "使用前请自行配置 LLM API Key，注意第三方模型服务的隐私与费用"
+  ],
+  "category": "ai",
+  "appname": "picoclaw",
+  "displayName": "PicoClaw",
+  "kind": "native",
+  "privilege": "package",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "picoclaw-0.3.1.fpk",
+      "size": 45498007,
+      "sha256": "9553e8f3ad0036219f07d37329838cd0e36da20921242b63dbc5c5768411efb6"
+    }
+  ]
+}

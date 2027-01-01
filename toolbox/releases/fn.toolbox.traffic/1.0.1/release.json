@@ -5,7 +5,7 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.1",
-  "releasedAt": "2027-01-01T04:37:11.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "新增 CPU 使用率辅助指标（新增 metrics.cpu.read 权限）",
     "网络吞吐字段与后台行为保持不变"

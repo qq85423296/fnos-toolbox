@@ -1,0 +1,22 @@
+{
+  "name": "PicoClaw",
+  "summary": "超轻量级个人 AI 助手，支持多种 LLM 提供商，内置 Web 控制台",
+  "publisherId": "com.fndepot",
+  "appname": "picoclaw",
+  "displayName": "PicoClaw",
+  "kind": "native",
+  "privilege": "package",
+  "notes": [
+    "来源：FnDepot 收录版本，上游项目 sipeed/picoclaw（MIT License）",
+    "支持 x86_64 与 ARM64（FPK platform=all）",
+    "首次打开 Web 控制台需设置登录密码；默认监听端口 18800（Web）和 18790（Gateway）",
+    "使用前请自行配置 LLM API Key，注意第三方模型服务的隐私与费用"
+  ],
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "picoclaw-0.3.1.fpk"
+    }
+  ],
+  "category": "ai"
+}

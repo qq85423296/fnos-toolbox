@@ -5,7 +5,7 @@
   "type": "declarative",
   "channel": "stable",
   "version": "1.0.1",
-  "releasedAt": "2027-01-01T04:37:11.000Z",
+  "releasedAt": "2026-12-28T00:10:00.000Z",
   "notes": [
     "增加负载指标说明文本，便于理解 1/5 分钟平均负载",
     "权限与后台行为保持不变"

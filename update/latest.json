@@ -1,23 +1,21 @@
 {
   "schemaVersion": 2,
-  "version": "6.2.0",
-  "releasedAt": "2027-01-01T18:00:00.000Z",
+  "version": "6.2.1",
+  "releasedAt": "2027-01-01T19:30:00.000Z",
   "notes": [
-    "应用岛 6.2.0 标准版：新增推荐第三方应用源目录（config/third-party-sources.json 签名配置），可在应用源页面直接看到审核通过的第三方源并一键预览/确认指纹后添加。",
-    "状态中文化：正常/待复核/已暂停/已撤销/停止推荐；审核通过后 30 天内显示“新源”标签，不影响添加安装更新。第三方源撤销或暂停时冻结安装与更新，保留已安装应用。",
-    "内置默认官方源、应用列表、外部 FPK 自适应架构安装与应用内自动更新保持可用。"
+    "应用岛 6.2.1 标准版：审核并收录首个第三方应用 PicoClaw 0.3.1（AI 助手，x86_64/ARM64，应用中心安装），新增支持 FPK manifest platform=all 作为全架构包自动适配 x86/ARM。",
+    "推荐第三方源目录、中文状态管理、内置官方源与应用内自动更新保持可用。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.2.0",
+      "version": "6.2.1",
       "available": true,
       "notes": [
-        "应用岛 6.2.0 标准版：新增推荐第三方应用源目录（config/third-party-sources.json 签名配置），可在应用源页面直接看到审核通过的第三方源并一键预览/确认指纹后添加。",
-        "状态中文化：正常/待复核/已暂停/已撤销/停止推荐；审核通过后 30 天内显示“新源”标签，不影响添加安装更新。第三方源撤销或暂停时冻结安装与更新，保留已安装应用。",
-        "内置默认官方源、应用列表、外部 FPK 自适应架构安装与应用内自动更新保持可用。"
+        "应用岛 6.2.1 标准版：审核并收录首个第三方应用 PicoClaw 0.3.1（AI 助手，x86_64/ARM64，应用中心安装），新增支持 FPK manifest platform=all 作为全架构包自动适配 x86/ARM。",
+        "推荐第三方源目录、中文状态管理、内置官方源与应用内自动更新保持可用。"
       ]
     },
     "advanced": {
@@ -31,25 +29,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.2.0",
+      "version": "6.2.1",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.2.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.2.0-standard-x86.fpk",
-      "size": 477749,
-      "sha256": "83919d4e34c798b4f5a6228ef6f1e6b5d242e3571be5eeaa5bf47f72afda1c82"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.2.1-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.2.1-standard-x86.fpk",
+      "size": 477456,
+      "sha256": "85e9dc9aca5b5e5b071f790576a3d673d07ddb58d1b88740f817613920023f00"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.2.0",
+      "version": "6.2.1",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.2.0-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.2.0-standard-arm.fpk",
-      "size": 477766,
-      "sha256": "95b1acb004ff256a954d1f83aded5808ed28dca79b6605377cb60d51dab87b02"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.2.1-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.2.1-standard-arm.fpk",
+      "size": 477459,
+      "sha256": "e93caf3cd4f1d9a8e3450b7ea7b7e2a8072132d690ea0ed089996fd83cd4589f"
     }
   }
 }
