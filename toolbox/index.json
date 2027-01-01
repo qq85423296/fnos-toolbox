@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 12,
-  "issuedAt": "2027-01-01T10:08:38.711Z",
-  "expiresAt": "2027-01-31T10:08:38.711Z",
+  "sequence": 13,
+  "issuedAt": "2027-01-01T11:36:31.932Z",
+  "expiresAt": "2027-01-31T11:37:31.932Z",
   "entries": [
     {
       "id": "com.fndepot.fntermx",
@@ -19,7 +19,7 @@
       "version": "1.1.9",
       "channel": "stable",
       "release": "releases/com.fndepot.fntermx/1.1.9/release.json",
-      "releaseSha256": "f63bb6783127031524681ccf918a83d6cf5773939cdd4dfa73e4a8df47c25449"
+      "releaseSha256": "6657e4f3e78f85636398a420d71ea348078247515d323cf99a237f4a6dc8555a"
     },
     {
       "id": "com.fndepot.picoclaw",
@@ -35,7 +35,7 @@
       "version": "0.3.1",
       "channel": "stable",
       "release": "releases/com.fndepot.picoclaw/0.3.1/release.json",
-      "releaseSha256": "5f7e7c27a3db7b750742c26dec7f7d2cf960d3ded8ecf27dd469f84f50e3f34f"
+      "releaseSha256": "bc5ddab9545c39f8eff0c952342ba93b32a6cd9d62694ea52db1923eccf9c569"
     },
     {
       "id": "fn.toolbox.editor",
@@ -51,7 +51,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "ec77418872e65ed29f57539cea5592c7c0434c3bcc8455f225d18576a9fc343f"
+      "releaseSha256": "286f8c096d349e3794ff1e20f08d06f98d9f6257791ab6ce66b74fd1abf438df"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -67,7 +67,23 @@
       "version": "1.1.7",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.7/release.json",
-      "releaseSha256": "0a963c5a9977dec41c00315555d2908ebb254f97aae0e0b3800f19be55bb11a7"
+      "releaseSha256": "9c4213642ffaac908ccd4b7003a9f2c6064966b68b04c4882d4ae49da63ab532"
+    },
+    {
+      "id": "fn.toolbox.portscan",
+      "publisherId": "fn.toolbox",
+      "publisherKeyId": "toolbox-official-2026-1",
+      "name": "端口扫描",
+      "summary": "检测飞牛 NAS 本机监听端口，识别飞牛应用、Docker、系统服务并探测网页标题",
+      "category": "tools",
+      "type": "external",
+      "appname": "fn-toolbox-portscan",
+      "kind": "native",
+      "privilege": "root",
+      "version": "1.0.0",
+      "channel": "stable",
+      "release": "releases/fn.toolbox.portscan/1.0.0/release.json",
+      "releaseSha256": "03e10720ee74d6ec600070f419ed05bffad2cbe11966390681b33a1395c313a9"
     }
   ],
   "revocations": []

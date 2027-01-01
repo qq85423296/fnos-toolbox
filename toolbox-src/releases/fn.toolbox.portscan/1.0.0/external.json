@@ -1,0 +1,21 @@
+{
+  "name": "端口扫描",
+  "summary": "检测飞牛 NAS 本机监听端口，识别飞牛应用、Docker、系统服务并探测网页标题",
+  "publisherId": "fn.toolbox",
+  "appname": "fn-toolbox-portscan",
+  "displayName": "端口扫描",
+  "kind": "native",
+  "privilege": "root",
+  "notes": [
+    "独立端口扫描应用：检测本机监听端口，识别飞牛应用、Docker 容器与系统服务，并探测网页状态和标题",
+    "需要 root 权限读取系统端口与进程归属；Web 服务以普通用户运行，仅通过飞牛网关 Unix socket 访问，不监听公网端口",
+    "支持 x86 与 ARM（FPK platform=all），由飞牛应用中心安装与管理"
+  ],
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "fn-toolbox-portscan-1.0.0.fpk"
+    }
+  ],
+  "category": "tools"
+}

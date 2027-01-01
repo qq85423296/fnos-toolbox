@@ -5,7 +5,7 @@
   "type": "external",
   "channel": "stable",
   "version": "0.3.1",
-  "releasedAt": "2027-01-01T09:08:31.608Z",
+  "releasedAt": "2027-01-01T11:36:31.932Z",
   "notes": [
     "来源：FnDepot 收录版本，上游项目 sipeed/picoclaw（MIT License）",
     "支持 x86_64 与 ARM64（FPK platform=all）",
