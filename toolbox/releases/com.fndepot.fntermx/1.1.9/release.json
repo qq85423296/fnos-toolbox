@@ -1,0 +1,28 @@
+{
+  "id": "com.fndepot.fntermx",
+  "publisherId": "com.fndepot",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "external",
+  "channel": "stable",
+  "version": "1.1.9",
+  "releasedAt": "2027-01-01T07:30:03.717Z",
+  "notes": [
+    "来源：FnDepot 收录版本，作者 EWEDL；MIT License",
+    "上架前补全：manifest 增加 platform=x86、micro_app=true，并附带 MIT LICENSE，重新打包",
+    "需要 root 权限以运行本地终端、tmux 与 SSH 会话；请仅安装可信版本",
+    "首次打开 Web UI 需设置访问密码；默认使用应用内 socket fntermx.sock"
+  ],
+  "category": "tools",
+  "appname": "fntermx",
+  "displayName": "FntermX 终端",
+  "kind": "native",
+  "privilege": "root",
+  "artifacts": [
+    {
+      "platform": "x86",
+      "path": "fntermx-1.1.9.fpk",
+      "size": 29942994,
+      "sha256": "884e38df57e96737c54fd0a864e62ae92a5f06049e47ddddf7c3b93ce5ef891f"
+    }
+  ]
+}

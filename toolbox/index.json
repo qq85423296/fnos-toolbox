@@ -1,10 +1,26 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 9,
-  "issuedAt": "2027-01-01T07:12:57.324Z",
-  "expiresAt": "2027-01-31T07:13:57.325Z",
+  "sequence": 10,
+  "issuedAt": "2027-01-01T07:30:03.717Z",
+  "expiresAt": "2027-01-31T07:31:03.717Z",
   "entries": [
+    {
+      "id": "com.fndepot.fntermx",
+      "publisherId": "com.fndepot",
+      "publisherKeyId": "toolbox-official-2026-1",
+      "name": "FntermX 终端",
+      "summary": "面向飞牛 NAS 的 Web 终端模拟器，支持本地终端、远程 SSH、多会话持久化、主题设置与快捷命令",
+      "category": "tools",
+      "type": "external",
+      "appname": "fntermx",
+      "kind": "native",
+      "privilege": "root",
+      "version": "1.1.9",
+      "channel": "stable",
+      "release": "releases/com.fndepot.fntermx/1.1.9/release.json",
+      "releaseSha256": "4f66efb788d154777823f4351870437f5795ec8198bc219efae9873668be1c90"
+    },
     {
       "id": "com.fndepot.picoclaw",
       "publisherId": "com.fndepot",
@@ -19,7 +35,7 @@
       "version": "0.3.1",
       "channel": "stable",
       "release": "releases/com.fndepot.picoclaw/0.3.1/release.json",
-      "releaseSha256": "a420e05fb39c54c28e353e946ece8f35deda85d7c6c75ef6759d3557fc9c01f3"
+      "releaseSha256": "67ac8cf258040a2aa9ae27de1c38e9b2280cddb1051400af6987d1e2c8af77c6"
     },
     {
       "id": "fn.toolbox.editor",
@@ -35,7 +51,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "25a39d418e484028312b79940439f88ec4a5ddde01c4e7cda4540020286aa6ce"
+      "releaseSha256": "9f128e5ce6dfa20aa52f97595400b8e801b028201545fd873f84681fe1a21926"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -51,7 +67,7 @@
       "version": "1.1.6",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.6/release.json",
-      "releaseSha256": "f747f1a3dcf7fa249e9c06bc79f52b0bc8236633c8f945bd3cdf0e5f13934149"
+      "releaseSha256": "686a3d93a78b1c5ea4e2a82408d9c246034f3655eb74ae9d87aa90f0b1864ece"
     }
   ],
   "revocations": []

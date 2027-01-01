@@ -1,0 +1,22 @@
+{
+  "name": "FntermX 终端",
+  "summary": "面向飞牛 NAS 的 Web 终端模拟器，支持本地终端、远程 SSH、多会话持久化、主题设置与快捷命令",
+  "publisherId": "com.fndepot",
+  "appname": "fntermx",
+  "displayName": "FntermX 终端",
+  "kind": "native",
+  "privilege": "root",
+  "notes": [
+    "来源：FnDepot 收录版本，作者 EWEDL；MIT License",
+    "上架前补全：manifest 增加 platform=x86、micro_app=true，并附带 MIT LICENSE，重新打包",
+    "需要 root 权限以运行本地终端、tmux 与 SSH 会话；请仅安装可信版本",
+    "首次打开 Web UI 需设置访问密码；默认使用应用内 socket fntermx.sock"
+  ],
+  "artifacts": [
+    {
+      "platform": "x86",
+      "path": "fntermx-1.1.9.fpk"
+    }
+  ],
+  "category": "tools"
+}
