@@ -198,9 +198,10 @@ test('暂存 FPK 对照身份及升级许可，用户必须核对未验证指纹
 })
 
 test('依赖失败显示原因，不接受未识别的校验规则、保留字段或重复跨步键', () => {
-  const deps = [{ appName: 'demo.db', isInstalled: true, installedAppInfo: { status: 'stopped' } }]
-  assert.throws(() => installPlan(app, { wizardInfo: wizard, constraint: { isSystemVersionMatch: true, dependencyApps: deps } }),
-    /demo.db（未运行）/)
+  const deps = [{ appName: 'nodejs_v24', isInstalled: true, isMatch: true, installedAppInfo: { status: 'nostart' } }]
+  assert.doesNotThrow(() => installPlan(app, { wizardInfo: wizard, constraint: { isSystemVersionMatch: true, dependencyApps: deps } }))
+  assert.throws(() => installPlan(app, { wizardInfo: wizard, constraint: { isSystemVersionMatch: true, dependencyApps: [{ appName: 'demo.db', isInstalled: true, isMatch: false, installedAppInfo: { status: 'stopped' } }] } }),
+    /demo.db（版本不匹配）/)
   for (const field of ['__proto__', 'a.prototype', 'constructor', 'TRIM_APPNAME', 'bad\nkey']) {
     assert.throws(() => installPlan(app, { wizardInfo: step({ type: 'text', field }) }))
   }

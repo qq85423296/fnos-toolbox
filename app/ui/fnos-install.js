@@ -82,10 +82,14 @@ export function installPlan(app, info) {
   ensure(!constraint || constraint.isSystemVersionMatch === true, '当前飞牛系统版本不符合安装要求。')
   const deps = constraint?.dependencyApps ?? []
   ensure(Array.isArray(deps), '未能读取应用依赖。')
-  const missing = deps.filter(d => !d?.isInstalled || d.isMatch === false || d.installedAppInfo?.status !== 'running')
+  // App center marks runtime-only dependencies (for example nodejs_v24) as
+  // installed with status nostart; do not require every dependency service to
+  // be running. A dependency is satisfied by installed + isMatch when the
+  // platform reports it; missing/mismatched dependencies still block.
+  const missing = deps.filter(d => !d?.isInstalled || d.isMatch === false)
   if (missing.length) {
     const names = missing.map(d => (plain(d?.name) || plain(d?.appName) || '依赖应用') +
-      (d?.isInstalled ? d.isMatch === false ? '（需要更新）' : '（未运行）' : '（未安装）'))
+      (d?.isInstalled ? '（版本不匹配）' : '（未安装）'))
     throw new Error('请先在应用列表处理依赖，然后重试。' + names.join('、'))
   }
   const scopes = readScopes(w.apiScope)
