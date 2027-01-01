@@ -1,23 +1,21 @@
 {
   "schemaVersion": 2,
-  "version": "6.3.0",
-  "releasedAt": "2027-01-01T20:30:00.000Z",
+  "version": "6.3.1",
+  "releasedAt": "2027-01-01T21:00:00.000Z",
   "notes": [
-    "应用岛 6.3.0 标准版：应用列表移除三点更多按钮，点击卡片/列表整行直接打开应用详情；优化列表滚动性能（移除固定背景、卡片内容延迟渲染、图标懒加载）。",
-    "更新开关支持 optional（非强制，默认）与 forced（强制更新）：可在签名配置 update.mode 中设置；强制模式下存在新版本时弹窗不可关闭，更新完成后继续使用。",
-    "官方目录新增 FntermX 终端 1.1.9（x86，root，补全 platform/micro_app/LICENSE 后上架）。"
+    "应用岛 6.3.1 标准版：安装/更新改为独立进度弹窗，持续展示下载校验、准备、安装/更新和完成状态，进行中不可关闭，完成或失败后保留弹窗；不再在应用列表文字中显示安装进度。",
+    "应用启动自动刷新官方应用源；安装/更新外部应用遇到目录摘要不一致时自动刷新源并重试一次，后续新增或更新第三方应用无需发布应用岛新版本。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.3.0",
+      "version": "6.3.1",
       "available": true,
       "notes": [
-        "应用岛 6.3.0 标准版：应用列表移除三点更多按钮，点击卡片/列表整行直接打开应用详情；优化列表滚动性能（移除固定背景、卡片内容延迟渲染、图标懒加载）。",
-        "更新开关支持 optional（非强制，默认）与 forced（强制更新）：可在签名配置 update.mode 中设置；强制模式下存在新版本时弹窗不可关闭，更新完成后继续使用。",
-        "官方目录新增 FntermX 终端 1.1.9（x86，root，补全 platform/micro_app/LICENSE 后上架）。"
+        "应用岛 6.3.1 标准版：安装/更新改为独立进度弹窗，持续展示下载校验、准备、安装/更新和完成状态，进行中不可关闭，完成或失败后保留弹窗；不再在应用列表文字中显示安装进度。",
+        "应用启动自动刷新官方应用源；安装/更新外部应用遇到目录摘要不一致时自动刷新源并重试一次，后续新增或更新第三方应用无需发布应用岛新版本。"
       ]
     },
     "advanced": {
@@ -31,25 +29,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.3.0",
+      "version": "6.3.1",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.0-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.0-standard-x86.fpk",
-      "size": 477995,
-      "sha256": "0b1f8fe54236423aa3032fd6d05c98821687fbbf8a097030c6e5eb6dc6e988c6"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.1-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.1-standard-x86.fpk",
+      "size": 478433,
+      "sha256": "23e2a8e0b6dfc5fa07302d88a0da1c08c673acf744f94bc8e838e76e2a06b068"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.3.0",
+      "version": "6.3.1",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.0-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.0-standard-arm.fpk",
-      "size": 477994,
-      "sha256": "3c3982b912df6fb8c6a00a6f74ea5a4a66e4d85a1b89f9f8a65c52ff74ba5e7e"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.1-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.1-standard-arm.fpk",
+      "size": 478433,
+      "sha256": "a71db32aaf1a30f6387c9735f224950cd4fb49f2b6fa7d23042848e577da78de"
     }
   }
 }
