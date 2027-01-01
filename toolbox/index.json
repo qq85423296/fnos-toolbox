@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 11,
-  "issuedAt": "2027-01-01T09:08:31.608Z",
-  "expiresAt": "2027-01-31T09:09:31.609Z",
+  "sequence": 12,
+  "issuedAt": "2027-01-01T10:08:38.711Z",
+  "expiresAt": "2027-01-31T10:08:38.711Z",
   "entries": [
     {
       "id": "com.fndepot.fntermx",
@@ -64,10 +64,10 @@
       "appname": "t3-media-bridge",
       "kind": "native",
       "privilege": "root",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "channel": "stable",
-      "release": "releases/fn.toolbox.media-bridge/1.1.6/release.json",
-      "releaseSha256": "8d038b218b39eb25d086d0ce869778b52efc8f158fb849cdc9a949b924a809e3"
+      "release": "releases/fn.toolbox.media-bridge/1.1.7/release.json",
+      "releaseSha256": "0a963c5a9977dec41c00315555d2908ebb254f97aae0e0b3800f19be55bb11a7"
     }
   ],
   "revocations": []

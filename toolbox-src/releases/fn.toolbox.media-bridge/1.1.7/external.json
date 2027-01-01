@@ -1,0 +1,26 @@
+{
+  "name": "T3 影视桥",
+  "summary": "将 T3 官网影视来源接入飞牛影视的桥接应用（独立飞牛安装包，含 systemd 服务与官方媒体 socket 接管）",
+  "publisherId": "fn.toolbox",
+  "appname": "t3-media-bridge",
+  "displayName": "T3 影视桥",
+  "kind": "native",
+  "privilege": "root",
+  "notes": [
+    "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
+    "提供 x86 与 ARM 架构安装包，按当前设备架构自动选择",
+    "T3 影视桥 1.1.7：自动线路故障转移不再限制候选线路数量，失败后继续尝试直到成功或线路耗尽；按剧集+线路自动记录历史成功率，后续默认优先使用成功率高的线路",
+    "需要 nodejs_v24 依赖；安装后会写入 systemd 服务并接管飞牛影视 socket，卸载时还原官方 socket"
+  ],
+  "artifacts": [
+    {
+      "platform": "x86",
+      "path": "t3-media-bridge-1.1.7.fpk"
+    },
+    {
+      "platform": "arm",
+      "path": "t3-media-bridge-1.1.7-arm.fpk"
+    }
+  ],
+  "category": "media"
+}
