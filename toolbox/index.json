@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 7,
-  "issuedAt": "2026-12-31T14:54:13.000Z",
+  "sequence": 8,
+  "issuedAt": "2027-01-01T04:37:11.000Z",
   "expiresAt": "2027-12-20T00:00:00.000Z",
   "entries": [
     {
@@ -16,7 +16,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.capacity/1.0.1/release.json",
-      "releaseSha256": "913a5d88a0a7155490af40a6efd4d61cf2cb26e02ba330d368bdbd639542de25"
+      "releaseSha256": "976b1519030a8f146589dca22d2a40650fce4e9bca6a1e826641f70d3e5b47e1"
     },
     {
       "id": "fn.toolbox.cpu",
@@ -29,7 +29,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.cpu/1.0.1/release.json",
-      "releaseSha256": "30e49eceadd38397cf0b5d24e0859159a96da806448369e5be2a084d92fe89e0"
+      "releaseSha256": "faa347be4648b1dd0eb6f3b928ace211e9e10048dd75392eb17bd77165d8f8e1"
     },
     {
       "id": "fn.toolbox.editor",
@@ -45,7 +45,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "9bb3dd8cb5bb554f5f10a8ded161e604367304e42e64d65936c81bd8df3752da"
+      "releaseSha256": "b9781ffeb1092401fe1afa2bf4ee621a6d11cb849171c446fd8056c6686671ce"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -61,7 +61,7 @@
       "version": "1.1.6",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.6/release.json",
-      "releaseSha256": "830e6b0f73e974509af9945bc771b9668d02a96d1f36ea1f8068b4b8a4fc9647"
+      "releaseSha256": "c231ba58e3b3e20dbb393e830019d389e6424593da462a6a35a82acb6f5ca80f"
     },
     {
       "id": "fn.toolbox.memory",
@@ -74,7 +74,7 @@
       "version": "1.0.0",
       "channel": "stable",
       "release": "releases/fn.toolbox.memory/1.0.0/release.json",
-      "releaseSha256": "089f3e2f844d6bdb3040cabc7a958748f674cd21f65692166969085468a0c577"
+      "releaseSha256": "ca4921836f5c17c6e8672174e2242b09dc3a5f8fc9e5cc0a2e0ab7b6c5be665a"
     },
     {
       "id": "fn.toolbox.traffic",
@@ -87,7 +87,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.traffic/1.0.1/release.json",
-      "releaseSha256": "2fe249b2f991fe937b3a14e4476a193aa0c489bffa15a043532d7611c685bbd4"
+      "releaseSha256": "9a7689a11a98a4c28fa848bf3d8c46196518c181da6fa2f5f013493f58fa6f9c"
     }
   ],
   "revocations": []

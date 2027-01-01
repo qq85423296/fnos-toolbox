@@ -1,6 +1,6 @@
 # 飞牛工具箱官方应用源
 
-本目录是工具箱可直接订阅的官方应用目录（索引序号 7），包含声明式应用与外部飞牛安装包（FPK）。
+本目录是工具箱可直接订阅的官方应用目录（索引序号 8），包含声明式应用与外部飞牛安装包（FPK）。
 
 - GitHub 入口：`https://github.com/qq85423296/fnos-toolbox`
 - Gitee 入口：`https://gitee.com/zhpjuyun/fnos-toolbox`
@@ -15,7 +15,7 @@
 - `fn.toolbox.capacity` 1.0.1：卷容量看板（`metrics.storage.read`）
 - `fn.toolbox.traffic` 1.0.1：网络吞吐（`metrics.network.read`、`metrics.cpu.read`，新增权限更新时需确认）
 - `fn.toolbox.editor` 1.0.2（external FPK）：文档编辑器独立飞牛安装包，appname `com.qq85423296.fnos-editor`，x86 Root/CGI 本地版
-- `fn.toolbox.media-bridge` 1.1.6（external FPK）：T3 影视桥独立飞牛安装包，appname `t3-media-bridge`，x86，依赖 `nodejs_v24`
+- `fn.toolbox.media-bridge` 1.1.6（external FPK）：T3 影视桥独立飞牛安装包，appname `t3-media-bridge`，x86 / ARM，依赖 `nodejs_v24`
 
 文件说明：
 

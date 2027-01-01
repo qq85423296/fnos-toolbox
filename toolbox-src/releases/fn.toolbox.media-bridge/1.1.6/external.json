@@ -8,6 +8,7 @@
   "privilege": "root",
   "notes": [
     "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
+    "提供 x86 与 ARM 架构安装包，按当前设备架构自动选择",
     "T3 影视桥 1.1.6：播放线路切换与稳定性、搜索/媒体库按类型+名称合并、详情图片与缓存修订",
     "需要 nodejs_v24 依赖；安装后会写入 systemd 服务并接管飞牛影视 socket，卸载时还原官方 socket"
   ],
@@ -15,6 +16,10 @@
     {
       "platform": "x86",
       "path": "t3-media-bridge-1.1.6.fpk"
+    },
+    {
+      "platform": "arm",
+      "path": "t3-media-bridge-1.1.6-arm.fpk"
     }
   ],
   "category": "media"
