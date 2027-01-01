@@ -1,8 +1,0 @@
-{
-    "defaults":
-    {
-        "run-as": "root"
-    },
-    "username": "fn-port-relay",
-    "groupname": "fn-port-relay"
-}

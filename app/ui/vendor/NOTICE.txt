@@ -1,8 +1,0 @@
-@trimjs/web-app 0.7.0
-Source: https://registry.npmjs.org/@trimjs/web-app/-/web-app-0.7.0.tgz
-Upstream: https://github.com/fygonas-labs/web-app
-File: dist/index.js (copied verbatim as app/ui/vendor/trimapp.js)
-Tarball SHA-256: fbb0704664e9a5d23887183fb2132606e4fcd445b55d689840f2bb015fedb86a
-Runtime file SHA-256: 589e8d1dd5ffce5ac033b9aab54d61f72d39acab3373fc63eeef6d4ef89b65fd
-License note: package.json of 0.7.0 does not declare a license field. Confirm
-distribution terms with the upstream or fnOS before submitting to the store.
