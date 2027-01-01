@@ -1,21 +1,23 @@
 {
   "schemaVersion": 2,
-  "version": "6.1.4",
-  "releasedAt": "2027-01-01T16:20:00.000Z",
+  "version": "6.2.0",
+  "releasedAt": "2027-01-01T18:00:00.000Z",
   "notes": [
-    "应用岛 6.1.4 标准版：应用启动时自动把旧的内置官方源快照升级到新版本（保留暂停状态），避免应用升级后仍使用旧索引导致“发布描述摘要与目录不一致”；T3 影视桥 1.1.6 支持 x86/ARM 自动选择。",
-    "安装外部应用遇到源索引摘要不匹配时，先刷新官方源或升级到本版本。"
+    "应用岛 6.2.0 标准版：新增推荐第三方应用源目录（config/third-party-sources.json 签名配置），可在应用源页面直接看到审核通过的第三方源并一键预览/确认指纹后添加。",
+    "状态中文化：正常/待复核/已暂停/已撤销/停止推荐；审核通过后 30 天内显示“新源”标签，不影响添加安装更新。第三方源撤销或暂停时冻结安装与更新，保留已安装应用。",
+    "内置默认官方源、应用列表、外部 FPK 自适应架构安装与应用内自动更新保持可用。"
   ],
   "changelogUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "releaseUrl": "https://gitee.com/zhpjuyun/fnos-toolbox",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.1.4",
+      "version": "6.2.0",
       "available": true,
       "notes": [
-        "应用岛 6.1.4 标准版：应用启动时自动把旧的内置官方源快照升级到新版本（保留暂停状态），避免应用升级后仍使用旧索引导致“发布描述摘要与目录不一致”；T3 影视桥 1.1.6 支持 x86/ARM 自动选择。",
-        "安装外部应用遇到源索引摘要不匹配时，先刷新官方源或升级到本版本。"
+        "应用岛 6.2.0 标准版：新增推荐第三方应用源目录（config/third-party-sources.json 签名配置），可在应用源页面直接看到审核通过的第三方源并一键预览/确认指纹后添加。",
+        "状态中文化：正常/待复核/已暂停/已撤销/停止推荐；审核通过后 30 天内显示“新源”标签，不影响添加安装更新。第三方源撤销或暂停时冻结安装与更新，保留已安装应用。",
+        "内置默认官方源、应用列表、外部 FPK 自适应架构安装与应用内自动更新保持可用。"
       ]
     },
     "advanced": {
@@ -29,25 +31,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.1.4",
+      "version": "6.2.0",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.4-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.4-standard-x86.fpk",
-      "size": 470366,
-      "sha256": "d72ed08f937f03a841071b23359aa48826cd73e6f4f5859aa3b2acf2eefbbf03"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.2.0-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.2.0-standard-x86.fpk",
+      "size": 477749,
+      "sha256": "83919d4e34c798b4f5a6228ef6f1e6b5d242e3571be5eeaa5bf47f72afda1c82"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.1.4",
+      "version": "6.2.0",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.1.4-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.1.4-standard-arm.fpk",
-      "size": 470363,
-      "sha256": "e048b785b08be4b5d1eccf95a9b1e0dcc75774a5a7c9556565ce8429a548f61d"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.2.0-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.2.0-standard-arm.fpk",
+      "size": 477766,
+      "sha256": "95b1acb004ff256a954d1f83aded5808ed28dca79b6605377cb60d51dab87b02"
     }
   }
 }

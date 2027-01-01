@@ -17,3 +17,5 @@ ee74d23e611e9e3fd428a4168ceae98b986de45cfbc6c6d829831b55eba01663  fn-port-relay-
 83350da882ff0ac3de6d7987a1bf83ca534abb1e727db250cad05294b6e1b4fd  fn-port-relay-6.1.3-standard-arm.fpk
 d72ed08f937f03a841071b23359aa48826cd73e6f4f5859aa3b2acf2eefbbf03  fn-port-relay-6.1.4-standard-x86.fpk
 e048b785b08be4b5d1eccf95a9b1e0dcc75774a5a7c9556565ce8429a548f61d  fn-port-relay-6.1.4-standard-arm.fpk
+83919d4e34c798b4f5a6228ef6f1e6b5d242e3571be5eeaa5bf47f72afda1c82  fn-port-relay-6.2.0-standard-x86.fpk
+95b1acb004ff256a954d1f83aded5808ed28dca79b6605377cb60d51dab87b02  fn-port-relay-6.2.0-standard-arm.fpk
