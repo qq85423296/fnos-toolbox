@@ -1,21 +1,19 @@
 {
   "schemaVersion": 2,
-  "version": "6.3.2",
-  "releasedAt": "2027-01-01T21:30:00.000Z",
+  "version": "6.3.3",
+  "releasedAt": "2027-01-01T22:00:00.000Z",
   "notes": [
-    "应用岛 6.3.2 标准版：强制更新支持按最低版本控制（update.minVersion）。低于 minVersion 的客户端在有新版本时强制更新；达到 minVersion 后按 update.mode（默认 optional）处理。update.mode=forced 仍可全局强制。",
-    "修正旧配置兼容与版本策略；示例：{\"update\":{\"enabled\":true,\"mode\":\"optional\",\"minVersion\":\"6.3.2\"}}。"
+    "应用岛 6.3.3 标准版：修复外部 FPK 下载 12 秒超时导致更新/安装较大的第三方应用（如 FntermX 30MB）失败，FPK 下载超时提高到 5 分钟；失败进度弹窗关闭按钮显示“关闭”。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.3.2",
+      "version": "6.3.3",
       "available": true,
       "notes": [
-        "应用岛 6.3.2 标准版：强制更新支持按最低版本控制（update.minVersion）。低于 minVersion 的客户端在有新版本时强制更新；达到 minVersion 后按 update.mode（默认 optional）处理。update.mode=forced 仍可全局强制。",
-        "修正旧配置兼容与版本策略；示例：{\"update\":{\"enabled\":true,\"mode\":\"optional\",\"minVersion\":\"6.3.2\"}}。"
+        "应用岛 6.3.3 标准版：修复外部 FPK 下载 12 秒超时导致更新/安装较大的第三方应用（如 FntermX 30MB）失败，FPK 下载超时提高到 5 分钟；失败进度弹窗关闭按钮显示“关闭”。"
       ]
     },
     "advanced": {
@@ -29,25 +27,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.3.2",
+      "version": "6.3.3",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.2-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.2-standard-x86.fpk",
-      "size": 478644,
-      "sha256": "338775a40b773971f716073cc6d2c0c09c6f5e968d96825c81b0e5e8daad5e76"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.3-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.3-standard-x86.fpk",
+      "size": 478793,
+      "sha256": "723c3418452bbf8b1db4c351f1384b33f5db1dd6adc3208572387d948e35143e"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.3.2",
+      "version": "6.3.3",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.2-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.2-standard-arm.fpk",
-      "size": 478637,
-      "sha256": "f85988119b2fcadbf0466d5e53fac9064f4b1d8cbcbd8ea9d0169ab39a076cf6"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.3-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.3-standard-arm.fpk",
+      "size": 478771,
+      "sha256": "6f564d89c558e065213dee96dc0f5e626de5dbe904d11fa9391e5ee52be5ba25"
     }
   }
 }
