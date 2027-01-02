@@ -35,8 +35,8 @@
       "privilege": "package",
       "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.7-standard-x86.fpk",
       "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.7-standard-x86.fpk",
-      "size": 480832,
-      "sha256": "2cda54434dfd1615c1ad556059c6558e674d6a9244371c8e919984d21f10895d"
+      "size": 480795,
+      "sha256": "0200d5c0bb188d8699a6aae4962ff5d9e7323b77402b39e79b2f8e889f611909"
     },
     "arm": {
       "edition": "standard",
@@ -46,8 +46,8 @@
       "privilege": "package",
       "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.7-standard-arm.fpk",
       "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.7-standard-arm.fpk",
-      "size": 480832,
-      "sha256": "268c032d8f296d833569b80913f3eb759859a38500a235dd92fec62bc431f76d"
+      "size": 480796,
+      "sha256": "edb398d8fdd9d0805d75a5c52567cbb57581afb086a3b88dd562de669477ba98"
     }
   }
 }

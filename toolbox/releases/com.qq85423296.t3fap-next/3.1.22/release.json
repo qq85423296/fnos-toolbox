@@ -5,7 +5,7 @@
   "type": "external",
   "channel": "stable",
   "version": "3.1.22",
-  "releasedAt": "2027-01-02T16:23:12.939Z",
+  "releasedAt": "2027-01-02T16:27:11.977Z",
   "notes": [
     "来源：T3FAP 官方项目 github.com/qq85423296/t3fap",
     "默认使用 SQLite，无需额外数据库；Docker Compose 应用，需要 Docker 就绪",
@@ -22,8 +22,8 @@
     {
       "platform": "any",
       "path": "t3fap-next-3.1.22.fpk",
-      "size": 145758,
-      "sha256": "4ccfd3d4d95993437b2408b3cef495e3dcb7a6db09ccbe9d7a8251d2d77d5ef3"
+      "size": 145812,
+      "sha256": "2bdb1913ff93b394e64775f4745f5231dba772730eedf9e501221d640ffc1c1f"
     }
   ]
 }
