@@ -1,0 +1,23 @@
+{
+  "name": "T3影视自动化",
+  "summary": "面向飞牛 NAS 的影视自动化平台：网盘转存、下载、STRM 生成与在线播放",
+  "publisherId": "com.qq85423296",
+  "appname": "t3fap-next",
+  "displayName": "T3影视自动化",
+  "kind": "docker",
+  "privilege": "package",
+  "notes": [
+    "来源：T3FAP 官方项目 github.com/qq85423296/t3fap",
+    "默认使用 SQLite，无需额外数据库；Docker Compose 应用，需要 Docker 就绪",
+    "安装时可在应用岛选择安装位置，并在飞牛安装向导中选择下载目录（共享目录 t3fap-next/downloads、应用数据目录或自定义已授权目录），映射到容器 /app/backend/downloads",
+    "应用岛用于安装、打开和卸载；运行版本请在 T3FAP 应用内点击“检查更新”在线更新",
+    "更新代理容器会挂载 Docker socket 以支持应用内在线更新，请仅从可信来源安装"
+  ],
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "t3fap-next-3.1.22.fpk"
+    }
+  ],
+  "category": "media"
+}

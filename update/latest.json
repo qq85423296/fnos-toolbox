@@ -1,19 +1,21 @@
 {
   "schemaVersion": 2,
-  "version": "6.3.6",
-  "releasedAt": "2027-01-01T23:30:00.000Z",
+  "version": "6.3.7",
+  "releasedAt": "2027-01-03T00:30:00.000Z",
   "notes": [
-    "应用岛 6.3.6 标准版：修复系统分区应用（installType=root，如 FntermX）升级时飞牛返回 installedVolumeID=0 被误判为无法确认数据卷的问题；root 应用升级按飞牛规则提交 installVolumeID=0、dataVolumeId=0。"
+    "应用岛 6.3.7 标准版：外部 Docker Compose 应用安装/更新时延长飞牛应用中心任务等待时间（最长约 30 分钟），避免首次拉取较大镜像时被误判超时；进度提示补充 Docker 镜像拉取说明。",
+    "官方应用目录新增 T3影视自动化（T3FAP，Docker 应用，默认 SQLite，安装时可选择下载目录映射；运行版本在 T3FAP 内在线更新）。"
   ],
   "changelogUrl": "https://github.com/qq85423296/fnos-toolbox/blob/main/CHANGELOG.md",
   "releaseUrl": "https://github.com/qq85423296/fnos-toolbox/releases",
   "installSupported": true,
   "editions": {
     "standard": {
-      "version": "6.3.6",
+      "version": "6.3.7",
       "available": true,
       "notes": [
-        "应用岛 6.3.6 标准版：修复系统分区应用（installType=root，如 FntermX）升级时飞牛返回 installedVolumeID=0 被误判为无法确认数据卷的问题；root 应用升级按飞牛规则提交 installVolumeID=0、dataVolumeId=0。"
+        "应用岛 6.3.7 标准版：外部 Docker Compose 应用安装/更新时延长飞牛应用中心任务等待时间（最长约 30 分钟），避免首次拉取较大镜像时被误判超时；进度提示补充 Docker 镜像拉取说明。",
+        "官方应用目录新增 T3影视自动化（T3FAP，Docker 应用，默认 SQLite，安装时可选择下载目录映射；运行版本在 T3FAP 内在线更新）。"
       ]
     },
     "advanced": {
@@ -27,25 +29,25 @@
   "packages": {
     "x86": {
       "edition": "standard",
-      "version": "6.3.6",
+      "version": "6.3.7",
       "platform": "x86",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.6-standard-x86.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.6-standard-x86.fpk",
-      "size": 480404,
-      "sha256": "517f01fc9fa517779c0a78d3b34e30313b7712636f0248fc9f354278789155e9"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.7-standard-x86.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.7-standard-x86.fpk",
+      "size": 480832,
+      "sha256": "2cda54434dfd1615c1ad556059c6558e674d6a9244371c8e919984d21f10895d"
     },
     "arm": {
       "edition": "standard",
-      "version": "6.3.6",
+      "version": "6.3.7",
       "platform": "arm",
       "appname": "fn-port-relay",
       "privilege": "package",
-      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.6-standard-arm.fpk",
-      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.6-standard-arm.fpk",
-      "size": 480405,
-      "sha256": "e4ccc9e4ab708620ff34862ce46b82c51b8430c9cd6a710074818ef24cb82133"
+      "url": "https://raw.githubusercontent.com/qq85423296/fnos-toolbox/main/update/packages/fn-port-relay-6.3.7-standard-arm.fpk",
+      "gitee": "https://gitee.com/zhpjuyun/fnos-toolbox/raw/main/update/packages/fn-port-relay-6.3.7-standard-arm.fpk",
+      "size": 480832,
+      "sha256": "268c032d8f296d833569b80913f3eb759859a38500a235dd92fec62bc431f76d"
     }
   }
 }

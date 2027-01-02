@@ -5,7 +5,7 @@
   "type": "external",
   "channel": "stable",
   "version": "1.0.2",
-  "releasedAt": "2027-01-01T12:33:37.253Z",
+  "releasedAt": "2027-01-02T16:23:12.939Z",
   "notes": [
     "独立飞牛安装包：由工具箱官方目录发现，点击安装后交由飞牛应用中心完成安装/确认",
     "文档编辑器 1.0.2：修复部分 NAS 卷 fsync 保存失败并误报 RECOVERY_REQUIRED 的问题；原文件未修改时不再错误进入恢复流程",

@@ -1,0 +1,29 @@
+{
+  "id": "com.qq85423296.t3fap-next",
+  "publisherId": "com.qq85423296",
+  "publisherKeyId": "toolbox-official-2026-1",
+  "type": "external",
+  "channel": "stable",
+  "version": "3.1.22",
+  "releasedAt": "2027-01-02T16:23:12.939Z",
+  "notes": [
+    "来源：T3FAP 官方项目 github.com/qq85423296/t3fap",
+    "默认使用 SQLite，无需额外数据库；Docker Compose 应用，需要 Docker 就绪",
+    "安装时可在应用岛选择安装位置，并在飞牛安装向导中选择下载目录（共享目录 t3fap-next/downloads、应用数据目录或自定义已授权目录），映射到容器 /app/backend/downloads",
+    "应用岛用于安装、打开和卸载；运行版本请在 T3FAP 应用内点击“检查更新”在线更新",
+    "更新代理容器会挂载 Docker socket 以支持应用内在线更新，请仅从可信来源安装"
+  ],
+  "category": "media",
+  "appname": "t3fap-next",
+  "displayName": "T3影视自动化",
+  "kind": "docker",
+  "privilege": "package",
+  "artifacts": [
+    {
+      "platform": "any",
+      "path": "t3fap-next-3.1.22.fpk",
+      "size": 145758,
+      "sha256": "4ccfd3d4d95993437b2408b3cef495e3dcb7a6db09ccbe9d7a8251d2d77d5ef3"
+    }
+  ]
+}

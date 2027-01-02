@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "sourceId": "fn.toolbox.official",
-  "sequence": 14,
-  "issuedAt": "2027-01-01T12:33:37.253Z",
-  "expiresAt": "2027-01-31T12:34:37.253Z",
+  "sequence": 15,
+  "issuedAt": "2027-01-02T16:23:12.939Z",
+  "expiresAt": "2027-02-01T16:24:12.939Z",
   "entries": [
     {
       "id": "com.fndepot.fntermx",
@@ -19,7 +19,7 @@
       "version": "1.1.9",
       "channel": "stable",
       "release": "releases/com.fndepot.fntermx/1.1.9/release.json",
-      "releaseSha256": "1d20400eb0b6dbea56231298b09aceed5d8862224696e27bf9e8043c13c5f737"
+      "releaseSha256": "2df04174cfd2c51b9bfe1f090c86f64cc3aa7bbcf8fa74b8bfba83400010b904"
     },
     {
       "id": "com.fndepot.picoclaw",
@@ -35,7 +35,23 @@
       "version": "0.3.1",
       "channel": "stable",
       "release": "releases/com.fndepot.picoclaw/0.3.1/release.json",
-      "releaseSha256": "f7344d17ae408f6c2eb2fa116ca51f62f78060b515907a2d0245dd95bde95d54"
+      "releaseSha256": "9c5b81018b622168667bcbea03bef2809879ca85a5fca250be458ac0a54af873"
+    },
+    {
+      "id": "com.qq85423296.t3fap-next",
+      "publisherId": "com.qq85423296",
+      "publisherKeyId": "toolbox-official-2026-1",
+      "name": "T3影视自动化",
+      "summary": "面向飞牛 NAS 的影视自动化平台：网盘转存、下载、STRM 生成与在线播放",
+      "category": "media",
+      "type": "external",
+      "appname": "t3fap-next",
+      "kind": "docker",
+      "privilege": "package",
+      "version": "3.1.22",
+      "channel": "stable",
+      "release": "releases/com.qq85423296.t3fap-next/3.1.22/release.json",
+      "releaseSha256": "8c33af9a60e2c1160b836aca3a48968829f64b52964eb9da59384f8ec702a484"
     },
     {
       "id": "fn.toolbox.editor",
@@ -51,7 +67,7 @@
       "version": "1.0.2",
       "channel": "stable",
       "release": "releases/fn.toolbox.editor/1.0.2/release.json",
-      "releaseSha256": "2517303345a9e6b6a98f71cc5407e6927dac6daa7500d5105a9bd5b9dec94508"
+      "releaseSha256": "32b197c1b31e6a46d505ea75938576518c7bc4ab0d53dd26d335c87318ffe8d0"
     },
     {
       "id": "fn.toolbox.media-bridge",
@@ -67,7 +83,7 @@
       "version": "1.1.7",
       "channel": "stable",
       "release": "releases/fn.toolbox.media-bridge/1.1.7/release.json",
-      "releaseSha256": "4dbb060933a415adb2226881faa2bc64a56f3b6510780bf5d01d54f02d44aae0"
+      "releaseSha256": "f4f5b4d5c5d12a16f6c83bc07b85dea67e1d457519da4874b97f9a68376bc590"
     },
     {
       "id": "fn.toolbox.portscan",
@@ -83,7 +99,7 @@
       "version": "1.0.1",
       "channel": "stable",
       "release": "releases/fn.toolbox.portscan/1.0.1/release.json",
-      "releaseSha256": "84d3283abde9c763ac4a6d4122467b2735061d8139c4493b0bc24223573ae270"
+      "releaseSha256": "ff94de3da0ed2bcaff615df5ccbb9b9767ce2dfd7ce087a1f523ffd25221a49e"
     }
   ],
   "revocations": []

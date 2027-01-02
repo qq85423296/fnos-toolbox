@@ -5,7 +5,7 @@
   "type": "external",
   "channel": "stable",
   "version": "1.1.9",
-  "releasedAt": "2027-01-01T12:33:37.253Z",
+  "releasedAt": "2027-01-02T16:23:12.939Z",
   "notes": [
     "来源：FnDepot 收录版本，作者 EWEDL；MIT License",
     "上架前补全：manifest 增加 platform=x86、micro_app=true，并附带 MIT LICENSE，重新打包",
